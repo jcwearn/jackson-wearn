@@ -71,11 +71,12 @@ jobs:
       # Commits land as me, SSH-signed, so a refresh reads the same as any other
       # commit on main instead of an unsigned bot row.
       #
-      # COMMIT_SIGNING_KEY is the account-wide signing key -- the same one the
-      # private repos hold as PUBLIC_SYNC_SIGNING_KEY, under a name that means
-      # something here, since this repo has no public-sync workflow. Its public
-      # half is registered on the account as a Signing key; an Authentication
-      # key would push fine and simply never verify.
+      # COMMIT_SIGNING_KEY is this workflow's own signing key, kept apart from
+      # the PUBLIC_SYNC_SIGNING_KEY the private repos hold so either can be
+      # rotated without touching the other. Its private half lives in Bitwarden
+      # ("Resume refresh signing"); its public half is registered on the account
+      # as a Signing key. An Authentication key would push fine and simply never
+      # verify.
       - name: Commit if changed
         id: commit
         env:
