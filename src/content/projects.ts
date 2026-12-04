@@ -115,20 +115,12 @@ export const projects: Project[] = [
     tags: ['Home Assistant', 'SOPS', 'GitHub Actions', 'Zigbee2MQTT'],
   },
   {
-    name: 'udm-pro',
+    name: 'alert-agent',
     category: 'infrastructure',
-    source: 'https://github.com/jcwearn/udm-pro',
+    source: 'https://github.com/jcwearn/alert-agent',
     blurb:
-      'A UniFi Dream Machine Pro doing its own 802.1X on AT&T fiber, so the ISP gateway can be removed entirely. Every firmware upgrade used to delete the supplicant and drop the WAN — leaving no internet to reinstall it with — so the box now rebuilds it from persistent storage on boot, verified against a real upgrade and a destructive test.',
-    tags: ['Bash', 'systemd', 'wpa_supplicant', 'SOPS', 'UniFi OS'],
-  },
-  {
-    name: 'withjoy-exporter',
-    category: 'infrastructure',
-    source: 'https://github.com/jcwearn/withjoy-exporter',
-    blurb:
-      'WithJoy builds its guest-list export in the browser, so there is no API to call. This drives the real interface in headless Chromium, pivots the tags into one column each, and writes to Google Sheets only when something actually changed.',
-    tags: ['Python', 'Playwright', 'Google Sheets API', 'Kubernetes'],
+      'Alertmanager hands each firing alert in the cluster to Claude Code, run headless in its own Kubernetes Job. Small, reversible fixes go through a fixed set of controller tools, each logged before it runs; anything bigger becomes a pull request against the GitOps repo for me to review. A web UI shows incident history and transcripts, plus a chat that resumes the agent’s session for a pending change.',
+    tags: ['Go', 'Claude Code', 'Kubernetes', 'templ', 'MCP'],
   },
   {
     name: 'ansible-runner',
@@ -154,6 +146,14 @@ export const projects: Project[] = [
     blurb:
       'The shared CI and release pipeline behind most of these repos: Go, Node, Python and Docker builds, label-driven semver, and the job that publishes a private repo as a public snapshot. That last one syncs a file tree and never commits or refs, because GitHub serves closed pull request refs forever — so a repo that once had a secret on a branch can never safely be made public.',
     tags: ['GitHub Actions', 'Bash', 'rsync', 'gitleaks'],
+  },
+  {
+    name: 'renovate-config',
+    category: 'tooling',
+    source: 'https://github.com/jcwearn/renovate-config',
+    blurb:
+      'The one Renovate preset every repo here extends, written into each new repo by the bot’s onboarding PR so nobody configures it by hand. It adds a release-age delay for PyPI to match npm, since non-major updates automerge, and a regex manager that turns “# renovate:” comments into real update PRs. Three pinned versions had carried that annotation without a single PR before the manager existed.',
+    tags: ['Renovate', 'JSON', 'Regex', 'Dependency management'],
   },
   {
     name: 'cf-worker-email',
