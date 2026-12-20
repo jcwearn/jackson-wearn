@@ -9,8 +9,8 @@
 // same role line. A preview looks like the page it opens.
 //
 // Rasterizing is done by the Chrome already installed on this machine, which is
-// why this is deliberately not part of `npm run build`: the Cloudflare Pages
-// builder is a Linux container with no Chrome, and CI builds with no network at
+// why this is deliberately not part of `npm run build`: the deploy builds on a
+// Linux runner without this Mac's Chrome, and CI builds with no network at
 // all. public/og.png is committed, like public/resume.pdf, and index.html
 // points at it by absolute URL.
 //
@@ -42,7 +42,7 @@ const HEIGHT = 630
 // arrives is worse than a plain one.
 const BUDGET_BYTES = 500_000
 
-// Straight from src/components/Header.tsx, so the card cannot quietly disagree
+// Straight from src/client/components/Header.tsx, so the card cannot quietly disagree
 // with the page it links to. Nothing enforces that -- see the note in CLAUDE.md.
 const NAME = 'Jackson Wearn'
 const ROLE = ['Senior Software Engineer', 'Backend &amp; Infrastructure']
@@ -85,7 +85,7 @@ const card = `<!doctype html>
         width: ${WIDTH}px;
         height: ${HEIGHT}px;
         overflow: hidden;
-        /* The same stack as :root in src/index.css, rendered by the same Mac,
+        /* The same stack as :root in src/client/index.css, rendered by the same Mac,
            so the card is set in the face the site is actually set in. */
         font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
         -webkit-font-smoothing: antialiased;

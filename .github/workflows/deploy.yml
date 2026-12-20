@@ -1,35 +1,139 @@
 name: Deploy
 
-# Deploys to Cloudflare Pages with this repo's own scoped API token, replacing
-# Cloudflare's dashboard Git integration.
+# Deploys the Worker -- the SPA as static assets plus /form-submit -- with this
+# repo's own scoped API token, which cloudflare-infra's github-secrets.tf pushes
+# into this repo's secrets.
 #
-# Triggers on push to ANY branch, which is what the Git integration did: a
-# branch pushed without a PR still got a preview. --branch decides the rest.
+# main deploys to production. Any other branch uploads a Worker version with a
+# preview alias and comments its URL on the branch's PR, which stands in for the
+# per-branch previews Pages gave. A preview runs the same code with the same
+# bindings, but src/worker/index.ts refuses /form-submit on any hostname but
+# jacksonwearn.com and www, so a preview can never send mail.
 #
-# Deliberately does NOT set SKIP_RESUME_FETCH, which ci.yml does. That flag
-# exists because `prebuild` runs scripts/fetch-resume.ts and CI has no reason to
-# hit the network, while the DEPLOY build must fetch -- the resume it pulls is
-# what ends up on the site. Cloudflare Pages fetched for exactly this reason,
-# and node-ci.yaml's comment records why CI=true could not be used to tell the
-# two apart: Pages sets it too.
+# Deliberately does NOT set SKIP_RESUME_FETCH, which ci.yml does. `prebuild`
+# runs scripts/fetch-resume.ts, and the DEPLOY build must fetch -- the resume it
+# pulls is what ends up on the site.
 #
-# refresh-resume.yml deploys separately after its nightly commit. It has to: a
-# push made with the default GITHUB_TOKEN does not trigger `on: push`, so
-# nothing here would ever run for it.
+# refresh-resume.yml calls this with `ref` after its nightly commit. It has to:
+# a push made with the default GITHUB_TOKEN does not trigger `on: push`. See the
+# comment on its deploy job for why `ref` matters.
 
 on:
   push:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: >-
+          Commit to build and deploy. Defaults to github.sha, the head the run
+          started at. A caller that commits and then calls this MUST pass the
+          SHA it pushed, or the previous commit is what ships.
+        required: false
+        default: ''
+        type: string
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
 
 permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: deploy-${{ github.ref }}
+  # Never cancel a production deploy: a cancelled one leaves the previous
+  # version live behind a green check. A superseded preview is fine to drop.
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
+
 jobs:
   deploy:
-    uses: jcwearn/workflows/.github/workflows/cloudflare-pages-deploy.yaml@df92a2074d2cf6c45f866d8bdfd1265b6b124c7b # v1.9.6
-    with:
-      project-name: jackson-wearn
-    secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: '.node-version'
+          cache: 'npm'
+
+      - run: npm ci
+
+      # The Vite plugin writes the Worker, its assets and its resolved config to
+      # .cloudflare/output, which --prebuilt below uploads as it is.
+      - run: npm run build
+
+      # `deploy`, not `versions create`: there is no gradual rollout here, and a
+      # version upload would leave the running version untouched -- a deploy
+      # that reports success and changes nothing. --no-provision makes a binding
+      # without its resource fail rather than create one.
+      - name: Deploy to production
+        if: github.ref_name == 'main'
+        run: npx cf deploy --prebuilt --no-provision
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # The alias is the branch name made URL-safe and short enough that
+      # `<alias>-jackson-wearn` still fits a 63-character DNS label.
+      - name: Upload a preview
+        id: preview
+        if: github.ref_name != 'main'
+        run: |
+          alias=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-' | cut -c1-40 | sed 's/^-*//; s/-*$//')
+          npx cf workers versions create --prebuilt --preview-alias "$alias" \
+            --message "$BRANCH @ ${SHA:0:7}" | tee "$RUNNER_TEMP/upload.log"
+          url=$(grep -oE "https://${alias}-[a-z0-9.-]+\.workers\.dev" "$RUNNER_TEMP/upload.log" | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ inputs.ref || github.sha }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Comment the preview URL
+        if: steps.preview.outputs.url != ''
+        continue-on-error: true
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const branch = context.ref.replace('refs/heads/', '');
+            const prs = await github.paginate(github.rest.pulls.list,
+              {owner, repo, state: 'open', head: `${owner}:${branch}`});
+            if (prs.length === 0) return;  // pushed without a PR; nothing to comment on
+
+            const url = process.env.PREVIEW_URL;
+            const logs = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const marker = '<!-- cf-worker-preview -->';
+            const body = [
+              marker,
+              '## Preview',
+              '',
+              `<a href="${url}">${url}</a> at <code>${context.sha.slice(0, 7)}</code>`,
+              '',
+              'The contact form does not send from a preview; /form-submit answers 404 off jacksonwearn.com.',
+              '',
+              `[View logs](${logs})`,
+            ].join('\n');
+
+            for (const pr of prs) {
+              // Edit one comment rather than stacking a new one per push.
+              const comments = await github.paginate(github.rest.issues.listComments,
+                {owner, repo, issue_number: pr.number});
+              const existing = comments.find(c => c.body.startsWith(marker));
+              if (existing) {
+                await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
+              } else {
+                await github.rest.issues.createComment({owner, repo, issue_number: pr.number, body});
+              }
+            }

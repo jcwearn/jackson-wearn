@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import html from '../index.html?raw'
-import card from '../public/og.png?inline'
+import html from '../../index.html?raw'
+import card from '../../public/og.png?inline'
 
 // The share card is built by `npm run og:build`, which the Cloudflare builder
 // cannot run -- it has no Chrome -- so public/og.png is committed and index.html

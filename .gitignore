@@ -12,6 +12,15 @@ dist
 dist-ssr
 *.local
 
+# Cloudflare: generated types and build output, and local Worker state.
+.cloudflare/
+.wrangler/
+
+# Local Worker secrets. .dev.vars.example is the committed template.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
 # Local agent state. Machine-specific permission grants, not project config.
 .claude/
 

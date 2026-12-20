@@ -5,7 +5,7 @@
 // and published by the resume repo's own CI on every merge.
 //
 // Runs as `prebuild`, so it happens on `npm run build` -- including the one
-// Cloudflare Pages runs -- and never on `npm run dev`.
+// deploy.yml runs -- and never on `npm run dev`.
 //
 // This never fails the build. The committed copies are the source of truth for
 // whether the page works; this only tries to make them newer. If GitHub is
@@ -16,8 +16,8 @@ import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 
 // raw.githubusercontent.com rather than api.github.com on purpose: the API
-// allows 60 unauthenticated requests per hour per IP, and Cloudflare Pages
-// builders share egress addresses. These are plain file fetches with no such
+// allows 60 unauthenticated requests per hour per IP, and GitHub Actions
+// runners share egress addresses. These are plain file fetches with no such
 // limit. (The repo also has no releases, so releases/latest would 404.)
 const BASE = 'https://raw.githubusercontent.com/jcwearn/resume/main/out'
 const TIMEOUT_MS = 15_000
@@ -33,7 +33,7 @@ type Asset = {
 const assets: Asset[] = [
   {
     url: `${BASE}/resume.json`,
-    dest: 'src/content/resume.json',
+    dest: 'src/client/content/resume.json',
     minBytes: 2_000,
     looksRight: (body) => {
       try {

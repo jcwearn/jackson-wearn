@@ -1,0 +1,5 @@
+# Copy to .dev.vars for `npm run dev`. Production sets these as Worker secrets
+# (see the README). Locally the send_email binding is simulated and nothing is
+# delivered, so any address will do.
+SENDER_ADDRESS=form@example.com
+RECIPIENT_ADDRESS=contact@example.com
