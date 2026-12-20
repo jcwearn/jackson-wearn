@@ -1,7 +1,7 @@
 # Working in this repo
 
-Personal site: React 19 + TypeScript on Vite 8, Tailwind v4, react-router 8, deployed to Cloudflare
-Pages. Small on purpose. Read `README.md` first — this file covers what is easy to get wrong rather
+Personal site: React 19 + TypeScript on Vite 8, Tailwind v4, react-router 8, served by one Cloudflare
+Worker (static assets plus `POST /form-submit`). Small on purpose. Read `README.md` first — this file covers what is easy to get wrong rather
 than repeating what is already there.
 
 ## Before committing
@@ -14,40 +14,45 @@ That is exactly what CI runs, in that order. `npm ci`, not `npm install`, for a 
 
 ## Things that will bite you
 
-**`public/_redirects` and `public/404.html` must not exist.** Cloudflare Pages serves `index.html`
-for unmatched paths only while there is no top-level `404.html`, and that fallback is what makes
-`/portfolio` and `/resume` work as deep links. Adding `_redirects` with a `/*` rule is worse than
-useless: redirects are followed ahead of asset matching, so it shadows `/assets/*` and `/profile.jpg`,
-and there is no negative-match syntax to carve them out. The sibling `borderline` repo does have a
+**`public/_redirects` and `public/404.html` must not exist.** The Worker's assets run in
+single-page-application mode (`cloudflare.config.ts`): unmatched paths get `index.html`, which is what
+makes `/portfolio` and `/resume` work as deep links. Neither file is needed, and a `_redirects` with a
+`/*` rule would shadow `/assets/*` and `/profile.jpg`. The sibling `borderline` repo does have a
 `404.html` — correct there, wrong here. Don't copy it across.
+
+**`/form-submit` only sends from `jacksonwearn.com` and `www`.** Every branch gets a preview URL on
+`workers.dev`, running the same Worker with the same `send_email` binding, outside the zone. The
+hostname check at the top of `src/worker/index.ts` is the only thing that stops a preview from
+sending mail. Don't loosen it to make the form work on a preview or on `localhost`.
 
 **`useDarkMode` must be called exactly once per tree.** It mirrors its state onto `localStorage` and
 a class on `documentElement`. Two callers get two independent `useState`s writing the same globals and
 diverge on the first toggle. `Layout` is the single caller; everything else takes the value as a prop.
 
-**`src/index.css` has no global `a` rules, deliberately.** They were removed because they coloured
+**`src/client/index.css` has no global `a` rules, deliberately.** They were removed because they coloured
 every link Vite-template blue, including nav links, with no obvious cause. Style links locally.
 
-**`src/content/resume.json` is generated.** It is refreshed on every build and is in `.prettierignore`
+**`src/client/content/resume.json` is generated.** It is refreshed on every build and is in `.prettierignore`
 — without that, Prettier reformats it, the next build writes the generator's formatting back, and
 `format:check` fails in between. Content changes go in the resume repo's YAML, which also produces
 the PDF.
 
 **`public/og.png` is generated and committed.** `npm run og:build` renders it with the local Chrome;
-`npm run build` does not, because the Cloudflare builder has no Chrome. Change `public/profile.jpg`,
+`npm run build` does not, because the deploy builds on a Linux runner. Change `public/profile.jpg`,
 or the `<h1>` or role line in `Header.tsx`, and the card silently disagrees with the site until
-someone reruns it. `src/og.test.ts` catches a missing or wrong-sized file, not a stale one.
+someone reruns it. `src/client/og.test.ts` catches a missing or wrong-sized file, not a stale one.
 
-**A test outside `src/` does not run.** `vitest.config.ts` sets `include: ['src/**/*.test.{ts,tsx}']`,
+**A test outside `src/client/` or `src/worker/` does not run.** `vitest.config.ts` has two projects,
+`client` (jsdom, `src/client/**/*.test.{ts,tsx}`) and `worker` (node, `src/worker/**/*.test.ts`),
 so `scripts/build-og.test.ts` would be collected by nothing and pass forever by never running. That
-is why the share-card test lives at `src/og.test.ts` with no `src/og.ts` beside it.
+is why the share-card test lives at `src/client/og.test.ts` with no `og.ts` beside it.
 
 **`.npmrc` sets `legacy-peer-deps=true`.** Peer dependencies are not installed automatically, so a
 package that declares peers needs them listed explicitly.
 
 ## Conventions
 
-Page content lives in `src/content/`, not in components — `projects.ts` is the model. Adding a
+Page content lives in `src/client/content/`, not in components — `projects.ts` is the model. Adding a
 portfolio project should be a data edit and nothing else. Prose is the exception: three paragraphs of
 bio belong in `Home.tsx`, not a module.
 
@@ -70,10 +75,14 @@ project here once a logged-out visitor can open the link.
 
 ## The contact form
 
-It works. It posts JSON to `/form-submit`, a separate Worker in `jcwearn/cf-worker-email` that
-validates, rate-limits and sends mail. A bare `curl` returning 400 is it correctly rejecting an empty
-body, not a bug.
+It works. It posts JSON to `/form-submit`, handled by `src/worker/index.ts` in this repo's Worker,
+which checks the host, the origin and a per-IP rate limit, validates, and sends mail. A bare `curl`
+returning 400 is it correctly rejecting an empty body, not a bug. On `localhost` and on preview URLs
+it answers 404, by design (see above).
 
-Consolidating that Worker into this repo would mean migrating off Pages to Workers Static Assets,
-since Pages Functions supports neither `send_email` nor rate-limiting bindings. That is a real option
-if this ever needs a backend for something else; it is not worth doing for the form alone.
+Its tests run in plain Node against stubbed bindings, not in workerd: `cloudflare:email` is aliased to
+`src/worker/test/cloudflare-email.ts`, which records what the Worker built. Type the tests against that
+stub, not against `cloudflare:email`.
+
+It used to be the separate `cf-worker-email` Worker. It moved here when the site moved off Pages,
+whose Functions support neither `send_email` nor rate-limiting bindings.

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import html from '../../porchfest/index.html?raw'
-import image from '../../public/porchfest/invite.jpg?inline'
+import html from '../../../porchfest/index.html?raw'
+import image from '../../../public/porchfest/invite.jpg?inline'
 
 // The /porchfest share preview is the invite itself, served from
 // public/porchfest/invite.jpg and named by absolute URL in porchfest/index.html.
-// The same checks as src/og.test.ts, for the same quiet failure: a wrong name or
+// The same checks as src/client/og.test.ts, for the same quiet failure: a wrong name or
 // a stale size builds green and shows up only as a blank or broken preview in
 // someone's messages.
 const bytes = Uint8Array.from(atob(image.split(',')[1]), (character) => character.charCodeAt(0))

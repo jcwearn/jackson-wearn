@@ -67,7 +67,7 @@ export const projects: Project[] = [
     source: 'https://github.com/jcwearn/jackson-wearn',
     blurb:
       'The site you are reading. The resume page renders from the same JSON that builds the PDF, refreshed on a schedule so editing the resume reaches the site without touching this repo.',
-    tags: ['React', 'TypeScript', 'Vite', 'Tailwind', 'Cloudflare Pages'],
+    tags: ['React', 'TypeScript', 'Vite', 'Tailwind', 'Cloudflare Workers'],
   },
   {
     name: 'World Clock',

@@ -40,6 +40,6 @@ jobs:
       # This cannot be inferred from the environment, which is why the shared
       # workflow takes it as an input at all. GITHUB_ACTIONS is true for
       # refresh-resume.yml too, which runs the same script and MUST fetch; and
-      # CI is true on Cloudflare Pages, which also must fetch. Only the caller
+      # CI is true in deploy.yml, which also must fetch. Only the caller
       # knows which of the two situations this is.
       extra-env: SKIP_RESUME_FETCH=1

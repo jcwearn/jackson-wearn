@@ -24,7 +24,7 @@
   // PR, not in a change about severity.
   "plugins": ["react", "typescript", "oxc"],
 
-  "ignorePatterns": ["dist"],
+  "ignorePatterns": ["dist", ".wrangler", ".cloudflare"],
 
   "rules": {
     "react/rules-of-hooks": "error",
