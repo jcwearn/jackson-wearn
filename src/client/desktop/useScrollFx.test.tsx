@@ -11,7 +11,7 @@ const Probe = () => {
   return (
     <div ref={ref} data-testid="scroller">
       <div data-fx-card>
-        <img data-fx-picture alt="" />
+        <svg data-fx-art />
       </div>
     </div>
   )
@@ -42,7 +42,7 @@ describe('scroll effects', () => {
     expect(getByTestId('scroller')).not.toHaveAttribute('data-motion')
     expect(container.querySelector('[data-fx-card]')).not.toHaveAttribute('data-in')
     expect(
-      container.querySelector<HTMLElement>('[data-fx-picture]')!.style.getPropertyValue('--drift'),
+      container.querySelector<HTMLElement>('[data-fx-art]')!.style.getPropertyValue('--p'),
     ).toBe('')
   })
 })

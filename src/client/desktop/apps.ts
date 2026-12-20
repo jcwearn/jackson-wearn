@@ -9,14 +9,14 @@ export type App = {
 }
 
 export const apps: Record<AppId, App> = {
-  about: { id: 'about', title: 'About', route: '/', size: { w: 430, h: 380 } },
+  about: { id: 'about', title: 'About', route: '/', size: { w: 430, h: 400 } },
   work: { id: 'work', title: 'Selected work', size: { w: 560, h: 520 } },
   projects: { id: 'projects', title: 'Projects', route: '/portfolio', size: { w: 720, h: 560 } },
   resume: { id: 'resume', title: 'Resume', route: '/resume', size: { w: 640, h: 560 } },
-  contact: { id: 'contact', title: 'Contact', size: { w: 440, h: 500 } },
+  contact: { id: 'contact', title: 'Contact', size: { w: 460, h: 596 } },
   terminal: { id: 'terminal', title: 'Terminal', size: { w: 560, h: 380 } },
   browser: { id: 'browser', title: 'Browser', size: { w: 800, h: 560 } },
-  games: { id: 'games', title: 'Games', size: { w: 640, h: 520 } },
+  games: { id: 'games', title: 'Games', size: { w: 840, h: 630 } },
   trash: { id: 'trash', title: 'Trash', size: { w: 360, h: 240 } },
   notfound: { id: 'notfound', title: 'Page not found', size: { w: 460, h: 220 } },
 }

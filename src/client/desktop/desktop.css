@@ -290,6 +290,34 @@
     transform: translateY(-4px);
     background: var(--jw-bar);
   }
+  /* The name of an icon, as a label above it on hover or keyboard focus. Drawn
+     from data-tip so it adds nothing to the accessible name, which aria-label
+     already gives. */
+  .jw-dock-item[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    padding: 3px 10px;
+    border: 1.5px solid var(--jw-line);
+    border-radius: 8px;
+    background: var(--jw-win);
+    color: var(--jw-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    transition:
+      opacity 0.12s,
+      transform 0.12s;
+  }
+  .jw-dock-item[data-tip]:hover::after,
+  .jw-dock-item[data-tip]:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
   .jw-dock-dot {
     position: absolute;
     bottom: 1px;
@@ -504,48 +532,58 @@
     margin-inline: auto;
   }
   .jw-work-art {
-    aspect-ratio: 400 / 220;
+    aspect-ratio: 200 / 120;
     overflow: hidden;
     border-bottom: 2px solid var(--jw-line);
-    background: var(--jw-bg);
+    background: var(--a1);
+  }
+  .jw-work-art,
+  .jw-art {
+    --a1: #e6edf4;
+    --a2: #2f7d6d;
+    --a3: #ff8a3d;
+    --a4: rgba(29, 34, 51, 0.25);
   }
   .jw-art {
     display: block;
     width: 100%;
     height: 100%;
-    stroke: none;
-    --a-pink: #d9628c;
-  }
-  .jw-art .a-line {
-    stroke: var(--jw-line);
-    stroke-width: 2.5;
-    stroke-linejoin: round;
-    stroke-linecap: round;
     fill: none;
+    stroke: none;
   }
-  .jw-art .a-dash {
-    stroke-dasharray: 5 6;
+  .dark .jw-work-art,
+  .dark .jw-art {
+    --a1: #1d2546;
+    --a2: #7fd1b9;
+    --a3: #ffb547;
+    --a4: rgba(255, 255, 255, 0.22);
   }
-  .jw-art .a-fill-win {
-    fill: var(--jw-win);
+  .jw-art .a1f {
+    fill: var(--a1);
   }
-  .jw-art .a-fill-accent {
-    fill: var(--jw-accent);
+  .jw-art .a2f {
+    fill: var(--a2);
   }
-  .jw-art .a-fill-ink {
-    fill: var(--jw-ink);
+  .jw-art .a3f {
+    fill: var(--a3);
   }
-  .jw-art .a-fill-line {
-    fill: var(--jw-line);
+  .jw-art .a4f {
+    fill: var(--a4);
   }
-  .jw-art .a-fill-pink {
-    fill: var(--a-pink);
+  .jw-art .a1s {
+    stroke: var(--a1);
   }
-  /* A shape that is both filled and outlined carries both classes. */
-  .jw-art .a-line.a-fill-win,
-  .jw-art .a-line.a-fill-accent,
-  .jw-art .a-line.a-fill-pink {
-    stroke: var(--jw-line);
+  .jw-art .a2s {
+    stroke: var(--a2);
+  }
+  .jw-art .a3s {
+    stroke: var(--a3);
+  }
+  .jw-art .a4s {
+    stroke: var(--a4);
+  }
+  .jw-art .nof {
+    fill: none;
   }
   /* Motion is opt-in: useScrollFx sets data-motion only when the visitor has
      not asked for reduced motion, so everyone else sees plain, still cards. */
@@ -558,12 +596,6 @@
     opacity: 0;
     transform: translateY(32px);
   }
-  /* Each layer moves by its own share of the scroll position, so near layers
-     slide against far ones. */
-  [data-motion] .jw-art-layer {
-    transform: translateY(calc(var(--drift, 0px) * var(--depth, 0)));
-  }
-
   .jw-games {
     height: 100%;
     overflow-y: auto;

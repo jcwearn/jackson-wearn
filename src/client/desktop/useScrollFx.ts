@@ -1,11 +1,8 @@
 import { useEffect, type RefObject } from 'react'
 
-/** Furthest a drawing's layer drifts from centre, in pixels, either way. */
-const DRIFT = 30
-
 /**
  * Cards inside a scrolling window rise in as they enter view, and each card's
- * drawing shifts as the window scrolls, its layers by different amounts (parallax).
+ * drawing plays out as the window scrolls (--p runs from 0 to 1 as the card crosses the window).
  *
  * Done with scroll listeners rather than CSS scroll-driven animations because
  * the scroller is an element inside a draggable window, and a listener behaves
@@ -31,10 +28,9 @@ export function useScrollFx(scroller: RefObject<HTMLElement | null>) {
         if (box.top < area.bottom - 40) card.dataset.in = ''
         const art = card.querySelector<HTMLElement>('[data-fx-art]')
         if (!art) continue
-        // -1 as the card enters at the bottom, +1 as it leaves at the top.
-        const progress = (box.top + box.height / 2 - area.top) / (area.height / 2) - 1
-        const clamped = Math.max(-1, Math.min(1, progress))
-        art.style.setProperty('--drift', `${(clamped * -DRIFT).toFixed(1)}px`)
+        // 0 as the card enters at the bottom of the window, 1 as it leaves at the top.
+        const progress = (area.bottom - box.top) / (area.height + box.height)
+        art.style.setProperty('--p', Math.max(0, Math.min(1, progress)).toFixed(3))
       }
     }
     const schedule = () => {

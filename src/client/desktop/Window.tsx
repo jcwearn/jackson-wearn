@@ -6,6 +6,8 @@ import { type AppId, MIN_SIZE, effectiveRect, restoredRect, snapZoneAt } from '.
 const KEY_STEP = 24
 /** How long a minimize, restore, maximize or snap takes. The stylesheet's transitions match. */
 const MOVE_MS = 350
+/** Minimize and restore take longer, so the pinch toward the dock can be seen. */
+const FLIGHT_MS = 600
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -70,13 +72,47 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     if (instant) return
     const box = el.getBoundingClientRect()
     const icon = document.querySelector(`[data-dock="${id}"]`)?.getBoundingClientRect()
-    const dx = icon ? icon.left + icon.width / 2 - (box.left + box.width / 2) : 0
-    const dy = icon ? icon.top + icon.height / 2 - (box.top + box.height / 2) : box.height
-    const away = { transform: `translate(${dx}px, ${dy}px) scale(0.06)`, opacity: 0 }
-    const here = { transform: 'none', opacity: 1 }
-    const run = el.animate(win.minimized ? [here, away] : [away, here], {
-      duration: MOVE_MS,
-      easing: win.minimized ? 'cubic-bezier(0.5, 0, 0.9, 0.5)' : 'cubic-bezier(0.1, 0.6, 0.3, 1)',
+    // The genie: the bottom edge pinches toward the icon first, then the whole
+    // window is drawn down into it. Transform and clip share an origin at the
+    // window's bottom centre, so the bottom edge is what lands on the icon.
+    const iconX = icon ? icon.left + icon.width / 2 : box.left + box.width / 2
+    const dx = iconX - (box.left + box.width / 2)
+    const dy = icon ? icon.top + icon.height / 2 - box.bottom : 80
+    const where = box.width > 0 ? Math.min(Math.max((iconX - box.left) / box.width, 0.1), 0.9) : 0.5
+    // The polygon reaches a little past the box on the open sides so the
+    // window's shadow is not cut off the moment the animation starts.
+    const pinch = (half: number) => {
+      const right = half >= 1 ? 104 : Math.min((where + half) * 100, 100)
+      const left = half >= 1 ? -4 : Math.max((where - half) * 100, 0)
+      return `polygon(-4% -4%, 104% -4%, ${right}% ${half >= 1 ? 104 : 100}%, ${left}% ${half >= 1 ? 104 : 100}%)`
+    }
+    const frame = (
+      offset: number,
+      move: number,
+      sx: number,
+      sy: number,
+      half: number,
+      opacity = 1,
+    ) => ({
+      offset,
+      transformOrigin: '50% 100%',
+      transform: `translate(${dx * move}px, ${dy * move}px) scale(${sx}, ${sy})`,
+      clipPath: pinch(half),
+      opacity,
+    })
+    const down = [
+      frame(0, 0, 1, 1, 1),
+      frame(0.3, 0.06, 0.98, 0.97, 0.3),
+      frame(0.65, 0.5, 0.55, 0.5, 0.09),
+      frame(0.88, 0.92, 0.14, 0.12, 0.03),
+      frame(1, 1, 0.1, 0.05, 0.02, 0),
+    ]
+    const up = down.map((f) => ({ ...f, offset: 1 - f.offset })).reverse()
+    const run = el.animate(win.minimized ? down : up, {
+      duration: FLIGHT_MS,
+      easing: win.minimized
+        ? 'cubic-bezier(0.45, 0, 0.75, 0.45)'
+        : 'cubic-bezier(0.25, 0.55, 0.5, 1)',
       fill: win.minimized ? 'forwards' : 'none',
     })
     flight.current = run

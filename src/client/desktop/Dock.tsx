@@ -40,6 +40,7 @@ const Dock: React.FC = () => {
             type="button"
             className={`jw-dock-item jw-icon-${glyph}`}
             data-dock={id}
+            data-tip={apps[id].title}
             aria-label={apps[id].title}
             aria-pressed={win ? !win.minimized : false}
             onClick={() => press(id)}
@@ -58,6 +59,7 @@ const Dock: React.FC = () => {
         type="button"
         className="jw-dock-item jw-icon-desktop"
         aria-label="Show desktop"
+        data-tip="Show desktop"
         aria-pressed={d.peek}
         onClick={d.togglePeek}
       >
@@ -69,6 +71,7 @@ const Dock: React.FC = () => {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="GitHub"
+        data-tip="GitHub"
       >
         <FaGithub size={22} aria-hidden="true" />
       </a>
@@ -78,6 +81,7 @@ const Dock: React.FC = () => {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="LinkedIn"
+        data-tip="LinkedIn"
       >
         <FaLinkedin size={22} aria-hidden="true" />
       </a>

@@ -109,8 +109,14 @@ describe('animation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Minimize About' }))
 
     expect(runs).toHaveLength(1)
-    expect(runs[0].keyframes[1]).toMatchObject({ opacity: 0 })
-    expect(String(runs[0].keyframes[1].transform)).toMatch(/scale\(0\.06\)/)
+    // The genie: the bottom edge pinches in (clip-path narrows) while the
+    // window is drawn down to its dock icon, and it fades only at the very end.
+    const frames = runs[0].keyframes
+    expect(frames.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(frames.map((f) => f.clipPath)).size).toBe(frames.length)
+    expect(frames.every((f) => f.transformOrigin === '50% 100%')).toBe(true)
+    expect(frames.slice(0, -1).every((f) => f.opacity === 1)).toBe(true)
+    expect(frames[frames.length - 1]).toMatchObject({ opacity: 0 })
     expect(win('About')).not.toHaveAttribute('hidden')
 
     act(() => runs[0].onfinish?.())
@@ -128,8 +134,15 @@ describe('animation', () => {
 
     expect(win('About')).not.toHaveAttribute('hidden')
     expect(runs).toHaveLength(2)
-    expect(runs[1].keyframes[0]).toMatchObject({ opacity: 0 })
-    expect(runs[1].keyframes[1]).toMatchObject({ opacity: 1 })
+    const frames = runs[1].keyframes
+    expect(frames[0]).toMatchObject({ opacity: 0 })
+    expect(frames[frames.length - 1]).toMatchObject({
+      opacity: 1,
+      transform: expect.stringMatching(/scale\(1, 1\)/),
+    })
+    expect(runs[1].keyframes.map((f) => f.clipPath)).toEqual(
+      [...runs[0].keyframes.map((f) => f.clipPath)].reverse(),
+    )
   })
 
   it('skips the animation for visitors who ask for reduced motion', () => {
@@ -156,6 +169,17 @@ describe('animation', () => {
     fireEvent.pointerDown(bar, { button: 0, clientX: 300, clientY: 100, pointerId: 1 })
     fireEvent.pointerMove(bar, { clientX: 340, clientY: 140, pointerId: 1 })
     expect(win('About')).not.toHaveAttribute('data-gliding')
+  })
+})
+
+describe('dock labels', () => {
+  it('names every dock icon for a hover label', () => {
+    renderAt('/')
+
+    for (const button of dock().getAllByRole('button')) {
+      expect(button.getAttribute('data-tip')).toBe(button.getAttribute('aria-label'))
+    }
+    expect(dock().getByRole('link', { name: 'GitHub' })).toHaveAttribute('data-tip', 'GitHub')
   })
 })
 
