@@ -4,34 +4,29 @@ import { useDarkMode } from './useDarkMode'
 
 const isDark = () => document.documentElement.classList.contains('dark')
 
+// index.html's inline script decides the theme before first paint and leaves
+// the answer as a class on <html>; the hook starts from that class.
+const scriptSetDark = () => document.documentElement.classList.add('dark')
+
 describe('useDarkMode', () => {
-  it('defaults to dark when nothing is stored', () => {
+  it('starts dark when the inline script added the class', () => {
+    scriptSetDark()
+
     const { result } = renderHook(() => useDarkMode())
 
     expect(result.current.dark).toBe(true)
     expect(isDark()).toBe(true)
   })
 
-  it('starts light when "light" is stored', () => {
-    localStorage.setItem('theme', 'light')
-
+  it('starts light when the inline script left the class off', () => {
     const { result } = renderHook(() => useDarkMode())
 
     expect(result.current.dark).toBe(false)
     expect(isDark()).toBe(false)
   })
 
-  // Anything that is not exactly "light" means dark, including a value left
-  // behind by an older version of the site.
-  it('treats an unrecognised stored value as dark', () => {
-    localStorage.setItem('theme', 'solarized')
-
-    const { result } = renderHook(() => useDarkMode())
-
-    expect(result.current.dark).toBe(true)
-  })
-
   it('toggles the class and the stored value together', () => {
+    scriptSetDark()
     const { result } = renderHook(() => useDarkMode())
     expect(localStorage.getItem('theme')).toBe('dark')
 
@@ -49,6 +44,7 @@ describe('useDarkMode', () => {
   })
 
   it('writes the theme on mount, so a fresh visitor gets a stored preference', () => {
+    scriptSetDark()
     expect(localStorage.getItem('theme')).toBeNull()
 
     renderHook(() => useDarkMode())

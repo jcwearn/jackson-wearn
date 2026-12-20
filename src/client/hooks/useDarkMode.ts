@@ -11,10 +11,14 @@ const STORAGE_KEY = 'theme'
  * class and the two would drift apart on the first toggle. Layout is the
  * single caller; anything else takes the value as a prop.
  *
- * Dark is the default: only an explicit "light" opts out.
+ * Dark is the default: only an explicit "light" opts out. That decision is
+ * made before first paint by the inline script in index.html, which adds the
+ * `dark` class; this hook starts from that class rather than deciding again.
  */
 export function useDarkMode() {
-  const [dark, setDark] = useState<boolean>(() => localStorage.getItem(STORAGE_KEY) !== 'light')
+  const [dark, setDark] = useState<boolean>(() =>
+    document.documentElement.classList.contains('dark'),
+  )
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
