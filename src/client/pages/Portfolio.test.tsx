@@ -1,9 +1,29 @@
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { categories, projects } from '../content/projects'
 import Portfolio from './Portfolio'
 
 describe('Portfolio', () => {
+  // The captain's words: nav so the sections are easy to go through.
+  it('has a button per section that scrolls to it', async () => {
+    const scrolled: string[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id)
+    }
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q }))
+    render(<Portfolio />)
+
+    const nav = within(screen.getByRole('navigation', { name: 'Project sections' }))
+    expect(nav.getAllByRole('button').map((b) => b.textContent)).toEqual(
+      categories.map((c) => c.label),
+    )
+    for (const category of categories) {
+      fireEvent.click(nav.getByRole('button', { name: category.label }))
+    }
+    expect(scrolled).toEqual(categories.map((c) => `group-${c.id}`))
+    vi.unstubAllGlobals()
+  })
+
   it('renders one card per project', () => {
     render(<Portfolio />)
 

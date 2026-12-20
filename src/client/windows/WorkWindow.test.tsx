@@ -58,8 +58,10 @@ describe('Selected work', () => {
     renderWork()
     const work = within(screen.getByRole('region', { name: 'Selected work' }))
 
-    for (const name of ['k3s-cluster', 'homeassistant-config', 'Slug Zone']) {
+    for (const name of ['k3s-cluster', 'homeassistant-config']) {
       expect(work.getByRole('heading', { name })).toBeInTheDocument()
     }
+    expect(work.queryByRole('heading', { name: 'Slug Zone' })).toBeNull()
+    expect(work.getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('k3s-cluster')
   })
 })

@@ -65,6 +65,16 @@ export const categories: { id: Category; label: string; blurb: string }[] = [
 
 export const projects: Project[] = [
   {
+    name: 'k3s-cluster',
+    category: 'infrastructure',
+    source: 'https://github.com/jcwearn/k3s-cluster-public',
+    blurb:
+      'A three-node k3s cluster running about 25 self-hosted services, where every change is a pull request FluxCD reconciles into the running system. The topology is substituted in at reconcile time, so the repo itself is portable.',
+    tags: ['Kubernetes', 'Flux CD', 'Helm', 'Renovate'],
+    featured: true,
+    art: 'cluster',
+  },
+  {
     name: 'Anupama & Jackson',
     category: 'sites',
     url: 'https://anupamaandjackson.com',
@@ -125,20 +135,9 @@ export const projects: Project[] = [
     blurb:
       'Salt Shaker, a Doom-style first-person shooter for a friend’s website: the rooms are infested with slugs and the weapon is a salt shaker. A static pixel-font landing page and a three.js game, both shipped as one static site on Cloudflare Pages.',
     tags: ['TypeScript', 'three.js', 'Vite', 'Cloudflare Pages'],
-    featured: true,
     art: 'slug',
   },
 
-  {
-    name: 'k3s-cluster',
-    category: 'infrastructure',
-    source: 'https://github.com/jcwearn/k3s-cluster-public',
-    blurb:
-      'A three-node k3s cluster running about 25 self-hosted services, where every change is a pull request FluxCD reconciles into the running system. Secrets are SOPS-encrypted in the repo and the topology is substituted in at reconcile time, so the repo itself is portable.',
-    tags: ['Kubernetes', 'Flux CD', 'Helm', 'SOPS', 'Renovate'],
-    featured: true,
-    art: 'cluster',
-  },
   {
     name: 'homeassistant-config',
     category: 'infrastructure',

@@ -71,16 +71,21 @@ describe('projects', () => {
 
 // The Selected work window and the Browser window read these fields.
 describe('featured projects and art', () => {
-  // The captain's words: lead with the backend and infrastructure work, not
-  // only front ends. Anupama & Jackson, k3s-cluster, homeassistant-config and
-  // the Slug Zone game for a friend.
-  it('features exactly the four projects worked on most', () => {
+  // The captain's words: lead with the backend and infrastructure work, k3s-cluster
+  // first as the repo they are most proud of, and no Slug Zone.
+  it('features k3s-cluster first, then the other projects worked on most', () => {
     expect(projects.filter((p) => p.featured).map((p) => p.name)).toEqual([
-      'Anupama & Jackson',
-      'Slug Zone',
       'k3s-cluster',
+      'Anupama & Jackson',
       'homeassistant-config',
     ])
+  })
+
+  // The captain's words: the cluster no longer uses SOPS.
+  it('does not claim SOPS for k3s-cluster', () => {
+    const cluster = projects.find((p) => p.name === 'k3s-cluster')!
+    expect(cluster.tags).not.toContain('SOPS')
+    expect(cluster.blurb).not.toMatch(/SOPS/i)
   })
 
   it('draws every featured project, and every game', () => {

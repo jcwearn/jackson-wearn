@@ -10,7 +10,7 @@ export type App = {
 
 export const apps: Record<AppId, App> = {
   about: { id: 'about', title: 'About', route: '/', size: { w: 430, h: 400 } },
-  work: { id: 'work', title: 'Selected work', size: { w: 560, h: 520 } },
+  work: { id: 'work', title: 'Selected work', size: { w: 600, h: 660 } },
   projects: { id: 'projects', title: 'Projects', route: '/portfolio', size: { w: 720, h: 560 } },
   resume: { id: 'resume', title: 'Resume', route: '/resume', size: { w: 640, h: 560 } },
   contact: { id: 'contact', title: 'Contact', size: { w: 460, h: 596 } },

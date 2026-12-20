@@ -24,9 +24,14 @@ const ProjectCard: React.FC<{ project: Project }> = ({ project }) => {
 
       {/* Several projects are infrastructure with no site, so Visit is
           there only when there is somewhere to go. */}
-      <p className="mt-auto flex gap-4 pt-3 text-sm">
-        <VisitLink project={project} className="jw-link" />
-        <a href={source} target="_blank" rel="noopener noreferrer" className="jw-link">
+      <p className="mt-auto flex gap-3 pt-4">
+        <VisitLink project={project} className="jw-button jw-button-small" />
+        <a
+          href={source}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="jw-button jw-button-small jw-button-quiet"
+        >
           Source
         </a>
       </p>
