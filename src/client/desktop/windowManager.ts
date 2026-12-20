@@ -37,7 +37,7 @@ export type DesktopState = {
 }
 
 /** Room left at the bottom so a maximized window never sits under the dock. */
-export const DOCK_RESERVE = 84
+export const DOCK_RESERVE = 74
 export const MIN_SIZE: Size = { w: 300, h: 200 }
 /** How close to an edge the pointer must be on release to snap. */
 export const SNAP_EDGE = 10
