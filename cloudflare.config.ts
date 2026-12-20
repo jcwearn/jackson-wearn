@@ -22,6 +22,11 @@ export default defineConfig({
     workersDev: false,
     previewUrls: true,
 
+    // The Worker owns both hostnames end to end: a custom domain provisions the
+    // DNS record, the certificate and the route as one unit, which is why
+    // cloudflare-infra deliberately has no record for either.
+    domains: ['jacksonwearn.com', 'www.jacksonwearn.com'],
+
     // Unmatched navigations get index.html with a 200, which is what makes
     // /portfolio and /resume work as deep links. /porchfest/ is its own built
     // HTML entry and is matched as an asset before the fallback applies.

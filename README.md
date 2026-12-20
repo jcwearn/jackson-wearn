@@ -128,8 +128,9 @@ The site is one Worker (`cloudflare.config.ts`): the built SPA as static assets,
   on `workers.dev`, outside the zone, and without that check every preview could send mail. A preview
   shows the site; its contact form gets a 404.
 
-`workers.dev` itself is off. The deploy token, and the GitHub secrets that hold it, come from
-`cloudflare-infra`.
+`workers.dev` itself is off. `jacksonwearn.com` and `www` are the Worker's custom domains, set in
+`cloudflare.config.ts`, which provisions their DNS records too. The deploy token, and the GitHub
+secrets that hold it, come from `cloudflare-infra`.
 
 A few things about serving the SPA are easy to break:
 
@@ -175,6 +176,16 @@ once; they persist across deploys:
 ```sh
 npx wrangler secret put --name jackson-wearn SENDER_ADDRESS      # must be on a domain verified in Email Routing
 npx wrangler secret put --name jackson-wearn RECIPIENT_ADDRESS   # must match the binding's destination
+```
+
+That only works once the Worker exists. `cf` refuses to create a Worker whose declared secrets are
+unset, and cannot set secrets on one that does not exist, so a first deploy (a new account, or a
+renamed Worker) has to supply them in a file, from a laptop, and CI takes over from there:
+
+```sh
+printf 'SENDER_ADDRESS=%s\nRECIPIENT_ADDRESS=%s\n' '<sender>' '<recipient>' > .dev.vars.production
+npm run build && npx cf deploy --prebuilt --no-provision --secrets-file .dev.vars.production
+rm .dev.vars.production
 ```
 
 For `npm run dev`, copy `.dev.vars.example` to `.dev.vars`. Locally `/form-submit` answers 404,

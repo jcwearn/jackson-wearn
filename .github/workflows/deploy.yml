@@ -92,8 +92,10 @@ jobs:
         run: |
           alias=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-' | cut -c1-40 | sed 's/^-*//; s/-*$//')
           npx cf workers versions create --prebuilt --preview-alias "$alias" \
-            --message "$BRANCH @ ${SHA:0:7}" | tee "$RUNNER_TEMP/upload.log"
-          url=$(grep -oE "https://${alias}-[a-z0-9.-]+\.workers\.dev" "$RUNNER_TEMP/upload.log" | head -1)
+            --message "$BRANCH @ ${SHA:0:7}" 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          # cf prints the URLs on stderr, hence 2>&1 above. Not finding one is not
+          # a failed upload, only a missing PR comment, so it must not fail here.
+          url=$(grep -oE "https://${alias}-[a-z0-9.-]+\.workers\.dev" "$RUNNER_TEMP/upload.log" | head -1 || true)
           echo "url=$url" >> "$GITHUB_OUTPUT"
         env:
           BRANCH: ${{ github.ref_name }}
