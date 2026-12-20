@@ -18,7 +18,7 @@ const SectionHeading: React.FC<{ children: React.ReactNode }> = ({ children }) =
 )
 
 const Resume: React.FC = () => (
-  <section className="w-full p-5 text-left">
+  <section className="mx-auto w-full max-w-3xl p-5 text-left">
     <div className="flex flex-wrap items-baseline justify-between gap-3">
       <p className="jw-serif text-xl font-bold">Jackson Wearn</p>
       {/* Opens the PDF rather than saving it. The `download` attribute puts a

@@ -16,18 +16,23 @@ const entries: Entry[] = [
   { id: 'browser', label: 'Browser', glyph: 'browser' },
 ]
 
-const IconButton: React.FC<{ entry: Entry; className?: string }> = ({ entry, className }) => {
+const IconButton: React.FC<{ entry: Entry; className?: string; labelOnHover?: boolean }> = ({
+  entry,
+  className,
+  labelOnHover,
+}) => {
   const d = useDesktop()
   return (
     <button
       type="button"
       className={`jw-icon jw-icon-${entry.glyph} ${className ?? ''}`}
       onClick={() => d.open(entry.id)}
+      {...(labelOnHover ? { 'aria-label': entry.label, 'data-tip': entry.label } : {})}
     >
       <span className="jw-icon-tile">
         <AppIcon name={entry.glyph} />
       </span>
-      <span className="jw-icon-label">{entry.label}</span>
+      {!labelOnHover && <span className="jw-icon-label">{entry.label}</span>}
     </button>
   )
 }
@@ -41,7 +46,7 @@ export const DesktopIcons: React.FC = () => (
       ))}
     </div>
     <div className="jw-trash">
-      <IconButton entry={{ id: 'trash', label: 'Trash', glyph: 'trash' }} />
+      <IconButton entry={{ id: 'trash', label: 'Trash', glyph: 'trash' }} labelOnHover />
     </div>
   </>
 )

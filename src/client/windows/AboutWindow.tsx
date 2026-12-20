@@ -5,7 +5,7 @@ const AboutWindow: React.FC = () => {
   const d = useDesktop()
 
   return (
-    <div className="p-5 text-left">
+    <div className="mx-auto max-w-2xl p-5 text-left">
       <div className="flex items-center gap-4">
         <div className="relative h-20 w-20 shrink-0">
           <img

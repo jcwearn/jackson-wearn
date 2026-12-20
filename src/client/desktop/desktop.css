@@ -201,11 +201,13 @@
   }
   .jw-trash {
     position: absolute;
+    z-index: 15;
     right: 14px;
     bottom: 14px;
     width: 88px;
   }
   .jw-icon {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -293,7 +295,8 @@
   /* The name of an icon, as a label above it on hover or keyboard focus. Drawn
      from data-tip so it adds nothing to the accessible name, which aria-label
      already gives. */
-  .jw-dock-item[data-tip]::after {
+  .jw-dock-item[data-tip]::after,
+  .jw-icon[data-tip]::after {
     content: attr(data-tip);
     position: absolute;
     bottom: calc(100% + 12px);
@@ -314,7 +317,9 @@
       transform 0.12s;
   }
   .jw-dock-item[data-tip]:hover::after,
-  .jw-dock-item[data-tip]:focus-visible::after {
+  .jw-dock-item[data-tip]:focus-visible::after,
+  .jw-icon[data-tip]:hover::after,
+  .jw-icon[data-tip]:focus-visible::after {
     opacity: 1;
     transform: translate(-50%, 0);
   }
@@ -633,6 +638,8 @@
     padding: 16px;
   }
   .jw-games-grid {
+    max-width: 1000px;
+    margin-inline: auto;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 16px;

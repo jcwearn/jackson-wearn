@@ -46,7 +46,7 @@ const ContactForm: React.FC = () => {
   }
 
   return (
-    <section className="w-full p-5 text-left">
+    <section className="mx-auto w-full max-w-xl p-5 text-left">
       <p className="jw-muted text-sm">
         Say hello, ask about a project, or tell me what you are building.
       </p>

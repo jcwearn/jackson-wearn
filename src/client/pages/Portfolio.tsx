@@ -21,34 +21,36 @@ const Portfolio: React.FC = () => (
         </button>
       ))}
     </nav>
-    <p className="jw-muted mt-4">Things I&apos;ve built outside work.</p>
+    <div className="mx-auto max-w-5xl">
+      <p className="jw-muted mt-4">Things I&apos;ve built outside work.</p>
 
-    {categories.map((category) => {
-      const inGroup = projects.filter((project) => project.category === category.id)
+      {categories.map((category) => {
+        const inGroup = projects.filter((project) => project.category === category.id)
 
-      return (
-        <section
-          key={category.id}
-          className="mt-8 first-of-type:mt-5"
-          aria-labelledby={`group-${category.id}`}
-        >
-          <h3
-            id={`group-${category.id}`}
-            className="jw-group-heading"
-            style={{ scrollMarginTop: 64 }}
+        return (
+          <section
+            key={category.id}
+            className="mt-8 first-of-type:mt-5"
+            aria-labelledby={`group-${category.id}`}
           >
-            {category.label}
-          </h3>
-          <p className="jw-muted mt-2 text-sm">{category.blurb}</p>
+            <h3
+              id={`group-${category.id}`}
+              className="jw-group-heading"
+              style={{ scrollMarginTop: 64 }}
+            >
+              {category.label}
+            </h3>
+            <p className="jw-muted mt-2 text-sm">{category.blurb}</p>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {inGroup.map((project) => (
-              <ProjectCard key={project.source} project={project} />
-            ))}
-          </div>
-        </section>
-      )
-    })}
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {inGroup.map((project) => (
+                <ProjectCard key={project.source} project={project} />
+              ))}
+            </div>
+          </section>
+        )
+      })}
+    </div>
   </section>
 )
 

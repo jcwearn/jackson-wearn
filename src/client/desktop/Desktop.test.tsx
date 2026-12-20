@@ -185,6 +185,16 @@ describe('dock labels', () => {
     }
     expect(dock().getByRole('link', { name: 'GitHub' })).toHaveAttribute('data-tip', 'GitHub')
   })
+
+  // The captain's words: no "Trash" text under the icon, since it kept
+  // full-screen windows from reaching the dock; a hover label instead.
+  it('shows the trash as an icon with a hover label and no text under it', () => {
+    renderAt('/')
+
+    const trash = screen.getByRole('button', { name: 'Trash' })
+    expect(trash).toHaveAttribute('data-tip', 'Trash')
+    expect(trash.textContent).toBe('')
+  })
 })
 
 describe('show desktop', () => {
