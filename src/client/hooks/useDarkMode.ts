@@ -25,5 +25,5 @@ export function useDarkMode() {
     localStorage.setItem(STORAGE_KEY, dark ? 'dark' : 'light')
   }, [dark])
 
-  return { dark, toggle: () => setDark((d) => !d) }
+  return { dark, setDark, toggle: () => setDark((d) => !d) }
 }

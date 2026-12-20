@@ -1,0 +1,163 @@
+import React, {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import { apps, appForPath, canFrame, placeWindow, startupApps, startupRect } from './apps'
+import { type DesktopApi, Context } from './desktopContext'
+import {
+  type AppId,
+  type Size,
+  type SnapZone,
+  createState,
+  frontWindow,
+  reducer,
+} from './windowManager'
+
+const MENU_BAR_HEIGHT = 32
+/** Below this width the desktop becomes a phone home screen. */
+const PHONE_MAX_WIDTH = 639
+
+const measure = (): Size => ({
+  w: window.innerWidth,
+  h: Math.max(window.innerHeight - MENU_BAR_HEIGHT, 0),
+})
+
+const isPhone = () => window.innerWidth <= PHONE_MAX_WIDTH
+
+export const DesktopProvider: React.FC<{
+  dark: boolean
+  setDark: (dark: boolean) => void
+  toggleTheme: () => void
+  children: React.ReactNode
+}> = ({ dark, setDark, toggleTheme, children }) => {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const [state, dispatch] = useReducer(reducer, undefined, () => {
+    const bounds = measure()
+    const ids = startupApps(location.pathname)
+    const initial = createState(
+      bounds,
+      ids.map((id, i) => ({ id, rect: startupRect(id, i, bounds) })),
+    )
+    // On a phone the front page is the home screen. A deep link such as /resume
+    // still opens its window, so a shared link lands on what it points at.
+    if (isPhone() && location.pathname === '/') {
+      return { ...initial, windows: initial.windows.map((w) => ({ ...w, minimized: true })) }
+    }
+    return initial
+  })
+  const [phone, setPhone] = useState(isPhone)
+  const [browserUrl, setBrowserUrl] = useState<string | null>(null)
+  const [ghost, setGhost] = useState<SnapZone | null>(null)
+
+  const stateRef = useRef(state)
+  useEffect(() => {
+    stateRef.current = state
+  })
+
+  useEffect(() => {
+    const onResize = () => {
+      dispatch({ type: 'setBounds', bounds: measure() })
+      setPhone(isPhone())
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const front = frontWindow(state)
+  const frontId = front?.id
+
+  // Only opening a window adds a history entry; clicking between windows that
+  // are already open rewrites the current one, so Back is not buried in clicks.
+  const pushNext = useRef(false)
+
+  const open = useCallback((id: AppId) => {
+    pushNext.current = true
+    const current = stateRef.current
+    dispatch({ type: 'open', id, rect: placeWindow(id, current.bounds, current.openCount) })
+  }, [])
+
+  // An effect event reads the latest path and navigate without re-running the
+  // effects below when they change. That matters: a back-button press changes
+  // the path, and re-running the front-window effect then would push the old
+  // front window's route straight back.
+  const syncUrl = useEffectEvent((id: AppId | undefined) => {
+    const route = id ? apps[id].route : undefined
+    if (route && route !== location.pathname.replace(/(?<=.)\/+$/, '')) {
+      navigate(route, { replace: !pushNext.current })
+    }
+    pushNext.current = false
+  })
+
+  // The URL follows the front window, but only for windows that have a page.
+  // Terminal and Contact leave the address alone.
+  useEffect(() => {
+    syncUrl(frontId)
+  }, [frontId])
+
+  // After syncUrl, so an open() that did not change the front window cannot
+  // leave the flag set for an unrelated click later.
+  useEffect(() => {
+    pushNext.current = false
+  })
+
+  // The other direction: a path that changes under us (back, forward, a typed
+  // link) brings its window to the front.
+  const followPath = useEffectEvent((pathname: string) => {
+    const id = appForPath(pathname)
+    if (frontWindow(stateRef.current)?.id !== id) open(id)
+  })
+  const lastPath = useRef(location.pathname)
+  useEffect(() => {
+    if (lastPath.current === location.pathname) return
+    lastPath.current = location.pathname
+    followPath(location.pathname)
+  }, [location.pathname])
+
+  const openSite = useCallback(
+    (url: string) => {
+      if (!canFrame(url)) {
+        window.open(url, '_blank', 'noopener,noreferrer')
+        return
+      }
+      setBrowserUrl(url)
+      open('browser')
+    },
+    [open],
+  )
+
+  const api = useMemo<DesktopApi>(
+    () => ({
+      state,
+      frontId,
+      phone,
+      dark,
+      setDark,
+      toggleTheme,
+      open,
+      close: (id) => dispatch({ type: 'close', id }),
+      focus: (id) => dispatch({ type: 'focus', id }),
+      minimize: (id) => dispatch({ type: 'minimize', id }),
+      toggleMaximize: (id) => dispatch({ type: 'toggleMaximize', id }),
+      snap: (id, zone) => dispatch({ type: 'snap', id, zone }),
+      move: (id, x, y) => dispatch({ type: 'move', id, x, y }),
+      resize: (id, w, h) => dispatch({ type: 'resize', id, w, h }),
+      restoreAt: (id, px, py) => dispatch({ type: 'restoreAt', id, px, py }),
+      openSite,
+      browserUrl,
+      setBrowserUrl,
+      ghost,
+      setGhost,
+    }),
+    [state, frontId, phone, dark, setDark, toggleTheme, open, openSite, browserUrl, ghost],
+  )
+
+  return <Context.Provider value={api}>{children}</Context.Provider>
+}

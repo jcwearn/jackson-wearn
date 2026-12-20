@@ -39,7 +39,7 @@ the PDF.
 
 **`public/og.png` is generated and committed.** `npm run og:build` renders it with the local Chrome;
 `npm run build` does not, because the deploy builds on a Linux runner. Change `public/profile.jpg`,
-or the `<h1>` or role line in `Header.tsx`, and the card silently disagrees with the site until
+the name or role line in `AboutWindow.tsx`, or the desktop palette in `desktop.css`, and the card silently disagrees with the site until
 someone reruns it. `src/client/og.test.ts` catches a missing or wrong-sized file, not a stale one.
 
 **A test outside `src/client/` or `src/worker/` does not run.** `vitest.config.ts` has two projects,

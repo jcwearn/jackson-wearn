@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { categories, projects } from './projects'
 
+// Every file under public/projects/, so a picture path can be checked against
+// what is really committed.
+const files = Object.keys(import.meta.glob('../../../public/projects/*', { query: '?url' })).map(
+  (path) => `/projects/${path.split('/').pop()}`,
+)
+
 // These guard the edits this file invites: adding an entry as each public
 // mirror goes live. They catch typos and omissions, not whether the URL is
 // actually reachable -- that is a human check before adding the entry.
@@ -66,5 +72,34 @@ describe('projects', () => {
   it.each(categories.map((c) => [c.label, c] as const))('%s is described', (_l, category) => {
     expect(category.label.trim()).not.toBe('')
     expect(category.blurb.trim()).not.toBe('')
+  })
+})
+
+// The Selected work window and the Browser window read these fields.
+describe('featured projects and pictures', () => {
+  it('features at least one project', () => {
+    expect(projects.some((p) => p.featured)).toBe(true)
+  })
+
+  // The desktop plan asks for a screenshot of each project with a live site.
+  it.each(projects.filter((p) => p.url).map((p) => [p.name, p] as const))(
+    '%s has a picture, because it has a live site',
+    (_n, project) => {
+      expect(project.picture, `${project.name} has a url but no screenshot`).toBeDefined()
+    },
+  )
+
+  it.each(projects.filter((p) => p.picture).map((p) => [p.name, p] as const))(
+    '%s points at a committed picture and describes it',
+    (_n, project) => {
+      expect(files).toContain(project.picture!.src)
+      expect(project.picture!.alt.trim()).not.toBe('')
+    },
+  )
+
+  // World Clock sends X-Frame-Options: DENY, and this site would show itself.
+  it('marks the sites that cannot be framed', () => {
+    const blocked = projects.filter((p) => p.noEmbed).map((p) => p.url)
+    expect(blocked).toEqual(['https://jacksonwearn.com', 'https://clock.jacksonwearn.com'])
   })
 })

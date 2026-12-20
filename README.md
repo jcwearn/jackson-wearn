@@ -3,8 +3,13 @@
 Personal site. React + TypeScript on Vite, styled with Tailwind, served by one Cloudflare Worker
 that also handles the contact form.
 
-Three pages: a short bio with a contact form, a portfolio of side projects, and a resume rendered
-as HTML from the same source that produces the PDF.
+The site is a desktop: a menu bar, desktop icons, a dock and windows you can drag, resize, minimize,
+maximize and snap to a half or the whole screen. About, Selected work, Projects, Resume, Contact, a
+Terminal, a Browser for the live sites and a Trash are windows. Three of them have real URLs: `/`
+(About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link
+opens that window in front. The resume renders as HTML from the same source that produces the PDF.
+
+Under 640px wide it becomes a phone home screen: each icon opens its window full screen.
 
 ## Running it
 
@@ -34,10 +39,13 @@ CI runs format, lint, typecheck, test and build on every pull request.
 
 ```
 src/client/
-  App.tsx              route table
+  App.tsx              renders the desktop; the path only picks the front window
   main.tsx             BrowserRouter + mount
-  components/          Layout, Header, Nav, ThemeToggle, Footer, ContactForm, ProjectCard
-  pages/               Home, Portfolio, Resume, NotFound
+  desktop/             window manager (a pure reducer), menu bar, dock, icons, wallpaper,
+                       terminal commands, desktop.css
+  windows/             About, Selected work, Terminal, Browser, Trash
+  components/          Layout, ThemeToggle, ContactForm, ProjectCard, VisitLink
+  pages/               Portfolio, Resume, NotFound (the bodies of their windows)
   content/             projects.ts, resume.json + resume.ts
   hooks/useDarkMode.ts theme state
   porchfest/           the /porchfest invite page, a separate entry
@@ -51,7 +59,9 @@ scripts/build-og.ts    share card
 ```
 
 Page content lives in `src/client/content/`, not in components. Adding a portfolio project is an edit to
-`projects.ts` and nothing else.
+`projects.ts` and nothing else: `featured: true` puts it in the Selected work window, and `picture` is a
+screenshot under `public/projects/` (a card without one is a text card). Set `noEmbed` on a site that
+cannot be shown in the Browser window, such as one that sends `X-Frame-Options: DENY`.
 
 ## The resume page
 
@@ -78,15 +88,16 @@ belong in the resume repo's YAML.
 ## The share card
 
 `public/og.png` is the 1200x630 image iMessage, Slack and LinkedIn show for a link to the site. One
-card for the whole site rather than one per route: the pages share a header and a subject, and
+card for the whole site rather than one per route: the pages share a desktop and a subject, and
 scrapers do not run JavaScript, so per-route cards would need a prerender step to give each URL its
-own `<head>`. The card is the site's own header — the portrait, grayscale as dark mode renders it,
-the name and the role line — so a preview looks like the page it opens.
+own `<head>`. The card is the site's own desktop — the topographic wallpaper, the JW monogram and the
+About window with the portrait (grayscale, as dark mode renders it), the name and the role line — so a
+preview looks like the page it opens.
 
 `scripts/build-og.ts` renders it by screenshotting a small HTML page with the Chrome installed on
 this machine. That is why it is **not** part of `npm run build`: the deploy builds on a Linux runner,
 and CI builds with no network. The PNG is committed. Rerun it after changing the portrait,
-the name or the role line, and commit the result:
+the name or the role line, or the desktop palette, and commit the result:
 
 ```sh
 npm run og:build

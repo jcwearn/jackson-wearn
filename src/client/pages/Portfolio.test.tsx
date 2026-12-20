@@ -35,17 +35,19 @@ describe('Portfolio', () => {
     }
   })
 
-  // Several projects are infrastructure with nowhere to visit, so the title is
-  // only a link when there is a live site.
-  it('links the title only when the project has a live url', () => {
+  // Several projects are infrastructure with nowhere to visit, so Visit is only
+  // there when there is a live site.
+  it('offers Visit only when the project has a live url', () => {
     render(<Portfolio />)
 
     for (const project of projects) {
-      const heading = screen.getByText(project.name)
+      const card = screen.getByText(project.name).closest('article')!
+      const visit = within(card).queryByRole('link', { name: `Visit ${project.name}` })
       if (project.url) {
-        expect(heading.closest('a')).toHaveAttribute('href', project.url)
+        expect(visit).toHaveAttribute('href', project.url)
+        expect(visit).toHaveAttribute('rel', expect.stringContaining('noopener'))
       } else {
-        expect(heading.closest('a')).toBeNull()
+        expect(visit).toBeNull()
       }
     }
   })

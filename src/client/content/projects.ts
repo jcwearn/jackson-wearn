@@ -20,6 +20,16 @@ export type Project = {
   source: string
   blurb: string
   tags: string[]
+  /** Listed in the Selected work window. Featured projects with no picture get a text card. */
+  featured?: boolean
+  /** A screenshot of the live site, a file under public/projects/. */
+  picture?: { src: string; alt: string }
+  /**
+   * Set where the live site cannot be shown inside the desktop's Browser window:
+   * World Clock answers with X-Frame-Options: DENY, and this site would show
+   * itself inside itself. Visit then opens a new tab.
+   */
+  noEmbed?: boolean
 }
 
 /**
@@ -59,6 +69,11 @@ export const projects: Project[] = [
     blurb:
       'A wedding site giving every guest a different schedule with no accounts, sessions or backend. Each guest’s record is encrypted under a key derived from their own name and they all ship in one static file, so entering your name opens exactly one envelope.',
     tags: ['React', 'TypeScript', 'Web Crypto', 'Vite SSG'],
+    featured: true,
+    picture: {
+      src: '/projects/anupama.jpg',
+      alt: 'The wedding site: a pink page headed Anupama & Jackson, with a couple photographed in an arched frame.',
+    },
   },
   {
     name: 'Jackson Wearn',
@@ -68,6 +83,11 @@ export const projects: Project[] = [
     blurb:
       'The site you are reading, served by one Cloudflare Worker that also handles the contact form: it rate-limits per client address, checks the origin, validates the payload and delivers it as mail through Email Routing. The resume page renders from the same JSON that builds the PDF, refreshed on a schedule so editing the resume reaches the site without touching this repo.',
     tags: ['React', 'TypeScript', 'Vite', 'Tailwind', 'Cloudflare Workers', 'Email Routing'],
+    noEmbed: true,
+    picture: {
+      src: '/projects/jackson-wearn.jpg',
+      alt: 'This site: a dark topographic desktop with an About window and a Selected work window open.',
+    },
   },
   {
     name: 'World Clock',
@@ -77,6 +97,12 @@ export const projects: Project[] = [
     blurb:
       'Digital clocks for the timezones I care about, where editing any one of them pins a hypothetical moment and converts it across all the others — for questions like “if it’s 7pm Eastern, what time is it in India?”. One build, two deploy targets: a container image served by unprivileged nginx, and Cloudflare Pages.',
     tags: ['React', 'TypeScript', 'Luxon', 'shadcn/ui', 'Docker'],
+    featured: true,
+    noEmbed: true,
+    picture: {
+      src: '/projects/clock.jpg',
+      alt: 'World Clock showing a single New York clock card on a black page, with 24-hour and Add clock controls.',
+    },
   },
 
   {
@@ -87,6 +113,11 @@ export const projects: Project[] = [
     blurb:
       'A daily geography puzzle scored like golf: cross from one country to another in as few as possible, on an unlabelled globe where a country’s name costs you. Each day’s puzzle is derived from the date and a server-side salt, so none of it exists before its day.',
     tags: ['TypeScript', 'React', 'three.js', 'Cloudflare Pages'],
+    featured: true,
+    picture: {
+      src: '/projects/borderline.jpg',
+      alt: 'Borderline’s welcome card over a dark globe, explaining how to cross the world by land in as few countries as possible.',
+    },
   },
   {
     name: 'Hivemind',
@@ -96,6 +127,11 @@ export const projects: Project[] = [
     blurb:
       'A Jackbox-style party game where one snake is steered by the whole room: the board goes on a television, phones join by QR code, and every tick the server tallies the votes and the plurality direction wins. Go, htmx and server-sent events — no WebSocket, no database, and a room’s entire state owned by a single goroutine rather than a mutex.',
     tags: ['Go', 'htmx', 'SSE', 'templ', 'Cloudflare Containers'],
+    featured: true,
+    picture: {
+      src: '/projects/hivemind.jpg',
+      alt: 'Hivemind’s landing page: the green word HIVEMIND, the line one snake, everybody steers, and Host a game and Join controls.',
+    },
   },
 
   {
@@ -121,6 +157,7 @@ export const projects: Project[] = [
     blurb:
       'Alertmanager hands each firing alert in the cluster to Claude Code, run headless in its own Kubernetes Job. Small, reversible fixes go through a fixed set of controller tools, each logged before it runs; anything bigger becomes a pull request against the GitOps repo for me to review. A web UI shows incident history and transcripts, plus a chat that resumes the agent’s session for a pending change.',
     tags: ['Go', 'Claude Code', 'Kubernetes', 'templ', 'MCP'],
+    featured: true,
   },
   {
     name: 'agent-hub',

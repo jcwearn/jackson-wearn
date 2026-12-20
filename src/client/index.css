@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './desktop/desktop.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Everything here sits in @layer base. Unlayered rules beat Tailwind v4's
@@ -6,7 +7,8 @@
    button rules overrode p-2 and rounded-full. Keep new rules layered. */
 @layer base {
   html {
-    @apply bg-white text-black;
+    background-color: #e4e9f4;
+    @apply text-black;
     font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
     line-height: 1.5;
     font-synthesis: none;
@@ -18,7 +20,8 @@
   /* The inline script in index.html adds .dark before first paint, so the
      canvas is already the right colour when React mounts. */
   html.dark {
-    @apply bg-gray-800 text-white;
+    background-color: #0b0d17;
+    @apply text-white;
     color-scheme: dark;
   }
 
