@@ -177,14 +177,14 @@
   .jw-monogram {
     position: absolute;
     left: 50%;
-    bottom: -6%;
+    top: 50%;
     font-family: 'Iowan Old Style', Palatino, Georgia, serif;
     font-weight: 700;
     font-size: clamp(9rem, 26vw, 24rem);
     line-height: 1;
     letter-spacing: -0.04em;
     color: var(--jw-contour);
-    transform: translate(calc(-50% + var(--px) * -30px), calc(var(--py) * -20px));
+    transform: translate(calc(-50% + var(--px) * -30px), calc(-50% + var(--py) * -20px));
     transition: transform 0.5s ease-out;
     user-select: none;
   }
@@ -245,20 +245,16 @@
   .jw-icon-resume {
     --tint: #d94c4c;
   }
-  .jw-icon-terminal,
-  .jw-icon-hivemind {
+  .jw-icon-terminal {
     --tint: #2fa866;
   }
-  .jw-icon-borderline {
+  .jw-icon-games {
     --tint: #2a9d8f;
   }
   .jw-icon-contact,
   .jw-icon-browser,
-  .jw-icon-clock {
+  .jw-icon-desktop {
     --tint: #5b7de0;
-  }
-  .jw-icon-wedding {
-    --tint: #c2527a;
   }
 
   /* --- dock -------------------------------------------------------------- */
@@ -329,6 +325,17 @@
     box-shadow: var(--jw-shadow-back);
     overflow: hidden;
     animation: jw-pop 0.22s ease-out;
+    transition: translate 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  /* Maximize, snap and restore. Switched on by Window only for those, never
+     while a drag or resize is under way. */
+  .jw-window[data-gliding] {
+    transition:
+      translate 0.45s cubic-bezier(0.3, 0.7, 0.2, 1),
+      left 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+      top 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+      width 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+      height 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
   .jw-window[data-front] {
     box-shadow: var(--jw-shadow);
@@ -496,19 +503,49 @@
     max-width: 760px;
     margin-inline: auto;
   }
-  .jw-work-picture {
-    aspect-ratio: 16 / 10;
-    max-height: 340px;
+  .jw-work-art {
+    aspect-ratio: 400 / 220;
     overflow: hidden;
     border-bottom: 2px solid var(--jw-line);
-    background: var(--jw-win);
+    background: var(--jw-bg);
   }
-  .jw-work-picture img {
+  .jw-art {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: top;
+    stroke: none;
+    --a-pink: #d9628c;
+  }
+  .jw-art .a-line {
+    stroke: var(--jw-line);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    fill: none;
+  }
+  .jw-art .a-dash {
+    stroke-dasharray: 5 6;
+  }
+  .jw-art .a-fill-win {
+    fill: var(--jw-win);
+  }
+  .jw-art .a-fill-accent {
+    fill: var(--jw-accent);
+  }
+  .jw-art .a-fill-ink {
+    fill: var(--jw-ink);
+  }
+  .jw-art .a-fill-line {
+    fill: var(--jw-line);
+  }
+  .jw-art .a-fill-pink {
+    fill: var(--a-pink);
+  }
+  /* A shape that is both filled and outlined carries both classes. */
+  .jw-art .a-line.a-fill-win,
+  .jw-art .a-line.a-fill-accent,
+  .jw-art .a-line.a-fill-pink {
+    stroke: var(--jw-line);
   }
   /* Motion is opt-in: useScrollFx sets data-motion only when the visitor has
      not asked for reduced motion, so everyone else sees plain, still cards. */
@@ -521,11 +558,21 @@
     opacity: 0;
     transform: translateY(32px);
   }
-  [data-motion] .jw-work-picture img {
-    height: calc(100% + 48px);
-    margin-top: -24px;
-    transform: translateY(var(--drift, 0px));
-    will-change: transform;
+  /* Each layer moves by its own share of the scroll position, so near layers
+     slide against far ones. */
+  [data-motion] .jw-art-layer {
+    transform: translateY(calc(var(--drift, 0px) * var(--depth, 0)));
+  }
+
+  .jw-games {
+    height: 100%;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .jw-games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
   }
 
   .jw-terminal {
@@ -546,6 +593,20 @@
   .jw-term-input {
     color: var(--jw-accent);
   }
+  .jw-t-dir {
+    color: #6fb0ff;
+    font-weight: 700;
+  }
+  .jw-t-exec {
+    color: #5bd68a;
+    font-weight: 700;
+  }
+  .jw-t-muted {
+    opacity: 0.6;
+  }
+  .jw-t-error {
+    color: #ff8f8f;
+  }
   .jw-term-prompt {
     display: flex;
     gap: 8px;
@@ -557,6 +618,12 @@
     background: none;
     color: inherit;
     font: inherit;
+    caret-color: var(--jw-accent);
+  }
+  /* The terminal is one surface; the global focus ring would draw a blue bar
+     around the text being typed. The caret shows where input goes. */
+  .jw-term-prompt input:focus-visible {
+    outline: none;
   }
 
   .jw-browser {

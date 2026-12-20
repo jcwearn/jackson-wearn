@@ -10,6 +10,7 @@ export type AppId =
   | 'terminal'
   | 'browser'
   | 'trash'
+  | 'games'
   | 'notfound'
 
 export type Rect = { x: number; y: number; w: number; h: number }

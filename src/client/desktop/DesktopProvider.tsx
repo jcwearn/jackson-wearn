@@ -8,7 +8,7 @@ import React, {
   useState,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { apps, appForPath, canFrame, placeWindow, startupApps, startupRect } from './apps'
+import { apps, appForPath, placeWindow, startupApps, startupRect } from './apps'
 import { type DesktopApi, Context } from './desktopContext'
 import {
   type AppId,
@@ -56,6 +56,8 @@ export const DesktopProvider: React.FC<{
   const [phone, setPhone] = useState(isPhone)
   const [browserUrl, setBrowserUrl] = useState<string | null>(null)
   const [ghost, setGhost] = useState<SnapZone | null>(null)
+  // Show desktop: every window slides off screen until the next click.
+  const [peek, setPeek] = useState(false)
 
   const stateRef = useRef(state)
   useEffect(() => {
@@ -80,6 +82,7 @@ export const DesktopProvider: React.FC<{
 
   const open = useCallback((id: AppId) => {
     pushNext.current = true
+    setPeek(false)
     const current = stateRef.current
     dispatch({ type: 'open', id, rect: placeWindow(id, current.bounds, current.openCount) })
   }, [])
@@ -123,10 +126,6 @@ export const DesktopProvider: React.FC<{
 
   const openSite = useCallback(
     (url: string) => {
-      if (!canFrame(url)) {
-        window.open(url, '_blank', 'noopener,noreferrer')
-        return
-      }
       setBrowserUrl(url)
       open('browser')
     },
@@ -142,9 +141,20 @@ export const DesktopProvider: React.FC<{
       setDark,
       toggleTheme,
       open,
-      close: (id) => dispatch({ type: 'close', id }),
-      focus: (id) => dispatch({ type: 'focus', id }),
-      minimize: (id) => dispatch({ type: 'minimize', id }),
+      close: (id) => {
+        setPeek(false)
+        dispatch({ type: 'close', id })
+      },
+      focus: (id) => {
+        setPeek(false)
+        dispatch({ type: 'focus', id })
+      },
+      minimize: (id) => {
+        setPeek(false)
+        dispatch({ type: 'minimize', id })
+      },
+      peek,
+      togglePeek: () => setPeek((on) => !on),
       toggleMaximize: (id) => dispatch({ type: 'toggleMaximize', id }),
       snap: (id, zone) => dispatch({ type: 'snap', id, zone }),
       move: (id, x, y) => dispatch({ type: 'move', id, x, y }),
@@ -156,7 +166,7 @@ export const DesktopProvider: React.FC<{
       ghost,
       setGhost,
     }),
-    [state, frontId, phone, dark, setDark, toggleTheme, open, openSite, browserUrl, ghost],
+    [state, frontId, phone, dark, setDark, toggleTheme, open, openSite, browserUrl, ghost, peek],
   )
 
   return <Context.Provider value={api}>{children}</Context.Provider>

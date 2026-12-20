@@ -13,6 +13,7 @@ import Resume from '../pages/Resume'
 import NotFound from '../pages/NotFound'
 import ContactForm from './ContactForm'
 import AboutWindow from '../windows/AboutWindow'
+import GamesWindow from '../windows/GamesWindow'
 import BrowserWindow from '../windows/BrowserWindow'
 import TerminalWindow from '../windows/TerminalWindow'
 import TrashWindow from '../windows/TrashWindow'
@@ -26,6 +27,7 @@ const contents: Record<AppId, React.ReactNode> = {
   contact: <ContactForm />,
   terminal: <TerminalWindow />,
   browser: <BrowserWindow />,
+  games: <GamesWindow />,
   trash: <TrashWindow />,
   notfound: <NotFound />,
 }
@@ -68,7 +70,14 @@ const Workspace: React.FC = () => {
       <h1 className="jw-name">
         <span className="sr-only">Jackson Wearn</span>
       </h1>
-      <div className="jw-workspace" data-home={d.phone && !front ? '' : undefined}>
+      {/* Clicking bare desktop toggles show desktop. Keyboard users have the dock button. */}
+      <div
+        className="jw-workspace"
+        data-home={d.phone && !front ? '' : undefined}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !d.phone) d.togglePeek()
+        }}
+      >
         <Wallpaper />
         <DesktopIcons />
         {ghost && (

@@ -1,9 +1,13 @@
-import React, { useEffect, useId, useRef } from 'react'
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { apps } from './apps'
 import { useDesktop } from './desktopContext'
 import { type AppId, MIN_SIZE, effectiveRect, restoredRect, snapZoneAt } from './windowManager'
 
 const KEY_STEP = 24
+/** How long a minimize, restore, maximize or snap takes. The stylesheet's transitions match. */
+const MOVE_MS = 350
+const reducedMotion = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 type Drag = { px: number; py: number; x: number; y: number; moved: boolean }
 type ResizeDrag = { px: number; py: number; w: number; h: number }
@@ -25,6 +29,65 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
 
   const front = d.frontId === id
   const rect = effectiveRect(win, d.state.bounds)
+
+  // Maximize, snap and restore glide between rectangles. Dragging and resizing
+  // must not: the window has to stay under the pointer. So the glide is switched
+  // on by the handlers that ask for a new rectangle and off when a drag starts.
+  const [gliding, setGliding] = useState(false)
+  const glideTimer = useRef(0)
+  const glide = (on: boolean) => {
+    window.clearTimeout(glideTimer.current)
+    setGliding(on && !d.phone)
+    if (on) glideTimer.current = window.setTimeout(() => setGliding(false), MOVE_MS + 60)
+  }
+  useEffect(() => () => window.clearTimeout(glideTimer.current), [])
+  const toggleMax = () => {
+    glide(true)
+    d.toggleMaximize(id)
+  }
+  const snapTo = (zone: 'left' | 'right' | 'full') => {
+    glide(true)
+    d.snap(id, zone)
+  }
+
+  // A minimized window stays mounted while it shrinks into its dock icon and is
+  // only hidden (out of the tab order and the accessibility tree) once it lands.
+  const [settled, setSettled] = useState(win.minimized)
+  const [wasMinimized, setWasMinimized] = useState(win.minimized)
+  if (wasMinimized !== win.minimized) {
+    setWasMinimized(win.minimized)
+    if (!win.minimized) setSettled(false)
+  }
+  // No flight where there is nothing to see it, or nothing to run it.
+  const instant = d.phone || reducedMotion() || typeof HTMLElement.prototype.animate !== 'function'
+  const lastMinimized = useRef(win.minimized)
+  const flight = useRef<Animation | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || lastMinimized.current === win.minimized) return
+    lastMinimized.current = win.minimized
+    flight.current?.cancel()
+    if (instant) return
+    const box = el.getBoundingClientRect()
+    const icon = document.querySelector(`[data-dock="${id}"]`)?.getBoundingClientRect()
+    const dx = icon ? icon.left + icon.width / 2 - (box.left + box.width / 2) : 0
+    const dy = icon ? icon.top + icon.height / 2 - (box.top + box.height / 2) : box.height
+    const away = { transform: `translate(${dx}px, ${dy}px) scale(0.06)`, opacity: 0 }
+    const here = { transform: 'none', opacity: 1 }
+    const run = el.animate(win.minimized ? [here, away] : [away, here], {
+      duration: MOVE_MS,
+      easing: win.minimized ? 'cubic-bezier(0.5, 0, 0.9, 0.5)' : 'cubic-bezier(0.1, 0.6, 0.3, 1)',
+      fill: win.minimized ? 'forwards' : 'none',
+    })
+    flight.current = run
+    if (win.minimized) run.onfinish = () => setSettled(true)
+  }, [win.minimized, instant, id])
+
+  // Show desktop: slide off the nearer side, far enough that no edge is left.
+  const away =
+    rect.x + rect.w / 2 < d.state.bounds.w / 2
+      ? -(rect.x + rect.w + 48)
+      : d.state.bounds.w - rect.x + 48
 
   // A window that was just opened or restored takes focus, unless something
   // inside it (the terminal's prompt) already did.
@@ -57,6 +120,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     if (!s) return
     const { px, py } = local(e)
     if (!s.moved && Math.hypot(px - s.px, py - s.py) < 4) return
+    if (!s.moved) glide(false)
     if (!s.moved && win.mode !== 'normal') {
       const restored = restoredRect(win, px, py, d.state.bounds)
       d.restoreAt(id, px, py)
@@ -74,7 +138,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     const { px, py } = local(e)
     const zone = snapZoneAt(px, py, d.state.bounds)
     d.setGhost(null)
-    if (zone) d.snap(id, zone)
+    if (zone) snapTo(zone)
   }
 
   const onTitleKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -84,10 +148,13 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     if (!dx && !dy) return
     e.preventDefault()
     if (e.altKey) {
-      if (dy < 0) d.snap(id, 'full')
-      else if (dx < 0) d.snap(id, 'left')
-      else if (dx > 0) d.snap(id, 'right')
-      else d.move(id, win.rect.x, win.rect.y)
+      if (dy < 0) snapTo('full')
+      else if (dx < 0) snapTo('left')
+      else if (dx > 0) snapTo('right')
+      else {
+        glide(true)
+        d.move(id, win.rect.x, win.rect.y)
+      }
     } else if (e.shiftKey) {
       d.resize(id, rect.w + dx * KEY_STEP, rect.h + dy * KEY_STEP)
     } else {
@@ -98,6 +165,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const onResizeDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     e.stopPropagation()
+    glide(false)
     d.focus(id)
     resizing.current = { px: e.clientX, py: e.clientY, w: rect.w, h: rect.h }
     e.currentTarget.setPointerCapture?.(e.pointerId)
@@ -115,7 +183,14 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const maximized = win.mode === 'full'
   const style: React.CSSProperties = d.phone
     ? { zIndex: win.z }
-    : { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: win.z }
+    : {
+        left: rect.x,
+        top: rect.y,
+        width: rect.w,
+        height: rect.h,
+        zIndex: win.z,
+        translate: d.peek ? `${away}px 0` : undefined,
+      }
 
   return (
     <section
@@ -125,7 +200,9 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
       data-window={id}
       data-mode={win.mode}
       data-front={front || undefined}
-      hidden={win.minimized || (d.phone && !front)}
+      data-gliding={gliding || undefined}
+      inert={d.peek || undefined}
+      hidden={(win.minimized && (settled || instant)) || (d.phone && !front)}
       className="jw-window"
       style={style}
       onPointerDown={() => !front && d.focus(id)}
@@ -144,7 +221,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
           d.setGhost(null)
         }}
         onDoubleClick={(e) => {
-          if (!(e.target as HTMLElement).closest('button') && !d.phone) d.toggleMaximize(id)
+          if (!(e.target as HTMLElement).closest('button') && !d.phone) toggleMax()
         }}
         onKeyDown={onTitleKey}
       >
@@ -169,7 +246,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
             type="button"
             className="jw-light jw-light-max"
             aria-label={`${maximized ? 'Restore' : 'Maximize'} ${app.title}`}
-            onClick={() => d.toggleMaximize(id)}
+            onClick={toggleMax}
           />
         </div>
         <h2 id={titleId} className="jw-title">

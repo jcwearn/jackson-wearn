@@ -85,6 +85,142 @@ describe('window controls', () => {
   })
 })
 
+describe('animation', () => {
+  afterEach(() => {
+    delete (HTMLElement.prototype as { animate?: unknown }).animate
+  })
+
+  // jsdom has no Web Animations. Stubbing animate makes the minimize take time,
+  // so the window must stay on screen until the animation says it has landed.
+  const stubAnimate = () => {
+    const runs: { keyframes: Keyframe[]; onfinish: (() => void) | null; cancel: () => void }[] = []
+    ;(HTMLElement.prototype as { animate?: unknown }).animate = vi.fn((keyframes: Keyframe[]) => {
+      const run = { keyframes, onfinish: null as (() => void) | null, cancel: () => {} }
+      runs.push(run)
+      return run
+    })
+    return runs
+  }
+
+  it('shrinks a minimized window toward the dock before hiding it', () => {
+    const runs = stubAnimate()
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize About' }))
+
+    expect(runs).toHaveLength(1)
+    expect(runs[0].keyframes[1]).toMatchObject({ opacity: 0 })
+    expect(String(runs[0].keyframes[1].transform)).toMatch(/scale\(0\.06\)/)
+    expect(win('About')).not.toHaveAttribute('hidden')
+
+    act(() => runs[0].onfinish?.())
+
+    expect(win('About')).toHaveAttribute('hidden')
+  })
+
+  it('grows a restored window out of the dock', () => {
+    const runs = stubAnimate()
+    renderAt('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize About' }))
+    act(() => runs[0].onfinish?.())
+
+    fireEvent.click(dock().getByRole('button', { name: 'About' }))
+
+    expect(win('About')).not.toHaveAttribute('hidden')
+    expect(runs).toHaveLength(2)
+    expect(runs[1].keyframes[0]).toMatchObject({ opacity: 0 })
+    expect(runs[1].keyframes[1]).toMatchObject({ opacity: 1 })
+  })
+
+  it('skips the animation for visitors who ask for reduced motion', () => {
+    const runs = stubAnimate()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      media: query,
+    }))
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize About' }))
+
+    expect(runs).toHaveLength(0)
+    expect(win('About')).toHaveAttribute('hidden')
+  })
+
+  it('glides when maximized, but not while the title bar is being dragged', () => {
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Maximize About' }))
+    expect(win('About')).toHaveAttribute('data-gliding')
+
+    const bar = titlebar('About')
+    fireEvent.pointerDown(bar, { button: 0, clientX: 300, clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientX: 340, clientY: 140, pointerId: 1 })
+    expect(win('About')).not.toHaveAttribute('data-gliding')
+  })
+})
+
+describe('show desktop', () => {
+  const desktop = () => document.querySelector<HTMLElement>('.jw-workspace')!
+
+  it('moves every window off screen on a click of the bare desktop, and back on a second', () => {
+    renderAt('/')
+
+    fireEvent.click(desktop())
+
+    for (const w of wins()) {
+      expect(w).toHaveAttribute('inert')
+      expect(w.style.translate).toMatch(/^-?\d+(\.\d+)?px/)
+    }
+    expect(dock().getByRole('button', { name: 'Show desktop' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    fireEvent.click(desktop())
+
+    for (const w of wins()) {
+      expect(w).not.toHaveAttribute('inert')
+      expect(w.style.translate).toBe('')
+    }
+  })
+
+  it('works from the dock for keyboard users', () => {
+    renderAt('/')
+
+    fireEvent.click(dock().getByRole('button', { name: 'Show desktop' }))
+    expect(win('About')).toHaveAttribute('inert')
+
+    fireEvent.click(dock().getByRole('button', { name: 'Show desktop' }))
+    expect(win('About')).not.toHaveAttribute('inert')
+  })
+
+  it('slides each window toward the nearer side', () => {
+    renderAt('/')
+
+    fireEvent.click(desktop())
+
+    expect(parseFloat(win('About').style.translate)).toBeLessThan(0)
+    expect(parseFloat(win('Selected work').style.translate)).toBeGreaterThan(0)
+  })
+
+  it('brings the windows back when something is opened', () => {
+    renderAt('/')
+    fireEvent.click(desktop())
+
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+    expect(win('About')).not.toHaveAttribute('inert')
+  })
+
+  it('leaves the desktop alone when a window or an icon is clicked', () => {
+    renderAt('/')
+
+    fireEvent.click(win('About'))
+
+    expect(win('About')).not.toHaveAttribute('inert')
+  })
+})
+
 describe('keyboard', () => {
   const press = (name: string, init: KeyboardEventInit) => {
     const bar = titlebar(name)
@@ -197,6 +333,30 @@ describe('terminal', () => {
     expect(within(screen.getByRole('log')).queryAllByText(/./)).toHaveLength(0)
   })
 
+  it('shows where it is in the prompt and follows cd', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+    expect(screen.getByText('jackson@jwos:~$')).toBeInTheDocument()
+
+    run('cd projects')
+    run('ls')
+
+    expect(screen.getByText('jackson@jwos:~/projects$')).toBeInTheDocument()
+    expect(within(screen.getByRole('log')).getByText('games')).toHaveClass('jw-t-dir')
+  })
+
+  it('colours a program green and launches it from its folder', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+    run('cd games')
+    run('ls')
+    expect(within(screen.getByRole('log')).getByText('borderline')).toHaveClass('jw-t-exec')
+    run('./borderline')
+
+    expect(within(win('Browser')).getByTitle('borderline.golf')).toBeInTheDocument()
+  })
+
   it('switches the theme', () => {
     document.documentElement.classList.add('dark')
     renderAt('/')
@@ -209,65 +369,94 @@ describe('terminal', () => {
 })
 
 describe('sites', () => {
-  const featured = projects.filter((p) => p.url && !p.noEmbed)[0]
+  const framable = projects.filter((p) => p.url && !p.noEmbed)[0]
   const denied = projects.find((p) => p.noEmbed && p.url && p.name === 'World Clock')!
 
   it('opens a framable site in the Browser window', () => {
     renderAt('/portfolio')
 
-    fireEvent.click(screen.getByRole('link', { name: `Visit ${featured.name}` }))
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${framable.name}` }))
 
-    const frame = within(win('Browser')).getByTitle(new URL(featured.url!).host)
-    expect(frame).toHaveAttribute('src', featured.url)
+    const frame = within(win('Browser')).getByTitle(new URL(framable.url!).host)
+    expect(frame).toHaveAttribute('src', framable.url)
   })
 
   // clock.jacksonwearn.com sends X-Frame-Options: DENY, so a frame would be a
-  // blank error page. Its Visit link is left alone and opens a real tab.
-  it('leaves a site that refuses framing to open in a new tab', () => {
+  // blank error page. It still opens in the window, which says so.
+  it('opens a site that refuses framing in the Browser window, with a way out to a tab', () => {
     renderAt('/portfolio')
-    const link = screen.getByRole('link', { name: `Visit ${denied.name}` })
 
-    const allowed = fireEvent.click(link)
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${denied.name}` }))
 
-    expect(allowed).toBe(true)
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(findWin('Browser')).toBeNull()
-  })
-
-  it('opens the World Clock icon in a new tab, not the Browser window', () => {
-    const open = vi.fn()
-    vi.stubGlobal('open', open)
-    renderAt('/')
-
-    fireEvent.click(screen.getByRole('button', { name: 'World Clock' }))
-
-    expect(open).toHaveBeenCalledWith(denied.url, '_blank', 'noopener,noreferrer')
-    expect(findWin('Browser')).toBeNull()
+    const browser = within(win('Browser'))
+    expect(browser.queryByTitle('clock.jacksonwearn.com')).toBeNull()
+    expect(browser.getByRole('status')).toHaveTextContent(/will not load in a frame/)
+    expect(browser.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
+      'href',
+      denied.url,
+    )
   })
 
   it('lets a modified click through to the browser', () => {
     renderAt('/portfolio')
 
-    fireEvent.click(screen.getByRole('link', { name: `Visit ${featured.name}` }), { metaKey: true })
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${framable.name}` }), { metaKey: true })
 
     expect(findWin('Browser')).toBeNull()
   })
 
-  it('has bookmarks and a New tab button, with World Clock as a real new-tab link', () => {
+  it('has bookmarks and a New tab button', () => {
     renderAt('/')
     fireEvent.click(dock().getByRole('button', { name: 'Browser' }))
     const browser = within(win('Browser'))
 
     expect(browser.getByRole('button', { name: 'New tab' })).toBeInTheDocument()
-    const clock = browser.getByRole('link', { name: /World Clock/ })
-    expect(clock).toHaveAttribute('href', 'https://clock.jacksonwearn.com')
-    expect(clock).toHaveAttribute('target', '_blank')
-
     fireEvent.click(browser.getByRole('button', { name: 'Borderline' }))
     expect(browser.getByTitle('borderline.golf')).toBeInTheDocument()
 
-    fireEvent.click(browser.getByRole('button', { name: 'New tab' }))
+    fireEvent.click(browser.getByRole('button', { name: 'World Clock' }))
     expect(browser.queryByTitle('borderline.golf')).toBeNull()
+    expect(browser.getByRole('status')).toBeInTheDocument()
+
+    fireEvent.click(browser.getByRole('button', { name: 'New tab' }))
+    expect(browser.queryByRole('status')).toBeNull()
+  })
+
+  // The captain did not want a desktop app per game or per site.
+  it('has no desktop icon for any one game or site', () => {
+    renderAt('/')
+
+    for (const name of ['Borderline', 'Hivemind', 'World Clock', 'Slug Zone']) {
+      expect(screen.queryByRole('button', { name })).toBeNull()
+    }
+  })
+})
+
+describe('games launcher', () => {
+  const games = projects.filter((p) => p.category === 'games')
+
+  it('opens from the Games icon and lists every game with a Play link', () => {
+    renderAt('/')
+
+    fireEvent.click(dock().getByRole('button', { name: 'Games' }))
+
+    const launcher = within(win('Games'))
+    expect(launcher.getAllByRole('article')).toHaveLength(games.length)
+    for (const game of games) {
+      expect(launcher.getByRole('link', { name: `Play ${game.name}` })).toHaveAttribute(
+        'href',
+        game.url,
+      )
+    }
+  })
+
+  it('plays a game in the Browser window', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Games' }))
+
+    fireEvent.click(within(win('Games')).getByRole('link', { name: 'Play Hivemind' }))
+
+    expect(within(win('Browser')).getByTitle('hivemind.jacksonwearn.com')).toBeInTheDocument()
   })
 })
 

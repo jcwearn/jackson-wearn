@@ -42,20 +42,24 @@ describe('Selected work', () => {
     }
   })
 
-  it('shows a described picture only where the project has one', () => {
+  // The captain asked for drawn art in place of screenshots of the live sites.
+  it('draws each card and shows no photographs', () => {
     renderWork()
     const work = within(screen.getByRole('region', { name: 'Selected work' }))
 
     for (const project of featured) {
-      const card = within(work.getByRole('heading', { name: project.name }).closest('article')!)
-      if (project.picture) {
-        expect(card.getByRole('img', { name: project.picture.alt })).toHaveAttribute(
-          'src',
-          project.picture.src,
-        )
-      } else {
-        expect(card.queryByRole('img')).toBeNull()
-      }
+      const card = work.getByRole('heading', { name: project.name }).closest('article')!
+      expect(card.querySelector('svg[data-fx-art]') !== null).toBe(!!project.art)
+      expect(within(card as HTMLElement).queryByRole('img')).toBeNull()
+    }
+  })
+
+  it('leads with backend and infrastructure work', () => {
+    renderWork()
+    const work = within(screen.getByRole('region', { name: 'Selected work' }))
+
+    for (const name of ['k3s-cluster', 'homeassistant-config', 'Slug Zone']) {
+      expect(work.getByRole('heading', { name })).toBeInTheDocument()
     }
   })
 })

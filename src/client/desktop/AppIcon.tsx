@@ -67,24 +67,21 @@ const glyphs: Record<string, React.ReactNode> = {
       <path {...stroke} d="M12 7v6M12 16.5v.5" />
     </>
   ),
-  borderline: (
+  games: (
     <>
-      <circle {...stroke} cx="12" cy="12" r="9" />
-      <path {...stroke} d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+      <path
+        {...stroke}
+        d="M7 8h10a4 4 0 0 1 3.9 4.9l-.8 3.6a2.4 2.4 0 0 1-4.1 1l-1.5-1.8h-5l-1.5 1.8a2.4 2.4 0 0 1-4.1-1l-.8-3.6A4 4 0 0 1 7 8z"
+      />
+      <path {...stroke} d="M8 11v3M6.5 12.5h3" />
+      <circle cx="15.5" cy="11.5" r="1" fill="currentColor" />
+      <circle cx="17.5" cy="13.5" r="1" fill="currentColor" />
     </>
   ),
-  hivemind: <path {...stroke} d="M4 16h5v-4h6V8h5" />,
-  clock: (
+  desktop: (
     <>
-      <circle {...stroke} cx="12" cy="12" r="9" />
-      <path {...stroke} d="M12 7v5l3 2" />
-    </>
-  ),
-  wedding: (
-    <>
-      <circle {...stroke} cx="9.5" cy="13" r="5" />
-      <circle {...stroke} cx="14.5" cy="13" r="5" />
-      <path {...stroke} d="M12 4v2" />
+      <rect {...stroke} x="3" y="4" width="18" height="12" rx="2" />
+      <path {...stroke} d="M9 20h6M12 16v4" />
     </>
   ),
 }

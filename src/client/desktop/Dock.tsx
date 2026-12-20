@@ -9,6 +9,7 @@ const items: { id: AppId; glyph: string }[] = [
   { id: 'about', glyph: 'about' },
   { id: 'work', glyph: 'work' },
   { id: 'projects', glyph: 'projects' },
+  { id: 'games', glyph: 'games' },
   { id: 'resume', glyph: 'resume' },
   { id: 'contact', glyph: 'contact' },
   { id: 'terminal', glyph: 'terminal' },
@@ -38,6 +39,7 @@ const Dock: React.FC = () => {
             key={id}
             type="button"
             className={`jw-dock-item jw-icon-${glyph}`}
+            data-dock={id}
             aria-label={apps[id].title}
             aria-pressed={win ? !win.minimized : false}
             onClick={() => press(id)}
@@ -52,6 +54,15 @@ const Dock: React.FC = () => {
         )
       })}
       <span className="jw-dock-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className="jw-dock-item jw-icon-desktop"
+        aria-label="Show desktop"
+        aria-pressed={d.peek}
+        onClick={d.togglePeek}
+      >
+        <AppIcon name="desktop" />
+      </button>
       <a
         className="jw-dock-item"
         href="https://github.com/jcwearn"

@@ -16,6 +16,7 @@ export const apps: Record<AppId, App> = {
   contact: { id: 'contact', title: 'Contact', size: { w: 440, h: 500 } },
   terminal: { id: 'terminal', title: 'Terminal', size: { w: 560, h: 380 } },
   browser: { id: 'browser', title: 'Browser', size: { w: 800, h: 560 } },
+  games: { id: 'games', title: 'Games', size: { w: 640, h: 520 } },
   trash: { id: 'trash', title: 'Trash', size: { w: 360, h: 240 } },
   notfound: { id: 'notfound', title: 'Page not found', size: { w: 460, h: 220 } },
 }
@@ -59,18 +60,20 @@ export function startupRect(id: AppId, index: number, bounds: Size): Rect {
 
 export type Shortcut = { id: string; label: string; url: string }
 
-/** Live sites with a desktop icon. */
+/** The Browser window's bookmarks. None of them has a desktop icon: games launch from Games. */
 export const siteShortcuts: Shortcut[] = [
+  { id: 'wedding', label: 'Wedding site', url: 'https://anupamaandjackson.com' },
   { id: 'borderline', label: 'Borderline', url: 'https://borderline.golf' },
   { id: 'hivemind', label: 'Hivemind', url: 'https://hivemind.jacksonwearn.com' },
+  { id: 'slug-zone', label: 'Slug Zone', url: 'https://slug-zone.pages.dev/' },
   { id: 'clock', label: 'World Clock', url: 'https://clock.jacksonwearn.com' },
-  { id: 'wedding', label: 'Wedding site', url: 'https://anupamaandjackson.com' },
 ]
 
 /**
  * clock.jacksonwearn.com answers X-Frame-Options: DENY, so a frame would show
- * an error page. Everything else is framable. The Projects data carries the
- * same fact as `noEmbed`; this is the host-level check for bare URLs.
+ * an error page, and this site would show itself inside itself. Everything else
+ * is framable. The Projects data carries the same fact as `noEmbed`; this is
+ * the host-level check for bare URLs.
  */
 const NO_FRAME = new Set(['clock.jacksonwearn.com', 'jacksonwearn.com', 'www.jacksonwearn.com'])
 export const canFrame = (url: string) => {

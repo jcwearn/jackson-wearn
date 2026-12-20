@@ -4,8 +4,10 @@ Personal site. React + TypeScript on Vite, styled with Tailwind, served by one C
 that also handles the contact form.
 
 The site is a desktop: a menu bar, desktop icons, a dock and windows you can drag, resize, minimize,
-maximize and snap to a half or the whole screen. About, Selected work, Projects, Resume, Contact, a
-Terminal, a Browser for the live sites and a Trash are windows. Three of them have real URLs: `/`
+maximize and snap to a half or the whole screen, and a click on the bare desktop (or the dock's Show
+desktop button) slides them all aside until the next click. About, Selected work, Projects, Games,
+Resume, Contact, a Terminal, a Browser for the live sites and a Trash are windows. The Terminal is a
+small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game`). Three of them have real URLs: `/`
 (About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link
 opens that window in front. The resume renders as HTML from the same source that produces the PDF.
 
@@ -43,7 +45,7 @@ src/client/
   main.tsx             BrowserRouter + mount
   desktop/             window manager (a pure reducer), menu bar, dock, icons, wallpaper,
                        terminal commands, desktop.css
-  windows/             About, Selected work, Terminal, Browser, Trash
+  windows/             About, Selected work, Games, Terminal, Browser, Trash
   components/          Layout, ThemeToggle, ContactForm, ProjectCard, VisitLink
   pages/               Portfolio, Resume, NotFound (the bodies of their windows)
   content/             projects.ts, resume.json + resume.ts
@@ -59,9 +61,11 @@ scripts/build-og.ts    share card
 ```
 
 Page content lives in `src/client/content/`, not in components. Adding a portfolio project is an edit to
-`projects.ts` and nothing else: `featured: true` puts it in the Selected work window, and `picture` is a
-screenshot under `public/projects/` (a card without one is a text card). Set `noEmbed` on a site that
-cannot be shown in the Browser window, such as one that sends `X-Frame-Options: DENY`.
+`projects.ts` and nothing else: `featured: true` puts it in the Selected work window, `art` picks a
+drawing from `ProjectArt.tsx` (a card without one is a text card), and a project in the `games`
+category appears in the Games window and as a program in the terminal's `games` folder. Set `noEmbed`
+on a site that cannot be shown in the Browser window, such as one that sends
+`X-Frame-Options: DENY`; the Browser then says so and offers a new tab.
 
 ## The resume page
 

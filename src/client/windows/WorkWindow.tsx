@@ -1,4 +1,5 @@
 import React, { useRef } from 'react'
+import ProjectArt from '../components/ProjectArt'
 import VisitLink from '../components/VisitLink'
 import { projects } from '../content/projects'
 import { useScrollFx } from '../desktop/useScrollFx'
@@ -19,15 +20,9 @@ const WorkWindow: React.FC = () => {
         {featured.map((project) => (
           <li key={project.source}>
             <article data-fx-card className="jw-card jw-work-card flex flex-col">
-              {project.picture && (
-                <div className="jw-work-picture">
-                  <img
-                    data-fx-picture
-                    src={project.picture.src}
-                    alt={project.picture.alt}
-                    width="1200"
-                    height="750"
-                  />
+              {project.art && (
+                <div className="jw-work-art">
+                  <ProjectArt id={project.art} />
                 </div>
               )}
               <div className="p-4">

@@ -18,7 +18,10 @@ export type DesktopApi = {
   move: (id: AppId, x: number, y: number) => void
   resize: (id: AppId, w: number, h: number) => void
   restoreAt: (id: AppId, px: number, py: number) => void
-  /** Show a live site in the Browser window, or in a new tab if it cannot be framed. */
+  /** True while show desktop has every window off screen. */
+  peek: boolean
+  togglePeek: () => void
+  /** Show a live site in the Browser window, which explains it when the site cannot be framed. */
   openSite: (url: string) => void
   browserUrl: string | null
   setBrowserUrl: (url: string | null) => void

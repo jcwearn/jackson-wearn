@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useDesktop } from '../desktop/desktopContext'
-import { execute, welcome } from '../desktop/terminal'
+import { type Line, execute, prompt, welcome } from '../desktop/terminal'
+import { HOME } from '../desktop/terminalFs'
 
-type Line = { text: string; input?: boolean }
+/** A line of output, or a command the visitor typed (shown with the prompt it was typed at). */
+type Shown = { line: Line; typed?: string; at?: string }
 
 const TerminalWindow: React.FC = () => {
   const d = useDesktop()
-  const [lines, setLines] = useState<Line[]>(() => welcome.map((text) => ({ text })))
+  const [lines, setLines] = useState<Shown[]>(() => welcome.map((line) => ({ line })))
+  const [cwd, setCwd] = useState<string[]>(HOME)
+  const [prev, setPrev] = useState<string[]>(HOME)
   const [value, setValue] = useState('')
   const history = useRef<string[]>([])
   const cursor = useRef(0)
@@ -31,11 +35,16 @@ const TerminalWindow: React.FC = () => {
       cursor.current = history.current.length
     }
 
-    const { lines: out, effect } = execute(line, d.dark)
-    setLines((prev) => [
-      ...(effect?.kind === 'clear' ? [] : prev),
-      ...(effect?.kind === 'clear' ? [] : [{ text: line, input: true }]),
-      ...out.map((text) => ({ text })),
+    const result = execute(line, { dark: d.dark, cwd, prev })
+    const { effect } = result
+    if (result.cwd) {
+      setCwd(result.cwd)
+      setPrev(result.prev ?? cwd)
+    }
+    setLines((previous) => [
+      ...(effect?.kind === 'clear' ? [] : previous),
+      ...(effect?.kind === 'clear' ? [] : [{ line: [], typed: line, at: prompt(cwd) }]),
+      ...result.lines.map((l) => ({ line: l })),
     ])
 
     if (effect?.kind === 'open') d.open(effect.app)
@@ -60,15 +69,27 @@ const TerminalWindow: React.FC = () => {
       }}
     >
       <div role="log" aria-label="Terminal output">
-        {lines.map((line, i) => (
-          <p key={i} className={line.input ? 'jw-term-input' : undefined}>
-            {line.input ? `$ ${line.text}` : line.text}
-          </p>
-        ))}
+        {lines.map((entry, i) =>
+          entry.typed !== undefined ? (
+            <p key={i} className="jw-term-input">
+              {`${entry.at} ${entry.typed}`}
+            </p>
+          ) : (
+            <p key={i}>
+              {entry.line.length === 0
+                ? '\u00a0'
+                : entry.line.map((seg, j) => (
+                    <span key={j} className={seg.kind ? `jw-t-${seg.kind}` : undefined}>
+                      {seg.text}
+                    </span>
+                  ))}
+            </p>
+          ),
+        )}
       </div>
       <form onSubmit={submit} className="jw-term-prompt">
         <label htmlFor="terminal-input" aria-hidden="true">
-          $
+          {prompt(cwd)}
         </label>
         <input
           ref={input}
