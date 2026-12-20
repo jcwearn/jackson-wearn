@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 
-type ToastType = 'success' | 'error'
+type ResultType = 'success' | 'error'
 
 const ContactForm: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -9,11 +9,7 @@ const ContactForm: React.FC = () => {
     message: '',
   })
 
-  const [toast, setToast] = useState<{
-    message: string
-    type: ToastType
-    visible: boolean
-  } | null>(null)
+  const [result, setResult] = useState<{ message: string; type: ResultType } | null>(null)
 
   const [loading, setLoading] = useState(false)
 
@@ -21,18 +17,10 @@ const ContactForm: React.FC = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
-  const showToast = (message: string, type: ToastType) => {
-    setToast({ message, type, visible: true })
-
-    setTimeout(() => {
-      setToast((prev) => (prev ? { ...prev, visible: false } : null)) // Start fade-out
-      setTimeout(() => setToast(null), 500) // Remove after fade-out
-    }, 3000) // Show toast for 3 seconds
-  }
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
+    setResult(null)
 
     try {
       const response = await fetch('/form-submit', {
@@ -42,13 +30,16 @@ const ContactForm: React.FC = () => {
       })
 
       if (response.ok) {
-        showToast('Form submitted successfully!', 'success')
+        setResult({ message: 'Thanks, your message was sent.', type: 'success' })
         setFormData({ name: '', email: '', message: '' })
       } else {
-        showToast('Form submission failed.', 'error')
+        setResult({ message: 'Your message could not be sent. Please try again.', type: 'error' })
       }
     } catch {
-      showToast('Error submitting form.', 'error')
+      setResult({
+        message: 'Something went wrong sending your message. Please try again.',
+        type: 'error',
+      })
     } finally {
       setLoading(false)
     }
@@ -56,57 +47,69 @@ const ContactForm: React.FC = () => {
 
   return (
     <section className="w-full max-w-lg mx-auto p-6 text-center overflow-visible relative text-black dark:text-white">
-      {toast && (
-        <div
-          className={`fixed top-4 right-4 px-4 py-2 rounded z-50 transition-opacity duration-500 ${
-            toast.visible ? 'opacity-100' : 'opacity-0'
-          } ${toast.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`}
-        >
-          {toast.message}
-        </div>
-      )}
       <h2 className="text-xl font-bold">Contact Me</h2>
       <form onSubmit={handleSubmit} className="mt-4 flex flex-col space-y-4">
-        <input
-          onChange={handleChange}
-          value={formData.name}
-          type="text"
-          name="name"
-          id="name"
-          placeholder="Your Name"
-          required
-          className="p-2 border rounded w-full"
-        />
-        <input
-          onChange={handleChange}
-          value={formData.email}
-          type="email"
-          name="email"
-          id="email"
-          placeholder="Your Email"
-          required
-          className="p-2 border rounded w-full"
-        />
-        <textarea
-          onChange={handleChange}
-          value={formData.message}
-          placeholder="Your Message"
-          name="message"
-          id="message"
-          required
-          className="p-2 border rounded w-full"
-        ></textarea>
+        <div className="flex flex-col gap-1 text-left">
+          <label htmlFor="name" className="font-medium">
+            Name
+          </label>
+          <input
+            onChange={handleChange}
+            value={formData.name}
+            type="text"
+            name="name"
+            id="name"
+            autoComplete="name"
+            required
+            className="p-2 border border-gray-400 rounded w-full bg-white dark:bg-gray-900 text-black dark:text-white"
+          />
+        </div>
+        <div className="flex flex-col gap-1 text-left">
+          <label htmlFor="email" className="font-medium">
+            Email
+          </label>
+          <input
+            onChange={handleChange}
+            value={formData.email}
+            type="email"
+            name="email"
+            id="email"
+            autoComplete="email"
+            required
+            className="p-2 border border-gray-400 rounded w-full bg-white dark:bg-gray-900 text-black dark:text-white"
+          />
+        </div>
+        <div className="flex flex-col gap-1 text-left">
+          <label htmlFor="message" className="font-medium">
+            Message
+          </label>
+          <textarea
+            onChange={handleChange}
+            value={formData.message}
+            name="message"
+            id="message"
+            rows={5}
+            required
+            className="p-2 border border-gray-400 rounded w-full bg-white dark:bg-gray-900 text-black dark:text-white"
+          ></textarea>
+        </div>
         <button
           type="submit"
-          className="bg-blue-500 dark:bg-gray-900 text-white p-2 rounded flex items-center justify-center"
-          disabled={loading} // Disable button when loading
+          className="bg-gray-900 hover:bg-gray-700 dark:bg-gray-100 dark:hover:bg-gray-300 disabled:opacity-70 text-white dark:text-gray-900 font-medium p-2 rounded flex items-center justify-center"
+          disabled={loading}
         >
-          {loading ? (
-            <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-white"></div>
-          ) : (
-            'Send'
-          )}
+          {loading ? 'Sending…' : 'Send'}
         </button>
+        <p
+          aria-live="polite"
+          className={`min-h-6 text-sm font-medium ${
+            result?.type === 'error'
+              ? 'text-red-700 dark:text-red-300'
+              : 'text-green-700 dark:text-green-300'
+          }`}
+        >
+          {result?.message}
+        </p>
       </form>
     </section>
   )

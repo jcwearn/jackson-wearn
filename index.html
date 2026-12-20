@@ -10,6 +10,19 @@
       content="Backend engineer with 10+ years building and operating high-scale APIs and distributed systems. Mostly Go, on Kubernetes. Portfolio, resume, and contact."
     />
     <title>Jackson Wearn</title>
+    <!--
+      Sets the theme class before first paint so a light-mode visitor never
+      sees the dark default flash. Same rule as useDarkMode: dark unless the
+      stored theme is exactly "light". Keep the two in step.
+    -->
+    <script>
+      try {
+        if (localStorage.getItem('theme') !== 'light')
+          document.documentElement.classList.add('dark')
+      } catch {
+        document.documentElement.classList.add('dark')
+      }
+    </script>
     <link rel="canonical" href="https://jacksonwearn.com/" />
 
     <!--
