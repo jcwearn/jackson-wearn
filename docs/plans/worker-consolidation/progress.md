@@ -2,12 +2,12 @@
 
 ## Current Status: In Progress
 
-| Phase                       | Status      | Updated    | Notes                                                                         |
-| --------------------------- | ----------- | ---------- | ----------------------------------------------------------------------------- |
-| 1. cloudflare-infra prep    | In Review   | 2026-12-20 | jcwearn/cloudflare-infra#87: Workers deploy token (keeps Pages Write for now) |
-| 2. This repo becomes Worker | In Review   | 2026-12-20 | This PR. No custom domains yet, so merging does not move production traffic   |
-| 3. Cutover                  | Not Started | —          | Infra removes Pages domains, CNAMEs, old route; repo adds `domains`           |
-| 4. Retire old pieces        | Not Started | —          | Portfolio entry, infra cleanup, archive cf-worker-email + mirror              |
+| Phase                       | Status      | Updated    | Notes                                                                                  |
+| --------------------------- | ----------- | ---------- | -------------------------------------------------------------------------------------- |
+| 1. cloudflare-infra prep    | Complete    | 2026-12-20 | jcwearn/cloudflare-infra#87, applied: Workers deploy token (keeps Pages Write for now) |
+| 2. This repo becomes Worker | In Review   | 2026-12-20 | This PR. No custom domains yet, so merging does not move production traffic            |
+| 3. Cutover                  | Not Started | —          | Infra removes Pages domains, CNAMEs, old route; repo adds `domains`                    |
+| 4. Retire old pieces        | Not Started | —          | Portfolio entry, infra cleanup, archive cf-worker-email + mirror                       |
 
 ## Handoff Notes
 
