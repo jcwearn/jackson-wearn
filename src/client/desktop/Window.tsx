@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { apps } from './apps'
+import { playGenie } from './genie'
 import { useDesktop } from './desktopContext'
 import { type AppId, MIN_SIZE, effectiveRect, restoredRect, snapZoneAt } from './windowManager'
 
@@ -63,7 +64,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   // No flight where there is nothing to see it, or nothing to run it.
   const instant = d.phone || reducedMotion() || typeof HTMLElement.prototype.animate !== 'function'
   const lastMinimized = useRef(win.minimized)
-  const flight = useRef<Animation | null>(null)
+  const flight = useRef<{ cancel: () => void } | null>(null)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || lastMinimized.current === win.minimized) return
@@ -72,51 +73,14 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     if (instant) return
     const box = el.getBoundingClientRect()
     const icon = document.querySelector(`[data-dock="${id}"]`)?.getBoundingClientRect()
-    // The genie: the bottom edge pinches toward the icon first, then the whole
-    // window is drawn down into it. Transform and clip share an origin at the
-    // window's bottom centre, so the bottom edge is what lands on the icon.
-    const iconX = icon ? icon.left + icon.width / 2 : box.left + box.width / 2
-    const dx = iconX - (box.left + box.width / 2)
-    const dy = icon ? icon.top + icon.height / 2 - box.bottom : 80
-    const where = box.width > 0 ? Math.min(Math.max((iconX - box.left) / box.width, 0.1), 0.9) : 0.5
-    // The polygon reaches a little past the box on the open sides so the
-    // window's shadow is not cut off the moment the animation starts.
-    const pinch = (half: number) => {
-      const right = half >= 1 ? 104 : Math.min((where + half) * 100, 100)
-      const left = half >= 1 ? -4 : Math.max((where - half) * 100, 0)
-      return `polygon(-4% -4%, 104% -4%, ${right}% ${half >= 1 ? 104 : 100}%, ${left}% ${half >= 1 ? 104 : 100}%)`
-    }
-    const frame = (
-      offset: number,
-      move: number,
-      sx: number,
-      sy: number,
-      half: number,
-      opacity = 1,
-    ) => ({
-      offset,
-      transformOrigin: '50% 100%',
-      transform: `translate(${dx * move}px, ${dy * move}px) scale(${sx}, ${sy})`,
-      clipPath: pinch(half),
-      opacity,
+    const target = icon
+      ? { x: icon.left + icon.width / 2, y: icon.top + icon.height / 2, w: icon.width }
+      : { x: box.left + box.width / 2, y: box.bottom + 80, w: 0 }
+    const minimizing = win.minimized
+    const stop = playGenie(el, box, target, !minimizing, FLIGHT_MS, () => {
+      if (minimizing) setSettled(true)
     })
-    const down = [
-      frame(0, 0, 1, 1, 1),
-      frame(0.3, 0.06, 0.98, 0.97, 0.3),
-      frame(0.65, 0.5, 0.55, 0.5, 0.09),
-      frame(0.88, 0.92, 0.14, 0.12, 0.03),
-      frame(1, 1, 0.1, 0.05, 0.02, 0),
-    ]
-    const up = down.map((f) => ({ ...f, offset: 1 - f.offset })).reverse()
-    const run = el.animate(win.minimized ? down : up, {
-      duration: FLIGHT_MS,
-      easing: win.minimized
-        ? 'cubic-bezier(0.45, 0, 0.75, 0.45)'
-        : 'cubic-bezier(0.25, 0.55, 0.5, 1)',
-      fill: win.minimized ? 'forwards' : 'none',
-    })
-    flight.current = run
-    if (win.minimized) run.onfinish = () => setSettled(true)
+    flight.current = { cancel: stop }
   }, [win.minimized, instant, id])
 
   // Show desktop: slide off the nearer side, far enough that no edge is left.
