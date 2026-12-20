@@ -1,30 +1,24 @@
 # Progress: Fold cf-worker-email into jackson-wearn
 
-## Current Status: In Progress
+## Current Status: In Progress (Phase 4 in review)
 
-| Phase                       | Status      | Updated    | Notes                                                                                  |
-| --------------------------- | ----------- | ---------- | -------------------------------------------------------------------------------------- |
-| 1. cloudflare-infra prep    | Complete    | 2026-12-20 | jcwearn/cloudflare-infra#87, applied: Workers deploy token (keeps Pages Write for now) |
-| 2. This repo becomes Worker | Complete    | 2026-12-20 | #447. First deploy was from a laptop with --secrets-file (see handoff)                 |
-| 3. Cutover                  | In Review   | 2026-12-20 | jcwearn/cloudflare-infra#88 (apply first), then this PR adds `domains`                 |
-| 4. Retire old pieces        | Not Started | —          | Portfolio entry, infra cleanup, archive cf-worker-email + mirror                       |
+| Phase                       | Status    | Updated    | Notes                                                                                                   |
+| --------------------------- | --------- | ---------- | ------------------------------------------------------------------------------------------------------- |
+| 1. cloudflare-infra prep    | Complete  | 2026-12-20 | jcwearn/cloudflare-infra#87, applied: Workers deploy token (keeps Pages Write for now)                  |
+| 2. This repo becomes Worker | Complete  | 2026-12-20 | #447. First deploy was from a laptop with --secrets-file (see handoff)                                  |
+| 3. Cutover                  | Complete  | 2026-12-20 | cloudflare-infra#88 + #448. Pages, deep links, www, TLS, 400/403 and a real form submission all checked |
+| 4. Retire old pieces        | In Review | 2026-12-20 | cloudflare-infra#89 + this PR. Archiving and deleting the old Worker are manual                         |
 
 ## Handoff Notes
 
-- Phases 1 and 2 are done. The `jackson-wearn` Worker exists with both secrets set, and CI deploys it
-  from `main` (run 50660344402, attempt 2).
-- The first `main` deploy failed: `cf` will not create a Worker whose declared secrets are unset, and
-  cannot set secrets before the Worker exists. It was fixed with one laptop deploy using
-  `--secrets-file`; the README now says so.
-- Phase 3 order: apply cloudflare-infra#88 (removes the Pages domains, the two CNAMEs and the
-  cf-worker-email route, and adds preview-URL drift detection), then merge this PR right away. The site
-  is down in between: the attach fails while the old CNAMEs exist, so the two cannot overlap.
-- Checks after the cutover: `curl -I https://jacksonwearn.com/resume` and `https://www.jacksonwearn.com/`
-  → 200; a bare `curl -X POST https://jacksonwearn.com/form-submit` → 400; a real form submission
-  arrives.
-- Phase 4: repoint the cf-worker-email portfolio entry at `src/worker` here and drop it from
-  `MIRRORED`. In infra, drop cf-worker-email from the subdomain set, along with its token and secret,
-  and Pages Write from the jackson-wearn token, and retire the Pages project. The user archives
-  cf-worker-email and its mirror.
-- Non-navigation requests for missing files still get `index.html` with a 200 (checked under `vite
-preview`), the same as Pages did. The `_headers` warning in the README still applies.
+- jacksonwearn.com and www are served by the `jackson-wearn` Worker. The contact form delivers.
+- Phase 4, in order:
+  1. Apply cloudflare-infra#89. It destroys cf-worker-email's token, repo secrets and workers.dev
+     entry, and the jackson-wearn Pages project, and drops Pages Write from jackson-wearn's token.
+  2. Delete the old `cf-worker-email` Worker in the dashboard. Nothing routes to it any more.
+  3. Archive `jcwearn/cf-worker-email` and `jcwearn/cf-worker-email-public`. Do this only after step 1:
+     GitHub refuses to delete secrets from an archived repo.
+- The portfolio's cf-worker-email entry is gone. Its description went into this site's own entry, which
+  already links this repo, and the test requires a unique repo-root `source` per project.
+  `cf-worker-email` stays in `MIRRORED`: the private original still exists, so the guard still applies.
+- The first deploy of a new Worker with secrets needs `--secrets-file` from a laptop; the README covers it.

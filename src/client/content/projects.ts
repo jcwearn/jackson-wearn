@@ -66,8 +66,8 @@ export const projects: Project[] = [
     url: 'https://jacksonwearn.com',
     source: 'https://github.com/jcwearn/jackson-wearn',
     blurb:
-      'The site you are reading. The resume page renders from the same JSON that builds the PDF, refreshed on a schedule so editing the resume reaches the site without touching this repo.',
-    tags: ['React', 'TypeScript', 'Vite', 'Tailwind', 'Cloudflare Workers'],
+      'The site you are reading, served by one Cloudflare Worker that also handles the contact form: it rate-limits per client address, checks the origin, validates the payload and delivers it as mail through Email Routing. The resume page renders from the same JSON that builds the PDF, refreshed on a schedule so editing the resume reaches the site without touching this repo.',
+    tags: ['React', 'TypeScript', 'Vite', 'Tailwind', 'Cloudflare Workers', 'Email Routing'],
   },
   {
     name: 'World Clock',
@@ -154,13 +154,5 @@ export const projects: Project[] = [
     blurb:
       'The one Renovate preset every repo here extends, written into each new repo by the bot’s onboarding PR so nobody configures it by hand. It adds a release-age delay for PyPI to match npm, since non-major updates automerge, and a regex manager that turns “# renovate:” comments into real update PRs. Three pinned versions had carried that annotation without a single PR before the manager existed.',
     tags: ['Renovate', 'JSON', 'Regex', 'Dependency management'],
-  },
-  {
-    name: 'cf-worker-email',
-    category: 'tooling',
-    source: 'https://github.com/jcwearn/cf-worker-email-public',
-    blurb:
-      'The Worker behind this site’s contact form. It rate-limits per client address, checks the origin, validates the payload and delivers it as mail through Email Routing. No database and no state — the message you send from the home page goes through this.',
-    tags: ['TypeScript', 'Cloudflare Workers', 'Email Routing'],
   },
 ]
