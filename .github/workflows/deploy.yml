@@ -86,6 +86,9 @@ jobs:
       - name: Upload a preview
         id: preview
         if: github.ref_name != 'main'
+        # Explicit, for pipefail: the default shell is `bash -e` without it, and
+        # the `| tee` below would turn a failed upload into a green step.
+        shell: bash
         run: |
           alias=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-' | cut -c1-40 | sed 's/^-*//; s/-*$//')
           npx cf workers versions create --prebuilt --preview-alias "$alias" \
