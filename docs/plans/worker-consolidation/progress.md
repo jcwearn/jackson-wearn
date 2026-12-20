@@ -5,24 +5,26 @@
 | Phase                       | Status      | Updated    | Notes                                                                                  |
 | --------------------------- | ----------- | ---------- | -------------------------------------------------------------------------------------- |
 | 1. cloudflare-infra prep    | Complete    | 2026-12-20 | jcwearn/cloudflare-infra#87, applied: Workers deploy token (keeps Pages Write for now) |
-| 2. This repo becomes Worker | In Review   | 2026-12-20 | This PR. No custom domains yet, so merging does not move production traffic            |
-| 3. Cutover                  | Not Started | —          | Infra removes Pages domains, CNAMEs, old route; repo adds `domains`                    |
+| 2. This repo becomes Worker | Complete    | 2026-12-20 | #447. First deploy was from a laptop with --secrets-file (see handoff)                 |
+| 3. Cutover                  | In Review   | 2026-12-20 | jcwearn/cloudflare-infra#88 (apply first), then this PR adds `domains`                 |
 | 4. Retire old pieces        | Not Started | —          | Portfolio entry, infra cleanup, archive cf-worker-email + mirror                       |
 
 ## Handoff Notes
 
-- Order matters. Apply #87 before this PR's first deploy: the old Pages-only token cannot deploy a
-  Worker. The first deploy has to come from `main`, because `versions create` (previews) needs the
-  script to exist. So this PR's own preview job fails until then.
-- After the first `main` deploy, set `SENDER_ADDRESS` and `RECIPIENT_ADDRESS` on the `jackson-wearn`
-  Worker (README, "The contact form"). Until Phase 3 nothing routes to it, so that is not urgent.
-- Between merging this and Phase 3, jacksonwearn.com is still the Pages project, and nothing deploys to
-  it anymore. Do Phase 3 soon after.
-- The `cloudflare_workers_script_subdomain` entry for `jackson-wearn` (enabled = false,
-  previews_enabled = true) was moved out of #87, because the script must exist first. Add it in the
-  Phase 3 infra PR. The config's `workersDev: false` / `previewUrls: true` already set the same
-  values on every deploy; the infra resource detects drift between deploys.
-- In Phase 3, remove the `cloudflare_pages_domain` entries and the two CNAMEs before the deploy
-  that adds `domains`, or the custom-domain attach fails on the existing records.
+- Phases 1 and 2 are done. The `jackson-wearn` Worker exists with both secrets set, and CI deploys it
+  from `main` (run 50660344402, attempt 2).
+- The first `main` deploy failed: `cf` will not create a Worker whose declared secrets are unset, and
+  cannot set secrets before the Worker exists. It was fixed with one laptop deploy using
+  `--secrets-file`; the README now says so.
+- Phase 3 order: apply cloudflare-infra#88 (removes the Pages domains, the two CNAMEs and the
+  cf-worker-email route, and adds preview-URL drift detection), then merge this PR right away. The site
+  is down in between: the attach fails while the old CNAMEs exist, so the two cannot overlap.
+- Checks after the cutover: `curl -I https://jacksonwearn.com/resume` and `https://www.jacksonwearn.com/`
+  → 200; a bare `curl -X POST https://jacksonwearn.com/form-submit` → 400; a real form submission
+  arrives.
+- Phase 4: repoint the cf-worker-email portfolio entry at `src/worker` here and drop it from
+  `MIRRORED`. In infra, drop cf-worker-email from the subdomain set, along with its token and secret,
+  and Pages Write from the jackson-wearn token, and retire the Pages project. The user archives
+  cf-worker-email and its mirror.
 - Non-navigation requests for missing files still get `index.html` with a 200 (checked under `vite
 preview`), the same as Pages did. The `_headers` warning in the README still applies.
