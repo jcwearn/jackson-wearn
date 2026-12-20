@@ -95,7 +95,7 @@ const ContactForm: React.FC = () => {
         </div>
         <button
           type="submit"
-          className="bg-blue-700 hover:bg-blue-800 disabled:opacity-70 text-white font-medium p-2 rounded flex items-center justify-center"
+          className="bg-gray-900 hover:bg-gray-700 dark:bg-gray-100 dark:hover:bg-gray-300 disabled:opacity-70 text-white dark:text-gray-900 font-medium p-2 rounded flex items-center justify-center"
           disabled={loading}
         >
           {loading ? 'Sending…' : 'Send'}
