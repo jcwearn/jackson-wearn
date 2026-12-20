@@ -123,6 +123,14 @@ export const projects: Project[] = [
     tags: ['Go', 'Claude Code', 'Kubernetes', 'templ', 'MCP'],
   },
   {
+    name: 'agent-hub',
+    category: 'infrastructure',
+    source: 'https://github.com/jcwearn/agent-hub',
+    blurb:
+      'A self-hosted, claude.ai-style workbench for running many Claude Code sessions against my repos at once, each in its own Kubernetes pod with a persistent workspace. The pods never see the Anthropic token: a credential proxy in the Go controller holds it and hands each session its own bearer token, and a policy-enforcing GitHub proxy keeps sessions from merging, deleting or changing settings. The SPA follows sessions over SSE and works on a phone.',
+    tags: ['Go', 'TypeScript', 'Claude Agent SDK', 'Kubernetes', 'React', 'Postgres'],
+  },
+  {
     name: 'ansible-runner',
     category: 'infrastructure',
     source: 'https://github.com/jcwearn/ansible-runner',
