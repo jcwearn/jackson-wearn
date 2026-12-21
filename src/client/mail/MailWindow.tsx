@@ -43,7 +43,7 @@ const MailWindow: React.FC = () => {
             <IoCreateOutline size={16} aria-hidden="true" />
             New message
             {folder !== 'new' && (draft.subject.trim() || draft.message.trim()) && (
-              <small>Draft</small>
+              <small className="jw-mail-draft">Draft</small>
             )}
           </button>
           <button
