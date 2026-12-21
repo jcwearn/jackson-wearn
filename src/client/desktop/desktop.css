@@ -563,7 +563,8 @@
     overflow-y: auto;
     padding: 16px;
   }
-  .jw-work > ul {
+  .jw-work > ul,
+  .jw-work > p {
     max-width: 760px;
     margin-inline: auto;
   }
@@ -636,6 +637,10 @@
     height: 100%;
     overflow-y: auto;
     padding: 16px;
+  }
+  .jw-games > p {
+    max-width: 1000px;
+    margin-inline: auto;
   }
   .jw-games-grid {
     max-width: 1000px;
