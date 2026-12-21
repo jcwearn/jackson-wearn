@@ -5,10 +5,16 @@ name: Deploy
 # into this repo's secrets.
 #
 # main deploys to production. Any other branch uploads a Worker version with a
-# preview alias and comments its URL on the branch's PR, which stands in for the
-# per-branch previews Pages gave. A preview runs the same code with the same
-# bindings, but src/worker/index.ts refuses /form-submit on any hostname but
-# jacksonwearn.com and www, so a preview can never send mail.
+# preview alias and comments two URLs on the branch's PR: the branch's, which
+# follows every push, and the commit's own, which never changes. A preview runs
+# the same code with the same bindings, but src/worker/index.ts refuses
+# /form-submit on any hostname but jacksonwearn.com and www, so a preview can
+# never send mail.
+#
+# `push` alone cannot keep that comment reliable. A branch is usually pushed
+# before its PR is opened, so the run finds no PR to comment on, and nothing
+# runs again until the next push. Opening or reopening a PR therefore deploys
+# its head too. `synchronize` is left out because the push already covers it.
 #
 # Deliberately does NOT set SKIP_RESUME_FETCH, which ci.yml does. `prebuild`
 # runs scripts/fetch-resume.ts, and the DEPLOY build must fetch -- the resume it
@@ -20,6 +26,8 @@ name: Deploy
 
 on:
   push:
+  pull_request:
+    types: [opened, reopened]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -42,21 +50,34 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: deploy-${{ github.ref }}
+  # `owner:branch`, so a push and the opening of its PR share a group and take
+  # turns: run together, each could miss the other's comment and post its own.
+  # The owner keeps a fork's branch out of this repo's groups.
+  group: deploy-${{ github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
   # Never cancel a production deploy: a cancelled one leaves the previous
-  # version live behind a green check. A superseded preview is fine to drop.
-  cancel-in-progress: ${{ github.ref_name != 'main' }}
+  # version live behind a green check. A preview superseded by a push is fine to
+  # drop. An opened PR waits instead, because the run it would cancel is usually
+  # for the same commit and would sit on the new PR as a cancelled check.
+  cancel-in-progress: ${{ github.event_name != 'pull_request' && github.ref_name != 'main' }}
 
 jobs:
   deploy:
     name: Build and deploy
+    # A fork's PR gets no secrets and a read-only token, so it can neither
+    # deploy nor comment.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # On pull_request, github.sha is GitHub's trial merge with the base and
+      # github.ref_name is `<number>/merge`; neither names what was pushed.
+      SHA: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+      BRANCH: ${{ github.head_ref || github.ref_name }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ env.SHA }}
           persist-credentials: false
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
@@ -86,47 +107,65 @@ jobs:
       - name: Upload a preview
         id: preview
         if: github.ref_name != 'main'
-        # Explicit, for pipefail: the default shell is `bash -e` without it, and
-        # the `| tee` below would turn a failed upload into a green step.
-        shell: bash
         run: |
           alias=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-' | cut -c1-40 | sed 's/^-*//; s/-*$//')
           npx cf workers versions create --prebuilt --preview-alias "$alias" \
-            --message "$BRANCH @ ${SHA:0:7}" 2>&1 | tee "$RUNNER_TEMP/upload.log"
-          # cf prints the URLs on stderr, hence 2>&1 above. Not finding one is not
-          # a failed upload, only a missing PR comment, so it must not fail here.
-          url=$(grep -oE "https://${alias}-[a-z0-9.-]+\.workers\.dev" "$RUNNER_TEMP/upload.log" | head -1 || true)
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+            --message "$BRANCH @ ${SHA:0:7}"
+          # A missing URL fails the step: a cf release that stops reporting one
+          # should turn its own update PR red, not quietly drop the links.
+          jq -re 'select(.type == "version-upload")
+            | "commit_url=\(.preview_url // error("cf reported no commit URL"))",
+              "branch_url=\(.preview_alias_url // error("cf reported no branch URL"))"' \
+            "$WRANGLER_OUTPUT_FILE_PATH" >> "$GITHUB_OUTPUT"
         env:
-          BRANCH: ${{ github.ref_name }}
-          SHA: ${{ inputs.ref || github.sha }}
+          # cf writes one JSON line per upload here. Its printed output has the
+          # same URLs, but on stderr and in wording meant for people.
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/cf-output.ndjson
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Comment the preview URL
-        if: steps.preview.outputs.url != ''
-        continue-on-error: true
+      # Runs after a failure too, so the PR says the preview failed instead of
+      # showing nothing, or an older commit's links as if they were current.
+      # Not continue-on-error: a comment that could not be posted has to show.
+      - name: Comment the preview URLs
+        if: ${{ !cancelled() && github.ref_name != 'main' }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
-          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+          DEPLOYED: ${{ steps.preview.outcome == 'success' }}
+          COMMIT_URL: ${{ steps.preview.outputs.commit_url }}
+          BRANCH_URL: ${{ steps.preview.outputs.branch_url }}
         with:
+          retries: 3
           script: |
             const {owner, repo} = context.repo;
-            const branch = context.ref.replace('refs/heads/', '');
+            const {SHA, BRANCH, DEPLOYED, COMMIT_URL, BRANCH_URL} = process.env;
             const prs = await github.paginate(github.rest.pulls.list,
-              {owner, repo, state: 'open', head: `${owner}:${branch}`});
-            if (prs.length === 0) return;  // pushed without a PR; nothing to comment on
+              {owner, repo, state: 'open', head: `${owner}:${BRANCH}`});
+            if (prs.length === 0) {
+              core.info(`No open PR for ${BRANCH} yet; opening one runs this again.`);
+              return;
+            }
 
-            const url = process.env.PREVIEW_URL;
             const logs = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
             const marker = '<!-- cf-worker-preview -->';
+            const row = (k, v) => `<tr><td><strong>${k}</strong></td><td>${v}</td></tr>`;
+            const link = (url) => `<a href="${url}">${url}</a>`;
+            const deployed = DEPLOYED === 'true';
             const body = [
               marker,
               '## Preview',
               '',
-              `<a href="${url}">${url}</a> at <code>${context.sha.slice(0, 7)}</code>`,
+              '<table>',
+              row('Latest commit:', `<code>${SHA.slice(0, 7)}</code>`),
+              row('Status:', deployed ? '✅&nbsp; Deployed' : '❌&nbsp; Preview deploy failed'),
+              ...(deployed
+                ? [row('Commit URL:', link(COMMIT_URL)), row('Branch URL:', link(BRANCH_URL))]
+                : []),
+              '</table>',
               '',
-              'The contact form does not send from a preview; /form-submit answers 404 off jacksonwearn.com.',
+              deployed
+                ? 'The contact form does not send from a preview; /form-submit answers 404 off jacksonwearn.com.'
+                : 'This commit has no preview. The branch URL still serves the last commit that deployed, if any did.',
               '',
               `[View logs](${logs})`,
             ].join('\n');
