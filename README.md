@@ -143,14 +143,19 @@ fails if they disagree.
 ## Deployment
 
 The site is one Worker (`cloudflare.config.ts`): the built SPA as static assets, plus
-`src/worker/index.ts` for `POST /form-submit`. `.github/workflows/deploy.yml` runs on every push:
+`src/worker/index.ts` for `POST /form-submit`. `.github/workflows/deploy.yml` runs on every push, and
+when a PR is opened or reopened:
 
 - **`main`** deploys to production with `cf deploy`.
-- **Any other branch** uploads a Worker version with a preview alias and comments its URL on the
-  branch's PR. A preview runs the same code with the same bindings, so the Worker refuses
-  `/form-submit` on any hostname but `jacksonwearn.com` and `www.jacksonwearn.com`. Preview URLs live
-  on `workers.dev`, outside the zone, and without that check every preview could send mail. A preview
-  shows the site; its contact form gets a 404.
+- **Any other branch** uploads a Worker version with a preview alias. A preview runs the same code
+  with the same bindings, so the Worker refuses `/form-submit` on any hostname but `jacksonwearn.com`
+  and `www.jacksonwearn.com`. Preview URLs live on `workers.dev`, outside the zone, and without that
+  check every preview could send mail. A preview shows the site; its contact form gets a 404.
+
+Each PR has one preview comment, updated on every push. It gives the commit's own URL, which always
+shows that commit, and the branch URL, which moves to the newest one. If the preview fails to deploy,
+the comment says so and links the run. Opening a PR deploys its head again, because the push that came
+before it had no PR to comment on. PRs from forks get no preview: they run without the deploy secrets.
 
 `workers.dev` itself is off. `jacksonwearn.com` and `www` are the Worker's custom domains, set in
 `cloudflare.config.ts`, which provisions their DNS records too. The deploy token, and the GitHub
