@@ -51,7 +51,8 @@ export const WeatherWidget: React.FC<{ weather: Weather | 'unavailable' | null }
             H:{reading.high}° L:{reading.low}°
           </span>
         )}
-        <span className="jw-widget-credit">Open-Meteo</span>
+        {/* Open-Meteo's licence asks for a link beside its data; the widget is that link. */}
+        <span className="sr-only">Forecast from Open-Meteo</span>
       </a>
       <figcaption>Weather</figcaption>
     </figure>
@@ -118,7 +119,6 @@ export const ClockWidget: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
           />
           <circle cx="50" cy="50" r="3" className="jw-clock-pin" />
         </svg>
-        <span className="jw-widget-line">Atlanta</span>
       </button>
       <figcaption>Clock</figcaption>
     </figure>
