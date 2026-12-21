@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { gameFacts } from '../content/games'
 import { projects } from '../content/projects'
@@ -62,6 +62,12 @@ describe('games launcher', () => {
     picked('Slug Zone')
     press('Home')
     picked('Borderline')
+    // Held with these they are the browser's own shortcuts, Back among them.
+    for (const held of ['altKey', 'ctrlKey', 'metaKey']) {
+      const tab = launcher().getByRole('tab', { selected: true })
+      expect(fireEvent.keyDown(tab, { key: 'ArrowLeft', [held]: true })).toBe(true)
+      picked('Borderline')
+    }
   })
 
   it('plays a game over the page, not in the Browser', () => {
@@ -99,6 +105,28 @@ describe('games launcher', () => {
 
     // The same frame: a new one would have loaded the game again.
     expect(within(screen.getByRole('dialog')).getByTitle('Borderline')).toBe(frame)
+  })
+
+  // The approved plan: a hidden game is quiet, and is not ended to make it so.
+  it('asks for a hidden game to be quiet, and tells its frame whether it is hidden', () => {
+    openGames()
+    play('Borderline')
+    const frame = screen.getByTitle<HTMLIFrameElement>('Borderline')
+    const told = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => {})
+    const message = (hidden: boolean) => [
+      { type: 'jw:visibility', hidden },
+      'https://borderline.golf',
+    ]
+
+    expect(frame).toHaveAttribute('allow', "media-playback-while-not-visible 'none'")
+
+    fireEvent.click(button('Back to Games'))
+    // A page the game moves to while hidden has to hear it too.
+    fireEvent.load(frame)
+    fireEvent.click(button('Show game'))
+    fireEvent.load(frame)
+
+    expect(told.mock.calls).toEqual([true, true, false, false].map(message))
   })
 
   it.each(['Stop Borderline', 'Stop'])('ends the game from "%s" and puts focus on Play', (stop) => {

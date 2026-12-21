@@ -150,6 +150,8 @@ const GamesWindow: React.FC = () => {
   }, [shown, running])
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // With these held an arrow or Home is the browser's, such as Back.
+    if (e.altKey || e.ctrlKey || e.metaKey) return
     const at = games.indexOf(game)
     const to = {
       ArrowDown: at + 1,

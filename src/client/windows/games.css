@@ -110,9 +110,6 @@
     height: clamp(76px, 34cqh, 320px);
     overflow: hidden;
     border-bottom: 2px solid var(--jw-line);
-  }
-  .jw-game-hero,
-  .jw-game-hero .jw-art {
     background: var(--jw-hero);
   }
   /* The same drawing twice: large and faint behind, whole in front. */
@@ -125,7 +122,6 @@
     width: 150%;
     height: 300%;
     margin: -28% 0 0 -45%;
-    background: none;
   }
   .jw-game-near {
     position: absolute;
@@ -133,9 +129,6 @@
     right: max(4%, calc(50% - 520px));
     height: 100%;
     aspect-ratio: 200 / 140;
-  }
-  .jw-game-near .jw-art {
-    background: none;
   }
   /* With reduced motion the drawings hold the middle of their movement. */
   @media (prefers-reduced-motion: no-preference) {

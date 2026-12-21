@@ -48,6 +48,11 @@ not use the Browser window. It covers the whole page with the game under one sli
 Games keeps the game running and Stop, or closing Games, ends it. Bookmarks and the Terminal still open
 games in the Browser. A game's kind and facts are in `content/games.ts`, and restate its blurb.
 
+A game is listed only if its `projects.ts` entry has a `url`, and that site has to allow being framed.
+One with no entry in `content/games.ts` still gets its page, without a kind or facts. A hidden game is
+silenced by Chromium itself. In every browser its frame is also sent
+`{ type: 'jw:visibility', hidden }` with `postMessage`, for the game to quiet itself by.
+
 The weather widget is the one thing the site asks a third party for: the visitor's browser fetches the
 Atlanta forecast from [Open-Meteo](https://open-meteo.com/) (no key; the widget links to it as credit).
 
