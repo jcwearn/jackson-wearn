@@ -1,0 +1,479 @@
+/* The Projects window: a file browser. It lays itself out from the window's own
+   width and height (never the browser's), down to 420 by 260. In a file of its
+   own, and in @layer components like desktop.css.
+
+   The container is the window's body, 4px narrower and 42px shorter than the
+   window (borders and title bar). The breakpoints below are meant as window
+   sizes 600 and 900 wide and 380 tall, so they are written less those. */
+@layer components {
+  .jw-files {
+    container: jw-files / size;
+    height: 100%;
+    font-size: 13px;
+    text-align: left;
+  }
+  .jw-files-grid {
+    display: grid;
+    height: 100%;
+    grid-template: 'bar bar' auto 'main preview' minmax(0, 1fr) / minmax(184px, 38%) minmax(0, 1fr);
+  }
+
+  /* --- the bar ----------------------------------------------------------- */
+  .jw-files-bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    border-bottom: 2px solid var(--jw-line);
+  }
+  .jw-files-bar button {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    font-size: 17px;
+  }
+  .jw-files-bar button:hover:not(:disabled) {
+    background: var(--jw-bar);
+  }
+  .jw-files-bar button:disabled {
+    opacity: 0.35;
+  }
+  .jw-files-crumbs {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 5px;
+    padding-left: 4px;
+    white-space: nowrap;
+  }
+  .jw-files-crumbs button {
+    padding: 0 6px;
+    color: var(--jw-muted);
+    font-size: 14px;
+  }
+  .jw-files-crumbs strong {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+  }
+  .jw-files-views {
+    display: flex;
+    flex: none;
+    overflow: hidden;
+    border: 2px solid var(--jw-line);
+    border-radius: 9px;
+  }
+  .jw-files-views button {
+    min-width: 30px;
+    height: 24px;
+    border-radius: 0;
+    font-size: 14px;
+  }
+  .jw-files-views button[aria-pressed='true'],
+  .jw-files-views button[aria-pressed='true']:hover {
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
+  }
+  .jw-files-search {
+    width: clamp(84px, 24cqw, 200px);
+    height: 28px;
+    margin-left: 4px;
+    padding: 0 10px;
+    border: 2px solid var(--jw-line);
+    border-radius: 999px;
+    background: var(--jw-win-2);
+    color: inherit;
+  }
+
+  /* --- the sidebar ------------------------------------------------------- */
+  .jw-files-side {
+    grid-area: side;
+    display: none;
+    flex-direction: column;
+    gap: 1px;
+    overflow-y: auto;
+    padding: 8px;
+    border-right: 2px solid var(--jw-line);
+    background: var(--jw-win-2);
+  }
+  .jw-files-side p {
+    padding: 4px 8px 3px;
+    color: var(--jw-muted);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .jw-files-side p:not(:first-child) {
+    margin-top: 10px;
+  }
+  .jw-files-side button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 7px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .jw-files-side button:hover {
+    background: var(--jw-bar);
+  }
+  .jw-files-side button[aria-current] {
+    background: var(--jw-bar);
+    font-weight: 700;
+  }
+  .jw-files-side svg {
+    flex: none;
+    font-size: 15px;
+  }
+  .jw-files-side span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .jw-files-side small {
+    color: var(--jw-muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- files and folders ------------------------------------------------- */
+  .jw-files-folder {
+    flex: none;
+    color: #e08a1e;
+  }
+  .jw-files-star {
+    flex: none;
+    color: #e08a1e;
+  }
+  .jw-files-sheet {
+    position: relative;
+    display: grid;
+    flex: none;
+    width: 1.25em;
+    place-items: center;
+  }
+  .jw-files-sheet[data-folder='sites'] {
+    --tint: #5b7de0;
+  }
+  .jw-files-sheet[data-folder='games'] {
+    --tint: #2a9d8f;
+  }
+  .jw-files-sheet[data-folder='infrastructure'] {
+    --tint: #2fa866;
+  }
+  .jw-files-sheet[data-folder='tooling'] {
+    --tint: #e08a1e;
+  }
+  .jw-files-sheet svg:first-child {
+    width: 100%;
+    fill: var(--jw-win);
+    stroke: var(--jw-sheet, var(--jw-muted));
+    stroke-width: 3.2;
+    stroke-linejoin: round;
+  }
+  .jw-files-sheet svg:last-child {
+    position: absolute;
+    top: 42%;
+    width: 60%;
+    height: auto;
+    color: var(--tint);
+  }
+
+  .jw-files-main {
+    grid-area: main;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .jw-files-none {
+    padding: 14px;
+    color: var(--jw-muted);
+  }
+  .jw-files-heads {
+    display: none;
+    flex: none;
+    gap: 5px;
+    padding: 5px 14px 4px 8px;
+    border-bottom: 1px solid var(--jw-line);
+    color: var(--jw-muted);
+    font-size: 12px;
+  }
+  .jw-files-list,
+  .jw-files-icons {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px;
+  }
+  .jw-files-row {
+    cursor: default;
+    user-select: none;
+  }
+  .jw-files-row:focus-visible {
+    outline: 2px solid var(--color-blue-700);
+    outline-offset: -2px;
+  }
+  .dark .jw-files-row:focus-visible {
+    outline-color: var(--color-blue-400);
+  }
+  .jw-files-list .jw-files-row {
+    display: grid;
+    height: 24px;
+    grid-template-columns: 14px 16px minmax(0, 1fr);
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px 0 2px;
+    border-radius: 6px;
+  }
+  .jw-files-list .jw-files-row > :is(.jw-files-folder, .jw-files-sheet) {
+    grid-column: 2;
+    width: 16px;
+    height: auto;
+  }
+  /* Indented without moving the columns. */
+  .jw-files-list [aria-level='2'] > .jw-files-sheet {
+    translate: 10px;
+  }
+  .jw-files-list [aria-level='2'] > .jw-files-label {
+    padding-left: 10px;
+  }
+  .jw-files-list .jw-files-row[aria-level='1'][aria-expanded] {
+    font-weight: 600;
+  }
+  .jw-files-list:not(:has([aria-expanded])) .jw-files-row {
+    grid-template-columns: 0 16px minmax(0, 1fr);
+  }
+  .jw-files-list .jw-files-row:hover {
+    background: var(--jw-win-2);
+  }
+  .jw-files-list .jw-files-row[aria-selected='true'] {
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
+  }
+  .jw-files-list .jw-files-row[aria-selected='true'] :is(.jw-files-folder, .jw-files-star) {
+    color: inherit;
+  }
+  .jw-files-twist {
+    grid-column: 1;
+    justify-self: center;
+    font-size: 11px;
+    opacity: 0.7;
+    transition: transform 0.12s;
+  }
+  [aria-expanded='true'] > .jw-files-twist {
+    transform: rotate(90deg);
+  }
+  .jw-files-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .jw-files-label {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    gap: 6px;
+  }
+  .jw-files-list .jw-files-star {
+    display: none;
+    font-size: 11px;
+  }
+  .jw-files-col {
+    display: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.78;
+  }
+
+  .jw-files-icons {
+    display: grid;
+    align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 6px 2px;
+    padding: 12px 8px;
+  }
+  .jw-files-icons .jw-files-row {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 2px;
+    border-radius: 10px;
+  }
+  .jw-files-icons .jw-files-row:hover {
+    background: var(--jw-win-2);
+  }
+  .jw-files-icons :is(.jw-files-folder, .jw-files-sheet, .jw-files-thumb) {
+    height: 54px;
+  }
+  .jw-files-icons .jw-files-folder {
+    width: 60px;
+  }
+  .jw-files-icons .jw-files-sheet {
+    width: 45px;
+  }
+  .jw-files-icons .jw-files-sheet svg:first-child {
+    stroke-width: 2;
+  }
+  .jw-files-thumb {
+    display: block;
+    width: 72px;
+    aspect-ratio: auto;
+    border: 2px solid var(--jw-line);
+    border-radius: 7px;
+  }
+  .jw-files-icons .jw-files-name {
+    max-width: 100%;
+    padding: 1px 4px;
+    border-radius: 6px;
+    line-height: 1.25;
+    /* Breaks a word only when it cannot fit on a line of its own. */
+    overflow-wrap: break-word;
+    text-align: center;
+    white-space: normal;
+  }
+  .jw-files-icons [aria-selected='true'] .jw-files-name {
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
+  }
+  .jw-files-icons .jw-files-star {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+  }
+
+  /* --- the preview ------------------------------------------------------- */
+  .jw-files-preview {
+    grid-area: preview;
+    min-width: 0;
+    overflow-y: auto;
+    border-left: 2px solid var(--jw-line);
+    background: var(--jw-win-2);
+  }
+  .jw-files-about {
+    display: flex;
+    max-width: 460px;
+    flex-direction: column;
+    gap: 10px;
+    margin-inline: auto;
+    padding: 12px 14px;
+  }
+  .jw-files-about h3 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .jw-files-about header .jw-muted {
+    font-size: 12px;
+  }
+  .jw-files-links {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .jw-files-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .jw-files-art {
+    display: none;
+    height: 104px;
+    flex: none;
+    aspect-ratio: auto;
+    border: 2px solid var(--jw-line);
+    border-radius: 10px;
+  }
+  .jw-files-about-folder > .jw-files-folder {
+    width: 56px;
+    height: 48px;
+  }
+
+  .jw-files-status {
+    grid-area: status;
+    display: none;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 3px 12px;
+    border-top: 2px solid var(--jw-line);
+    color: var(--jw-muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .jw-files-status span:last-child {
+    overflow: hidden;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-overflow: ellipsis;
+  }
+
+  /* Room for the sidebar. */
+  @container jw-files (min-width: 596px) {
+    .jw-files-grid {
+      grid-template:
+        'bar bar bar' auto 'side main preview' minmax(0, 1fr)
+        / 168px minmax(0, 0.74fr) minmax(0, 1fr);
+    }
+    .jw-files-side {
+      display: flex;
+    }
+    .jw-files-list .jw-files-star {
+      display: block;
+    }
+  }
+  /* Room for the list's columns. */
+  @container jw-files (min-width: 896px) {
+    .jw-files-grid {
+      grid-template:
+        'bar bar bar' auto 'side main preview' minmax(0, 1fr)
+        / 172px minmax(0, 1fr) clamp(320px, 34%, 460px);
+    }
+    .jw-files-heads {
+      display: grid;
+    }
+    .jw-files-heads,
+    .jw-files-list .jw-files-row {
+      grid-template-columns: 14px 16px minmax(160px, 1fr) 78px minmax(0, 1.3fr);
+    }
+    .jw-files-heads span:first-child {
+      grid-column: 1 / 4;
+      padding-left: 6px;
+    }
+    .jw-files-list:not(:has([aria-expanded])) .jw-files-row {
+      grid-template-columns: 0 16px minmax(160px, 1fr) 78px minmax(0, 1.3fr);
+    }
+    .jw-files-col {
+      display: block;
+    }
+  }
+  /* Room for the status bar and the drawing. */
+  @container jw-files (min-height: 338px) {
+    .jw-files-grid {
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'bar bar' 'main preview' 'status status';
+    }
+    .jw-files-status {
+      display: flex;
+    }
+    .jw-files-art {
+      display: block;
+    }
+  }
+  @container jw-files (min-height: 338px) and (min-width: 596px) {
+    .jw-files-grid {
+      grid-template-areas: 'bar bar bar' 'side main preview' 'status status status';
+    }
+  }
+}

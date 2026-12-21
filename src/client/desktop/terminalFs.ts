@@ -17,7 +17,7 @@ const at = (iso: string) => Date.parse(`${iso}Z`)
 
 export const HOME = ['home', 'jackson']
 
-const repoName = (source: string) =>
+export const repoName = (source: string) =>
   source
     .split('/')
     .pop()!
