@@ -21,7 +21,7 @@ export type DesktopApi = {
   /** True while show desktop has every window off screen. */
   peek: boolean
   togglePeek: () => void
-  /** Show a live site in the Browser window, which explains it when the site cannot be framed. */
+  /** Show a live site in the Browser window. */
   openSite: (url: string) => void
   browserUrl: string | null
   setBrowserUrl: (url: string | null) => void

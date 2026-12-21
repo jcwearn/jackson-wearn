@@ -69,7 +69,7 @@ describe('projects', () => {
   })
 })
 
-// The Selected work window and the Browser window read these fields.
+// The Selected work and Games windows read these fields.
 describe('featured projects and art', () => {
   // The ask: lead with the backend and infrastructure work, k3s-cluster
   // first as the repo I am most proud of, and no Slug Zone.
@@ -92,12 +92,5 @@ describe('featured projects and art', () => {
     for (const drawn of projects.filter((p) => p.featured || p.category === 'games')) {
       expect(drawn.art, `${drawn.name} has no drawn art`).toBeDefined()
     }
-  })
-
-  // This site would show itself. World Clock allows the frame, so it opens
-  // inside the Browser window.
-  it('marks the sites that cannot be framed', () => {
-    const blocked = projects.filter((p) => p.noEmbed).map((p) => p.url)
-    expect(blocked).toEqual(['https://jacksonwearn.com'])
   })
 })

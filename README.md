@@ -72,9 +72,12 @@ scripts/build-og.ts    share card
 Page content lives in `src/client/content/`, not in components. Adding a portfolio project is an edit to
 `projects.ts` and nothing else: `featured: true` puts it in the Selected work window, `art` picks a
 drawing from `ProjectArt.tsx` (a card without one is a text card), and a project in the `games`
-category appears in the Games window and as a program in the terminal's `games` folder. Set `noEmbed`
-on a site that cannot be shown in the Browser window, such as one that sends
-`X-Frame-Options: DENY`; the Browser then says so and offers a new tab.
+category appears in the Games window and as a program in the terminal's `games` folder. A project's
+`url` opens in the Browser window, so that site has to allow `jacksonwearn.com` to frame it: one that
+sends `X-Frame-Options: DENY` shows an empty frame.
+
+This site opens there too. A copy running in a frame does not open itself again: its Browser window
+shows a note instead, so there is never more than one copy inside the page.
 
 ## The resume page
 
@@ -165,8 +168,13 @@ not-found page with a 200 rather than a 404. That is the trade for client-side r
 **Do not add `public/_redirects` or `public/404.html`.** Neither is needed, and both are a way to
 break the fallback above. A `/*` catch-all redirect would shadow `/assets/*` and `/profile.jpg`.
 
-**`public/_headers` is fine; an `/assets/*` rule in it would not be.** `_headers` only decorates
-responses and does not route, so the file itself is safe — it sets a one-day `Cache-Control` on
+**`public/_headers` names who may frame the site.** Its `frame-ancestors` list is
+`jacksonwearn.com`, `www.jacksonwearn.com` and `*.jacksonwearn.workers.dev`, where the branch previews
+live; browsers refuse to show the site inside any other page. `localhost` is not on it, so under
+`npm run dev` this site's frame in the Browser window stays empty.
+
+**An `/assets/*` rule in `public/_headers` would not be fine.** `_headers` only decorates
+responses and does not route, so the file itself is safe — it also sets a one-day `Cache-Control` on
 `/og.png`. What it must never grow is an `immutable` rule for `/assets/*`. `_headers` matches by
 request path, so that rule would stamp a year onto the reply for an asset that is not there — which,
 given the `index.html`-with-a-200 fallback above, is HTML. The edge would then serve a cached page

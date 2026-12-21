@@ -422,7 +422,7 @@ describe('terminal', () => {
 })
 
 describe('sites', () => {
-  const framable = projects.filter((p) => p.url && !p.noEmbed)[0]
+  const framable = projects.find((p) => p.url)!
   const self = projects.find((p) => p.name === 'Jackson Wearn')!
   const clock = projects.find((p) => p.name === 'World Clock')!
 
@@ -445,19 +445,47 @@ describe('sites', () => {
     expect(frame).toHaveAttribute('src', clock.url)
   })
 
-  // This site inside itself would be a desktop within a desktop.
-  it('opens a site it does not frame in the Browser window, with a way out to a tab', () => {
+  // The ask: jacksonwearn.com opens inside its own Browser window.
+  it('frames this site in its own Browser window', () => {
+    renderAt('/portfolio')
+
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
+
+    const frame = within(win('Browser')).getByTitle('jacksonwearn.com')
+    expect(frame).toHaveAttribute('src', 'https://jacksonwearn.com')
+  })
+
+  // The ask: the site cannot nest inside itself without end.
+  it('does not open this site again in a framed copy, and still opens the others', () => {
+    vi.stubGlobal('top', {})
     renderAt('/portfolio')
 
     fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
 
     const browser = within(win('Browser'))
     expect(browser.queryByTitle('jacksonwearn.com')).toBeNull()
-    expect(browser.getByRole('status')).toHaveTextContent(/will not load in a frame/)
+    expect(browser.getByRole('status')).toHaveTextContent(/already in jacksonwearn\.com/)
     expect(browser.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
       'href',
-      self.url,
+      'https://jacksonwearn.com',
     )
+
+    fireEvent.click(browser.getByRole('button', { name: 'World Clock' }))
+    expect(browser.getByTitle('clock.jacksonwearn.com')).toBeInTheDocument()
+  })
+
+  // A bug found with this site in its own Browser window: the copy took focus as
+  // it loaded, out of the form the visitor was typing in.
+  it('leaves focus alone when a framed copy loads, until the visitor is in it', () => {
+    vi.stubGlobal('top', {})
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    renderAt('/')
+    expect(document.body).toHaveFocus()
+
+    hasFocus.mockReturnValue(true)
+    fireEvent.click(dock().getByRole('button', { name: 'Contact' }))
+    expect(win('Contact')).toHaveFocus()
+    hasFocus.mockRestore()
   })
 
   it('lets a modified click through to the browser', () => {
@@ -760,5 +788,22 @@ describe('phone', () => {
 
     expect(app('Browser')).toBeInTheDocument()
     expect(screen.getByTitle(/borderline/i)).toBeInTheDocument()
+  })
+
+  // The ask: the site opens in its own browser, without nesting inside itself.
+  it.each([
+    ['frames this site', false],
+    ['does not open this site again in a framed copy', true],
+  ])('%s in the Browser app', (_what, framed) => {
+    phone()
+    if (framed) vi.stubGlobal('top', {})
+    renderAt('/portfolio')
+
+    fireEvent.click(screen.getByRole('button', { name: /Jackson Wearn/ }))
+    fireEvent.click(screen.getByRole('link', { name: 'Visit Jackson Wearn' }))
+
+    expect(app('Browser')).toBeInTheDocument()
+    expect(screen.queryByTitle('jacksonwearn.com') === null).toBe(framed)
+    expect(screen.queryByText('You are already in jacksonwearn.com.') !== null).toBe(framed)
   })
 })

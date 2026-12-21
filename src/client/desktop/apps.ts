@@ -69,19 +69,18 @@ export const siteShortcuts: Shortcut[] = [
   { id: 'clock', label: 'World Clock', url: 'https://clock.jacksonwearn.com' },
 ]
 
+/** Whether this page is itself being shown in a frame. */
+export const inFrame = () => window.self !== window.top
+
+const OWN_HOSTS = new Set(['jacksonwearn.com', 'www.jacksonwearn.com'])
+
 /**
- * This site would show itself inside itself. The Projects data carries the same
- * fact as `noEmbed`; this is the host-level check for bare URLs.
+ * This site opens in its own Browser window, but a copy already in a frame does
+ * not open another. Browsers only stop a frame whose URL matches one above it,
+ * and the URL here changes with the front window, so without this each copy
+ * could open the next.
  *
- * World Clock's frame-ancestors policy (set in its own repo) names
- * jacksonwearn.com, www and the workers.dev previews, so on localhost its frame
- * stays empty.
+ * This site and World Clock name jacksonwearn.com, www and the workers.dev
+ * previews in frame-ancestors, so on localhost both frames stay empty.
  */
-const NO_FRAME = new Set(['jacksonwearn.com', 'www.jacksonwearn.com'])
-export const canFrame = (url: string) => {
-  try {
-    return !NO_FRAME.has(new URL(url).hostname)
-  } catch {
-    return false
-  }
-}
+export const isNestedCopy = (url: string) => inFrame() && OWN_HOSTS.has(new URL(url).hostname)
