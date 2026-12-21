@@ -424,7 +424,7 @@
     .jw-files-grid {
       grid-template:
         'bar bar bar' auto 'side main preview' minmax(0, 1fr)
-        / 168px minmax(0, 0.74fr) minmax(0, 1fr);
+        / 168px minmax(208px, 0.74fr) minmax(0, 1fr);
     }
     .jw-files-side {
       display: flex;
