@@ -15,6 +15,9 @@ interface Env {
 
 const PATH = '/form-submit'
 
+const DEFAULT_SUBJECT = 'Jackson Wearn Form Submission'
+const SUBJECT_CHARS = 100
+
 /**
  * The only hostnames that may send mail.
  *
@@ -77,6 +80,14 @@ export interface FormData {
   name: string
   email: string
   message: string
+  subject?: string
+}
+
+/** The visitor's subject as one header line. Cut by code point, so a cut cannot halve an emoji. */
+function subjectLine(subject: unknown): string {
+  const line =
+    typeof subject === 'string' ? subject.replace(/[\r\n\u2028\u2029]+/g, ' ').trim() : ''
+  return Array.from(line).slice(0, SUBJECT_CHARS).join('') || DEFAULT_SUBJECT
 }
 
 async function submitHandler(request: Request, env: Env): Promise<Response> {
@@ -104,7 +115,7 @@ async function submitHandler(request: Request, env: Env): Promise<Response> {
       const msg = createMimeMessage()
       msg.setSender({ name: 'jacksonwearn.com', addr: env.SENDER_ADDRESS })
       msg.setRecipient(env.RECIPIENT_ADDRESS)
-      msg.setSubject('Jackson Wearn Form Submission')
+      msg.setSubject(subjectLine(data.subject))
 
       // Unescaped, because plain text shows an escape as typed. An HTML part would
       // render the visitor's fields, so escape them there if one is ever added.

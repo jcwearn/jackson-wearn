@@ -53,8 +53,7 @@ package that declares peers needs them listed explicitly.
 ## Conventions
 
 Page content lives in `src/client/content/`, not in components — `projects.ts` is the model. Adding a
-portfolio project should be a data edit and nothing else. Prose is the exception: three paragraphs of
-bio belong in `Home.tsx`, not a module.
+portfolio project should be a data edit and nothing else.
 
 Tests assert behaviour, not markup. `aria-current`, roles and accessible names over class strings.
 There are no snapshot tests and adding one wants a reason. Worth testing: the dark-mode hook, routing,
