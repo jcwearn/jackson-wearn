@@ -14,7 +14,7 @@ const WorkWindow: React.FC = () => {
   return (
     <div ref={scroller} className="jw-work">
       <p className="jw-muted px-1 pb-4 text-sm">
-        A few things I have built outside work. The Projects window has all of them.
+        A few things I have built outside work. Projects has all of them.
       </p>
       <ul className="flex flex-col gap-6">
         {featured.map((project) => (

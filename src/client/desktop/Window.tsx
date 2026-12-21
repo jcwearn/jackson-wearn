@@ -40,7 +40,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const glideTimer = useRef(0)
   const glide = (on: boolean) => {
     window.clearTimeout(glideTimer.current)
-    setGliding(on && !d.phone)
+    setGliding(on)
     if (on) glideTimer.current = window.setTimeout(() => setGliding(false), MOVE_MS + 60)
   }
   useEffect(() => () => window.clearTimeout(glideTimer.current), [])
@@ -62,7 +62,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     if (!win.minimized) setSettled(false)
   }
   // No flight where there is nothing to see it, or nothing to run it.
-  const instant = d.phone || reducedMotion() || typeof HTMLElement.prototype.animate !== 'function'
+  const instant = reducedMotion() || typeof HTMLElement.prototype.animate !== 'function'
   const lastMinimized = useRef(win.minimized)
   const flight = useRef<{ cancel: () => void } | null>(null)
   useLayoutEffect(() => {
@@ -109,7 +109,6 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const onTitleDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return
     d.focus(id)
-    if (d.phone) return
     const { px, py } = local(e)
     drag.current = { px, py, x: rect.x, y: rect.y, moved: false }
     e.currentTarget.setPointerCapture?.(e.pointerId)
@@ -142,7 +141,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   }
 
   const onTitleKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget || d.phone) return
+    if (e.target !== e.currentTarget) return
     const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     const dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
     if (!dx && !dy) return
@@ -181,16 +180,14 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   }
 
   const maximized = win.mode === 'full'
-  const style: React.CSSProperties = d.phone
-    ? { zIndex: win.z }
-    : {
-        left: rect.x,
-        top: rect.y,
-        width: rect.w,
-        height: rect.h,
-        zIndex: win.z,
-        translate: d.peek ? `${away}px 0` : undefined,
-      }
+  const style: React.CSSProperties = {
+    left: rect.x,
+    top: rect.y,
+    width: rect.w,
+    height: rect.h,
+    zIndex: win.z,
+    translate: d.peek ? `${away}px 0` : undefined,
+  }
 
   return (
     <section
@@ -202,7 +199,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
       data-front={front || undefined}
       data-gliding={gliding || undefined}
       inert={d.peek || undefined}
-      hidden={(win.minimized && (settled || instant)) || (d.phone && !front)}
+      hidden={win.minimized && (settled || instant)}
       className="jw-window"
       style={style}
       onPointerDown={() => !front && d.focus(id)}
@@ -221,7 +218,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
           d.setGhost(null)
         }}
         onDoubleClick={(e) => {
-          if (!(e.target as HTMLElement).closest('button') && !d.phone) toggleMax()
+          if (!(e.target as HTMLElement).closest('button')) toggleMax()
         }}
         onKeyDown={onTitleKey}
       >
@@ -254,15 +251,13 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
         </h2>
       </div>
       <div className="jw-body">{children}</div>
-      {!d.phone && (
-        <div
-          className="jw-resize"
-          aria-hidden="true"
-          onPointerDown={onResizeDown}
-          onPointerMove={onResizeMove}
-          onPointerUp={() => (resizing.current = null)}
-        />
-      )}
+      <div
+        className="jw-resize"
+        aria-hidden="true"
+        onPointerDown={onResizeDown}
+        onPointerMove={onResizeMove}
+        onPointerUp={() => (resizing.current = null)}
+      />
     </section>
   )
 }

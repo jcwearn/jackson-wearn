@@ -8,6 +8,7 @@ import MenuBar from '../desktop/MenuBar'
 import Wallpaper from '../desktop/Wallpaper'
 import Window from '../desktop/Window'
 import { type AppId, zoneRect } from '../desktop/windowManager'
+import PhoneShell from '../phone/PhoneShell'
 import Portfolio from '../pages/Portfolio'
 import Resume from '../pages/Resume'
 import NotFound from '../pages/NotFound'
@@ -35,13 +36,13 @@ const contents: Record<AppId, React.ReactNode> = {
 /** Moves the wallpaper layers a little with the pointer. Off for reduced motion and touch. */
 function usePointerParallax(target: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const el = target.current
-    if (!el || typeof matchMedia !== 'function') return
+    if (typeof matchMedia !== 'function') return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     let frame = 0
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return
+      const el = target.current
+      if (!el || e.pointerType === 'touch') return
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         el.style.setProperty('--px', ((e.clientX / window.innerWidth - 0.5) * 2).toFixed(3))
@@ -61,11 +62,12 @@ const Workspace: React.FC = () => {
   const root = useRef<HTMLDivElement>(null)
   usePointerParallax(root)
 
-  const front = d.phone ? d.state.windows.find((w) => w.id === d.frontId) : undefined
   const ghost = d.ghost && zoneRect(d.ghost, d.state.bounds)
 
+  if (d.phone) return <PhoneShell contents={contents} />
+
   return (
-    <div ref={root} className="jw-desktop" data-phone={d.phone || undefined}>
+    <div ref={root} className="jw-desktop">
       <MenuBar />
       <h1 className="jw-name">
         <span className="sr-only">Jackson Wearn</span>
@@ -73,9 +75,8 @@ const Workspace: React.FC = () => {
       {/* Clicking bare desktop toggles show desktop. Keyboard users have the dock button. */}
       <div
         className="jw-workspace"
-        data-home={d.phone && !front ? '' : undefined}
         onClick={(e) => {
-          if (e.target === e.currentTarget && !d.phone) d.togglePeek()
+          if (e.target === e.currentTarget) d.togglePeek()
         }}
       >
         <Wallpaper />

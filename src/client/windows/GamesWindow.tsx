@@ -8,7 +8,7 @@ const games = projects.filter((p) => p.category === 'games')
 /** A launcher for every game on the site. Play opens it in the Browser window. */
 const GamesWindow: React.FC = () => (
   <div className="jw-games">
-    <p className="jw-muted px-1 pb-4 text-sm">Pick one. Each opens in the Browser window.</p>
+    <p className="jw-muted px-1 pb-4 text-sm">Pick one. Each opens in the Browser.</p>
     <ul className="jw-games-grid">
       {games.map((game) => (
         <li key={game.source}>

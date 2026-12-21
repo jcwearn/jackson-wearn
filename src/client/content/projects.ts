@@ -27,9 +27,9 @@ export type Project = {
   /** The drawn picture on this project's card; see ProjectArt. */
   art?: ArtId
   /**
-   * Set where the live site cannot be shown inside the desktop's Browser window:
-   * World Clock answers with X-Frame-Options: DENY, and this site would show
-   * itself inside itself. The Browser window then offers a new tab instead.
+   * Set where the live site should not be shown inside the desktop's Browser
+   * window: this site would show itself inside itself. The Browser window then
+   * offers a new tab instead.
    */
   noEmbed?: boolean
 }
@@ -103,7 +103,6 @@ export const projects: Project[] = [
     blurb:
       'Digital clocks for the timezones I care about, where editing any one of them pins a hypothetical moment and converts it across all the others — for questions like “if it’s 7pm Eastern, what time is it in India?”. One build, two deploy targets: a container image served by unprivileged nginx, and Cloudflare Pages.',
     tags: ['React', 'TypeScript', 'Luxon', 'shadcn/ui', 'Docker'],
-    noEmbed: true,
   },
 
   {

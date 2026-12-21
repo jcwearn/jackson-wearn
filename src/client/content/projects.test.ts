@@ -94,9 +94,10 @@ describe('featured projects and art', () => {
     }
   })
 
-  // World Clock sends X-Frame-Options: DENY, and this site would show itself.
+  // This site would show itself. World Clock allows the frame, and the captain
+  // asked for it to open inside the Browser window.
   it('marks the sites that cannot be framed', () => {
     const blocked = projects.filter((p) => p.noEmbed).map((p) => p.url)
-    expect(blocked).toEqual(['https://jacksonwearn.com', 'https://clock.jacksonwearn.com'])
+    expect(blocked).toEqual(['https://jacksonwearn.com'])
   })
 })

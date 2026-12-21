@@ -5,9 +5,9 @@ import { useDesktop } from '../desktop/desktopContext'
 const hostOf = (url: string) => new URL(url).host
 
 /**
- * A small browser: bookmarks, a New tab button and a frame. A site that refuses
- * framing (World Clock) still opens here, with a note saying why the page is
- * not shown and a link to a real tab.
+ * A small browser: bookmarks, a New tab button and a frame. A site that is not
+ * framed (this one) still opens here, with a note saying why the page is not
+ * shown and a link to a real tab.
  */
 const BrowserWindow: React.FC = () => {
   const d = useDesktop()

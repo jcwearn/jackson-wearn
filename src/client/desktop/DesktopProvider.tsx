@@ -20,15 +20,20 @@ import {
 } from './windowManager'
 
 const MENU_BAR_HEIGHT = 32
-/** Below this width the desktop becomes a phone home screen. */
+/** Below this width, or on a short touch screen, the site is the phone version. */
 const PHONE_MAX_WIDTH = 639
+const PHONE_MAX_LANDSCAPE_HEIGHT = 500
 
 const measure = (): Size => ({
   w: window.innerWidth,
   h: Math.max(window.innerHeight - MENU_BAR_HEIGHT, 0),
 })
 
-const isPhone = () => window.innerWidth <= PHONE_MAX_WIDTH
+const isPhone = () =>
+  window.innerWidth <= PHONE_MAX_WIDTH ||
+  (window.innerHeight <= PHONE_MAX_LANDSCAPE_HEIGHT &&
+    typeof matchMedia === 'function' &&
+    matchMedia('(pointer: coarse)').matches)
 
 export const DesktopProvider: React.FC<{
   dark: boolean
@@ -42,16 +47,10 @@ export const DesktopProvider: React.FC<{
   const [state, dispatch] = useReducer(reducer, undefined, () => {
     const bounds = measure()
     const ids = startupApps(location.pathname)
-    const initial = createState(
+    return createState(
       bounds,
       ids.map((id, i) => ({ id, rect: startupRect(id, i, bounds) })),
     )
-    // On a phone the front page is the home screen. A deep link such as /resume
-    // still opens its window, so a shared link lands on what it points at.
-    if (isPhone() && location.pathname === '/') {
-      return { ...initial, windows: initial.windows.map((w) => ({ ...w, minimized: true })) }
-    }
-    return initial
   })
   const [phone, setPhone] = useState(isPhone)
   const [browserUrl, setBrowserUrl] = useState<string | null>(null)

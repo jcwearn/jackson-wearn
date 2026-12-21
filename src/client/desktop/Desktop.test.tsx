@@ -421,7 +421,8 @@ describe('terminal', () => {
 
 describe('sites', () => {
   const framable = projects.filter((p) => p.url && !p.noEmbed)[0]
-  const denied = projects.find((p) => p.noEmbed && p.url && p.name === 'World Clock')!
+  const self = projects.find((p) => p.name === 'Jackson Wearn')!
+  const clock = projects.find((p) => p.name === 'World Clock')!
 
   it('opens a framable site in the Browser window', () => {
     renderAt('/portfolio')
@@ -432,19 +433,28 @@ describe('sites', () => {
     expect(frame).toHaveAttribute('src', framable.url)
   })
 
-  // clock.jacksonwearn.com sends X-Frame-Options: DENY, so a frame would be a
-  // blank error page. It still opens in the window, which says so.
-  it('opens a site that refuses framing in the Browser window, with a way out to a tab', () => {
+  // The captain asked for World Clock to open inside the Browser window.
+  it('frames World Clock in the Browser window', () => {
     renderAt('/portfolio')
 
-    fireEvent.click(screen.getByRole('link', { name: `Visit ${denied.name}` }))
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${clock.name}` }))
+
+    const frame = within(win('Browser')).getByTitle('clock.jacksonwearn.com')
+    expect(frame).toHaveAttribute('src', clock.url)
+  })
+
+  // This site inside itself would be a desktop within a desktop.
+  it('opens a site it does not frame in the Browser window, with a way out to a tab', () => {
+    renderAt('/portfolio')
+
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
 
     const browser = within(win('Browser'))
-    expect(browser.queryByTitle('clock.jacksonwearn.com')).toBeNull()
+    expect(browser.queryByTitle('jacksonwearn.com')).toBeNull()
     expect(browser.getByRole('status')).toHaveTextContent(/will not load in a frame/)
     expect(browser.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
       'href',
-      denied.url,
+      self.url,
     )
   })
 
@@ -467,10 +477,10 @@ describe('sites', () => {
 
     fireEvent.click(browser.getByRole('button', { name: 'World Clock' }))
     expect(browser.queryByTitle('borderline.golf')).toBeNull()
-    expect(browser.getByRole('status')).toBeInTheDocument()
+    expect(browser.getByTitle('clock.jacksonwearn.com')).toBeInTheDocument()
 
     fireEvent.click(browser.getByRole('button', { name: 'New tab' }))
-    expect(browser.queryByRole('status')).toBeNull()
+    expect(browser.queryByTitle('clock.jacksonwearn.com')).toBeNull()
   })
 
   // The captain did not want a desktop app per game or per site.
@@ -524,37 +534,83 @@ describe('contact', () => {
   })
 })
 
+// The captain's words: on a phone it should be like a mobile experience, an
+// iPhone home screen with apps to open, a way to close or go back, and no
+// Terminal.
 describe('phone', () => {
   const phone = () => {
     vi.stubGlobal('innerWidth', 390)
     vi.stubGlobal('innerHeight', 780)
   }
+  const home = () => screen.queryByRole('navigation', { name: 'Apps' })
+  const app = (name: string) => screen.queryByRole('region', { name })
+  const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-  it('shows a home screen at / and a full-screen window for each icon', () => {
+  it('shows a home screen of apps at /, with no windows and no Terminal', () => {
     phone()
     renderAt('/')
 
-    expect(win('About')).toHaveAttribute('hidden')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Resume.pdf' }))
-
-    expect(win('Resume')).not.toHaveAttribute('hidden')
-    expect(win('About')).toHaveAttribute('hidden')
+    const icons = within(home()!).getAllByRole('button')
+    expect(icons.map((b) => b.textContent)).toContain('Resume')
+    expect(icons.map((b) => b.textContent)).not.toContain('Terminal')
+    expect(wins()).toHaveLength(0)
   })
 
-  it('still opens the window a deep link points at', () => {
-    phone()
-    renderAt('/resume')
+  it.each(['About', 'Selected work', 'Projects', 'Games', 'Resume', 'Contact', 'Browser'])(
+    'opens %s full screen and goes back to the home screen',
+    (name) => {
+      phone()
+      renderAt('/')
 
-    expect(win('Resume')).not.toHaveAttribute('hidden')
+      tap(name)
+      expect(app(name)).toBeInTheDocument()
+      expect(home()).toBeNull()
+
+      tap('Back')
+      expect(home()).toBeInTheDocument()
+    },
+  )
+
+  it('opens one app from another, and back returns through them', () => {
+    phone()
+    renderAt('/')
+
+    tap('About')
+    tap('See all projects')
+    expect(app('Projects')).toBeInTheDocument()
+
+    tap('Back')
+    expect(app('About')).toBeInTheDocument()
   })
 
-  it('goes back to the home screen when the window is minimized', () => {
+  it('goes straight home from the bar along the bottom', () => {
+    phone()
+    renderAt('/')
+
+    tap('About')
+    tap('See all projects')
+    tap('Home')
+
+    expect(home()).toBeInTheDocument()
+  })
+
+  it('opens the app a deep link points at, with a way home', () => {
     phone()
     renderAt('/resume')
+    expect(app('Resume')).toBeInTheDocument()
 
-    act(() => screen.getByRole('button', { name: 'Minimize Resume' }).click())
+    tap('Back')
+    expect(home()).toBeInTheDocument()
+  })
 
-    expect(win('Resume')).toHaveAttribute('hidden')
+  it('opens a game in the Browser app', () => {
+    phone()
+    renderAt('/')
+
+    tap('Games')
+    fireEvent.click(screen.getByRole('link', { name: 'Play Borderline' }))
+
+    expect(app('Browser')).toBeInTheDocument()
+    expect(screen.getByTitle(/borderline/i)).toBeInTheDocument()
   })
 })

@@ -70,12 +70,14 @@ export const siteShortcuts: Shortcut[] = [
 ]
 
 /**
- * clock.jacksonwearn.com answers X-Frame-Options: DENY, so a frame would show
- * an error page, and this site would show itself inside itself. Everything else
- * is framable. The Projects data carries the same fact as `noEmbed`; this is
- * the host-level check for bare URLs.
+ * This site would show itself inside itself. The Projects data carries the same
+ * fact as `noEmbed`; this is the host-level check for bare URLs.
+ *
+ * World Clock's frame-ancestors policy (set in its own repo) names
+ * jacksonwearn.com, www and the workers.dev previews, so on localhost its frame
+ * stays empty.
  */
-const NO_FRAME = new Set(['clock.jacksonwearn.com', 'jacksonwearn.com', 'www.jacksonwearn.com'])
+const NO_FRAME = new Set(['jacksonwearn.com', 'www.jacksonwearn.com'])
 export const canFrame = (url: string) => {
   try {
     return !NO_FRAME.has(new URL(url).hostname)
