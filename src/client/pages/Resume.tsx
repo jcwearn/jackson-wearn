@@ -25,7 +25,7 @@ const Resume: React.FC = () => (
           file on someone's disk with no prompt and no chance to look first;
           this hands them the browser's own viewer, where saving is one click
           away if they want it. */}
-      <a href={PDF} target="_blank" rel="noopener noreferrer" className="jw-link">
+      <a href={PDF} target="_blank" rel="noopener noreferrer" className="jw-button">
         View PDF
       </a>
     </div>
