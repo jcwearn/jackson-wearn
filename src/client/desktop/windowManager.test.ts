@@ -261,6 +261,36 @@ describe('fitting the browser', () => {
     expect(drawn(run(moved, browser(wide)), 'work')).toMatchObject({ x: 690, w: 600 })
   })
 
+  // Found in review: a window moved while it was narrowed widened again without
+  // being fitted, and ended 150px past the edge of a browser of another width.
+  it('keeps a window moved in a small browser on screen in a browser between the two', () => {
+    const state = run(
+      load(wide),
+      browser(narrow),
+      { type: 'move', id: 'work', x: 466, y: 21 },
+      browser(wide),
+      { type: 'move', id: 'about', x: 100, y: 20 },
+      browser({ w: 1000, h: 779 }),
+    )
+
+    // About has room to slide 84 and Selected work slides with it, to end 16 from the edge.
+    expect(drawn(state, 'about')).toMatchObject({ x: 16, w: 430 })
+    expect(drawn(state, 'work')).toMatchObject({ x: 616, w: 368 })
+  })
+
+  it('keeps a window moved in a small browser on screen while the browser grows', () => {
+    const state = run(
+      load(wide),
+      browser(narrow),
+      { type: 'move', id: 'about', x: -100, y: 20 },
+      { type: 'move', id: 'work', x: 466, y: 21 },
+      browser({ w: 1035, h: 779 }),
+    )
+
+    // It goes back right with the browser's edge, so there is no room yet to widen.
+    expect(drawn(state, 'work')).toMatchObject({ x: 582, w: 437 })
+  })
+
   it('keeps the size a visitor gave a window in a small browser when it grows', () => {
     const state = run(
       load(wide),

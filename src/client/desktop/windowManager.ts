@@ -104,7 +104,7 @@ const room = (bounds: Size): Size => ({
 /** One axis of a fit: shrink to snug, then move, then shrink the rest of the way. */
 function fitSpan(start: number, size: number, limit: number, snug: number): [number, number] {
   const fitted = Math.min(Math.max(limit - start, Math.min(size, snug)), size, limit)
-  return [Math.min(Math.max(start, 0), limit - fitted), fitted]
+  return [Math.min(start, limit - fitted), fitted]
 }
 
 /**
@@ -120,8 +120,9 @@ const inside = ({ rect, placed }: WindowState, axis: keyof Size): number => {
 /**
  * The slide that keeps every window at full size, or as much of it as there is
  * room for: the free space left of the leftmost window. They slide together, so
- * the ones side by side stay so. Minimized and snapped windows count as well,
- * or bringing one back would move the others.
+ * the ones side by side stay so. Minimized and snapped windows count as well:
+ * bringing one back does not change the slide, so it would come back over a
+ * window that had slid into its place.
  */
 function slideFor(windows: WindowState[], bounds: Size): number {
   if (windows.length === 0) return 0
@@ -147,13 +148,13 @@ function nextSlide({ windows, bounds, slide }: DesktopState, to: Size): number {
 }
 
 /**
- * The rectangle of a window that is not snapped, wholly visible whatever the
- * browser's size.
+ * The rectangle of a window that is not snapped, fitted to the browser.
  *
- * A window the visitor put somewhere stays exactly there, hanging off an edge if
- * that is how they left it, until the browser is resized. If it was moved while a
- * small browser had it narrowed, it widens only by as much as the browser does, so
- * it never jumps to full size on the first pixel.
+ * In a browser narrower than the one the visitor put it in, it lies wholly between
+ * the sides; in a shorter one, wholly above the dock. Otherwise it may hang off an
+ * edge or lie under the dock by as much as they left it, and no more. If it was
+ * moved while a small browser had it narrowed, it widens only by as much as the
+ * browser does, so it never jumps to full size on the first pixel.
  */
 export function normalRect(win: WindowState, { bounds, slide }: Space): Rect {
   const { rect, slid, placed } = win
@@ -164,9 +165,13 @@ export function normalRect(win: WindowState, { bounds, slide }: Space): Rect {
   const span = (axis: keyof Size, from: (start: number) => number) => {
     const size = rect[axis]
     const grown = then ? now[axis] - then[axis] : -1
-    if (!placed || grown < 0) return fitSpan(from(inside(win, axis)), size, now[axis], SNUG[axis])
-    const start = from(axis === 'w' ? rect.x : rect.y)
-    return [start, Math.min(Math.max(placed.full[axis], size), size + grown)]
+    if (!then || !placed || grown < 0) {
+      return fitSpan(Math.max(from(inside(win, axis)), 0), size, now[axis], SNUG[axis])
+    }
+    const start = axis === 'w' ? rect.x : rect.y
+    const wider = Math.min(Math.max(placed.full[axis], size), size + grown)
+    const over = Math.max(start + size - then[axis], 0)
+    return fitSpan(from(start), wider, now[axis] + over, SNUG[axis])
   }
   const [x, w] = span('w', slideFrom)
   const [y, h] = span('h', (start) => start)
