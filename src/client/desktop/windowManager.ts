@@ -35,6 +35,11 @@ export type WindowState = {
     /** The size it was before a small browser took some, which a move does not give up. */
     full: Size
   }
+  /**
+   * The browser was resized while it was minimized, so the others took its space.
+   * It comes back over them, and moves further over them before it narrows.
+   */
+  apart?: boolean
   mode: Mode
   minimized: boolean
   z: number
@@ -118,13 +123,14 @@ const inside = ({ rect, placed }: WindowState, axis: keyof Size): number => {
 }
 
 /**
- * The slide that keeps every window at full size, or as much of it as there is
- * room for: the free space left of the leftmost window. They slide together, so
- * the ones side by side stay so. Minimized and snapped windows count as well:
- * bringing one back does not change the slide, so it would come back over a
- * window that had slid into its place.
+ * The slide that keeps every open window at full size, or as much of it as there
+ * is room for: the free space left of the leftmost one. They slide together, so
+ * the ones side by side stay so. A snapped window counts as well: restoring it
+ * does not change the slide, so it would come back over a window that had slid
+ * into its place. A minimized one gives its space up, so none narrows beside it.
  */
-function slideFor(windows: WindowState[], bounds: Size): number {
+function slideFor(all: WindowState[], bounds: Size): number {
+  const windows = all.filter((w) => !w.minimized)
   if (windows.length === 0) return 0
   const free = Math.min(...windows.map((w) => w.rect.x + w.slid)) - EDGE_GAP
   const right = Math.max(
@@ -162,21 +168,26 @@ export function normalRect(win: WindowState, { bounds, slide }: Space): Rect {
   const then = placed && room(placed.bounds)
   // Never past the gap at the left edge, nor on from where it was put beyond that.
   const slideFrom = (x: number) => Math.max(x + slid - slide, Math.min(x, EDGE_GAP))
-  const span = (axis: keyof Size, from: (start: number) => number) => {
+  const span = (axis: keyof Size, from: (start: number) => number, snug: number) => {
     const size = rect[axis]
     const grown = then ? now[axis] - then[axis] : -1
     if (!then || !placed || grown < 0) {
-      return fitSpan(Math.max(from(inside(win, axis)), 0), size, now[axis], SNUG[axis])
+      return fitSpan(Math.max(from(inside(win, axis)), 0), size, now[axis], snug)
     }
     const start = axis === 'w' ? rect.x : rect.y
     const wider = Math.min(Math.max(placed.full[axis], size), size + grown)
     const over = Math.max(start + size - then[axis], 0)
-    return fitSpan(from(start), wider, now[axis] + over, SNUG[axis])
+    return fitSpan(from(start), wider, now[axis] + over, snug)
   }
-  const [x, w] = span('w', slideFrom)
-  const [y, h] = span('h', (start) => start)
+  const [x, w] = span('w', slideFrom, win.apart ? now.w - EDGE_GAP : SNUG.w)
+  const [y, h] = span('h', (start) => start, SNUG.h)
   return { x, y, w, h }
 }
+
+/** Whether a window stays apart from the others. Back at the width it has beside them, it rejoins. */
+const staysApart = (win: WindowState, space: Space): boolean =>
+  win.minimized ||
+  (!!win.apart && normalRect(win, space).w > normalRect({ ...win, apart: false }, space).w)
 
 /** What a window is actually drawn at, whatever its mode. */
 export function effectiveRect(win: WindowState, space: Space): Rect {
@@ -321,6 +332,11 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
         w.mode === 'normal' ? w : place(w, restoredRect(w, action.px, action.py, state), state),
       )
     case 'setBounds':
-      return { ...state, bounds: action.bounds, slide: nextSlide(state, action.bounds) }
+      return {
+        ...state,
+        bounds: action.bounds,
+        slide: nextSlide(state, action.bounds),
+        windows: state.windows.map((w) => ({ ...w, apart: staysApart(w, state) })),
+      }
   }
 }

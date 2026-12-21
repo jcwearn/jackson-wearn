@@ -191,6 +191,35 @@ describe('fitting the browser', () => {
     })
   })
 
+  // Asked for in review: a minimized window gives its space up, and comes back
+  // over the others at the size it had.
+  it('uses the space of a minimized window before narrowing another', () => {
+    const narrowed = run(load(wide), { type: 'minimize', id: 'about' }, browser(narrow))
+    expect(drawn(narrowed, 'work')).toEqual({ ...work, x: 303 })
+
+    const reopened = run(narrowed, { type: 'open', id: 'about', rect: about })
+    expect(drawn(reopened, 'about')).toEqual({ ...about, x: 16 })
+    expect(drawn(reopened, 'work')).toEqual({ ...work, x: 303 })
+  })
+
+  it('reopens a window at full size over the others, and rejoins them in a wide browser', () => {
+    const reopened = run(load(wide), { type: 'minimize', id: 'work' }, browser(narrow), {
+      type: 'open',
+      id: 'work',
+      rect: work,
+    })
+    expect(drawn(reopened, 'work')).toEqual({ ...work, x: 303 })
+    expect(drawn(reopened, 'about')).toEqual(about)
+
+    const back = run(reopened, browser(wide))
+    expect(drawn(back, 'work')).toEqual(work)
+    expect(drawn(back, 'about')).toEqual(about)
+
+    const again = run(back, browser(narrow))
+    expect(drawn(again, 'work')).toEqual({ ...work, x: 466, w: 437 })
+    expect(drawn(again, 'about')).toEqual({ ...about, x: 16 })
+  })
+
   it('opens a window where it was asked to after the others have slid', () => {
     const state = run(load(wide), browser(narrow), {
       type: 'open',
