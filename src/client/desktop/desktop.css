@@ -116,9 +116,6 @@
     border: 0;
     font: inherit;
   }
-  .jw-tidy {
-    white-space: nowrap;
-  }
   .jw-menu a:hover,
   .jw-menu-button:hover {
     background: var(--jw-bar);
@@ -147,7 +144,7 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .jw-theme-toggle {
+  .jw-bar-toggle {
     display: grid;
     place-items: center;
     width: 26px;
@@ -157,7 +154,7 @@
     background: none;
     color: inherit;
   }
-  .jw-theme-toggle:hover {
+  .jw-bar-toggle:hover {
     background: var(--jw-bar);
   }
 
@@ -312,11 +309,12 @@
     transform: translateY(-4px);
     background: var(--jw-bar);
   }
-  /* The name of an icon, as a label above it on hover or keyboard focus. Drawn
-     from data-tip so it adds nothing to the accessible name, which aria-label
-     already gives. */
+  /* The name of an icon, as a label above it (below it in the menu bar) on hover
+     or keyboard focus. Drawn from data-tip so it adds nothing to the accessible
+     name, which aria-label already gives. */
   .jw-dock-item[data-tip]::after,
-  .jw-icon[data-tip]::after {
+  .jw-icon[data-tip]::after,
+  .jw-status [data-tip]::after {
     content: attr(data-tip);
     position: absolute;
     bottom: calc(100% + 12px);
@@ -336,10 +334,23 @@
       opacity 0.12s,
       transform 0.12s;
   }
+  .jw-status [data-tip] {
+    position: relative;
+    /* The bar is 4px taller than the button: any offset and the top of the focus
+       ring is off the screen. */
+    outline-offset: 0;
+  }
+  .jw-status [data-tip]::after {
+    top: calc(100% + 10px);
+    bottom: auto;
+    transform: translate(-50%, -4px);
+  }
   .jw-dock-item[data-tip]:hover::after,
   .jw-dock-item[data-tip]:focus-visible::after,
   .jw-icon[data-tip]:hover::after,
-  .jw-icon[data-tip]:focus-visible::after {
+  .jw-icon[data-tip]:focus-visible::after,
+  .jw-status [data-tip]:hover::after,
+  .jw-status [data-tip]:focus-visible::after {
     opacity: 1;
     transform: translate(-50%, 0);
   }
