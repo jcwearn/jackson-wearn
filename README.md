@@ -53,7 +53,8 @@ src/client/
   main.tsx             BrowserRouter + mount
   desktop/             window manager (a pure reducer), menu bar, dock, icons, wallpaper,
                        terminal commands, desktop.css
-  phone/               the phone home screen, its widgets and full-screen apps
+  phone/               the phone home screen, its widgets and full-screen apps;
+                       thread.ts sends what is written in Messages
   windows/             About, Selected work, Games, Terminal, Browser, Trash
   components/          Layout, ThemeToggle, ContactForm, ProjectCard, VisitLink
   pages/               Portfolio, Resume, NotFound (the bodies of their windows)
@@ -196,6 +197,12 @@ that is the validation working.
 | `405`    | Not a POST                                                        |
 | `429`    | Rate limit exceeded for this IP                                   |
 | `500`    | Email Routing rejected the send                                   |
+
+On the phone the form is the Messages app, which posts the same JSON. It shows a message as Sent
+before the server has answered, as Delivered only on a `200`, and otherwise as Not delivered with a
+Try again button that posts the same fields once more. Nothing on the server recognises a repeat, so
+if the connection drops after the mail went out but before the answer arrives, trying again sends a
+second copy.
 
 A missing `Origin` header is allowed, since same-origin posts do not always send one. That check is a
 courtesy against casual reuse, not a security boundary; the rate limit is what protects the endpoint.

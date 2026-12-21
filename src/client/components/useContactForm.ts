@@ -2,8 +2,26 @@ import React, { useState } from 'react'
 
 type ResultType = 'success' | 'error'
 
+export interface ContactFields {
+  name: string
+  email: string
+  message: string
+}
+
+/** Posts one message to the Worker. An `ok` response is its word that the mail went out. */
+export const submitContact = (
+  { name, email, message }: ContactFields,
+  options?: Pick<RequestInit, 'keepalive'>,
+) =>
+  fetch('/form-submit', {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email, message }),
+  })
+
 export function useContactForm() {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ContactFields>({
     name: '',
     email: '',
     message: '',
@@ -12,8 +30,6 @@ export function useContactForm() {
   const [result, setResult] = useState<{ message: string; type: ResultType } | null>(null)
 
   const [loading, setLoading] = useState(false)
-  /** The last message that got through, for a view that shows it as sent. */
-  const [sent, setSent] = useState<string | null>(null)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -25,15 +41,10 @@ export function useContactForm() {
     setResult(null)
 
     try {
-      const response = await fetch('/form-submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      })
+      const response = await submitContact(formData)
 
       if (response.ok) {
         setResult({ message: 'Thanks, your message was sent.', type: 'success' })
-        setSent(formData.message)
         setFormData({ name: '', email: '', message: '' })
       } else {
         setResult({ message: 'Your message could not be sent. Please try again.', type: 'error' })
@@ -48,5 +59,5 @@ export function useContactForm() {
     }
   }
 
-  return { formData, result, loading, sent, handleChange, handleSubmit }
+  return { formData, result, loading, handleChange, handleSubmit }
 }
