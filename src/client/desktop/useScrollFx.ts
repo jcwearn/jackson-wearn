@@ -1,12 +1,11 @@
 import { useEffect, type RefObject } from 'react'
 
 /**
- * Cards inside a scrolling window rise in as they enter view, and each card's
- * drawing plays out as the window scrolls (--p runs from 0 to 1 as the card crosses the window).
+ * Cards inside a scrolling screen rise in as they enter view, and each card's
+ * drawing plays out as the screen scrolls (--p runs from 0 to 1 as the card crosses it).
  *
  * Done with scroll listeners rather than CSS scroll-driven animations because
- * the scroller is an element inside a draggable window, and a listener behaves
- * the same in Chrome, Safari and Firefox. Visitors who ask for reduced motion
+ * a listener behaves the same in Chrome, Safari and Firefox. Visitors who ask for reduced motion
  * get every card in place and every drawing still: the `data-motion` marker is
  * never set, and the stylesheet only animates under it.
  */

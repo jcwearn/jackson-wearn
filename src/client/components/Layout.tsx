@@ -21,11 +21,11 @@ import GamesWindow from '../windows/GamesWindow'
 import BrowserWindow from '../windows/BrowserWindow'
 import TerminalWindow from '../windows/TerminalWindow'
 import TrashWindow from '../windows/TrashWindow'
-import WorkWindow from '../windows/WorkWindow'
 
 const contents: Record<AppId, React.ReactNode> = {
   about: <AboutWindow />,
-  work: <WorkWindow />,
+  // Never a window: see windowFor.
+  work: null,
   projects: <Portfolio />,
   resume: <Resume />,
   contact: <MailWindow />,

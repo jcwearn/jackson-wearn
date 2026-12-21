@@ -22,7 +22,8 @@ describe('routing', () => {
     renderAt('/')
 
     expect(windowNamed('About')).toBeInTheDocument()
-    expect(windowNamed('Selected work')).toBeInTheDocument()
+    const work = within(windowNamed('Projects')!)
+    expect(work.getByRole('button', { name: /^Selected work/, current: true })).toBeInTheDocument()
     expect(screen.getByText(/I build and run backends/i)).toBeInTheDocument()
   })
 

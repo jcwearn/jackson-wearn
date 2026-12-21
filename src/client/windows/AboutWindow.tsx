@@ -35,7 +35,7 @@ const AboutWindow: React.FC = () => {
       </div>
 
       <p className="mt-5 flex flex-wrap gap-3">
-        <button type="button" className="jw-button" onClick={() => d.open('projects')}>
+        <button type="button" className="jw-button" onClick={() => d.launch('projects')}>
           See all projects
         </button>
         <button

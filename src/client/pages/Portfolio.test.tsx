@@ -286,6 +286,21 @@ describe('Projects toolbar and places', () => {
   })
 })
 
+// The ask: a nice animation when a selected project is clicked on. The drawing's animation runs
+// when the drawing is put in the page, so a click has to put in a fresh one.
+describe('Projects drawing', () => {
+  it('is drawn afresh each time a file is clicked, the picked one included', () => {
+    render(<Portfolio />)
+    const drawing = () =>
+      screen.getByRole('region', { name: 'Preview' }).querySelector('svg.jw-art')
+    const first = drawing()
+
+    pick(named('k3s-cluster'))
+
+    expect(drawing()).not.toBe(first)
+  })
+})
+
 describe('Projects search', () => {
   const search = (text: string) =>
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } })

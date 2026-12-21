@@ -61,7 +61,7 @@ export type WindowState = {
   apart?: boolean
   /** Sent to the dock by the arrangement, so it comes back when the browser grows. */
   auto?: boolean
-  /** The size the visitor gave it while Tidy is on, kept until it is closed. */
+  /** While Tidy is on, the size the visitor gave it or it arrived with, kept until closed. */
   size?: Partial<Size>
   /** Where the arrangement last drew it, which is where it flies to the dock from. */
   last?: Rect
@@ -287,12 +287,13 @@ export type Action =
 
 export function createState(
   bounds: Size,
-  opened: { id: AppId; rect: Rect }[],
+  opened: { id: AppId; rect: Rect; size?: Size }[],
   tidy = false,
 ): DesktopState {
   const windows = opened.map((w, i) => ({
     id: w.id,
     rect: w.rect,
+    size: w.size,
     slid: 0,
     mode: 'normal' as const,
     minimized: false,
