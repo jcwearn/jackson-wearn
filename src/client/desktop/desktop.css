@@ -761,7 +761,7 @@
     text-align: center;
   }
 
-  /* --- phone: the desktop's look, one app window at a time --------------- */
+  /* --- phone: a mobile system in the desktop's colours and wallpaper ----- */
   .jw-phone {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
@@ -769,16 +769,31 @@
   .jw-phone > :not(.jw-wallpaper, .sr-only) {
     position: relative;
   }
-  /* The menu bar, cut down to what a phone needs. */
+  .jw-phone {
+    --m-line: color-mix(in srgb, var(--jw-ink) 14%, transparent);
+    --m-shadow: 0 6px 18px rgba(27, 27, 47, 0.14);
+  }
+  .dark .jw-phone {
+    --m-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
   .jw-phone-status {
     display: flex;
     flex: none;
     align-items: center;
-    min-height: 36px;
-    padding: 0 12px;
-    border-bottom: 2px solid var(--jw-line);
+    justify-content: space-between;
+    padding: 4px 16px 4px 28px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  /* In an app the status bar belongs to its screen, not to the wallpaper. */
+  .jw-phone:has(.jw-phone-app) .jw-phone-status {
     background: var(--jw-win);
-    font-size: 14px;
+  }
+  .jw-phone-indicators {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 17px;
   }
   /* Widgets, apps and dock share four columns, so their edges line up: a widget
      is two apps wide and the gap between them. */
@@ -792,7 +807,6 @@
     align-items: center;
     gap: 22px;
     overflow-y: auto;
-    /* 6px a side: at 320px the bordered dock needs the rest. */
     padding: 16px 6px 12px;
   }
   .jw-widgets {
@@ -801,41 +815,14 @@
     grid-template-columns: repeat(2, calc(2 * var(--tile) + var(--gap)));
     column-gap: var(--gap);
   }
-  /* A widget is a small window: its caption is the title bar. */
   .jw-widget-slot {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    align-items: center;
+    gap: 6px;
     margin: 0;
-    border: 2px solid var(--jw-line);
-    border-radius: 12px;
-    background: var(--jw-win);
-    box-shadow: var(--jw-shadow-back);
-  }
-  .jw-widget-slot figcaption {
-    position: relative;
-    order: -1;
-    padding: 3px 8px;
-    border-bottom: 2px solid var(--jw-line);
-    background: var(--jw-bar);
     font-size: 12px;
     font-weight: 600;
-    text-align: right;
-  }
-  /* The three lights, drawn as one dot and its two shadows. */
-  .jw-widget-slot figcaption::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 8px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #ff5f57;
-    box-shadow:
-      12px 0 0 #febc2e,
-      24px 0 0 #28c840;
-    transform: translateY(-50%);
   }
   .jw-widget {
     display: flex;
@@ -844,14 +831,17 @@
     flex-direction: column;
     overflow: hidden;
     border: 0;
-    background: none;
-    color: inherit;
+    border-radius: 24px;
+    background: var(--jw-win);
+    color: var(--jw-ink);
+    font-weight: 400;
     text-decoration: none;
+    box-shadow: var(--m-shadow);
   }
   .jw-widget-weather {
     container-type: inline-size;
     align-items: flex-start;
-    padding: 8px 12px;
+    padding: 12px 14px;
   }
   .jw-widget-place {
     font-size: 14px;
@@ -893,7 +883,7 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    padding: 8px;
+    padding: 10px;
     cursor: pointer;
   }
   .jw-widget-clock svg {
@@ -903,8 +893,6 @@
   }
   .jw-clock-face {
     fill: var(--jw-win-2);
-    stroke: var(--jw-line);
-    stroke-width: 2.5;
   }
   .jw-clock-tick,
   .jw-clock-hour,
@@ -944,26 +932,25 @@
     text-decoration: none;
     cursor: pointer;
   }
-  /* The desktop's icon tiles, tinted the same way by .jw-app-*. */
+  /* The desktop's glyphs and tints, filled in so they read as phone apps. */
   .jw-app-tile {
     display: grid;
     flex: none;
     width: var(--tile);
     height: var(--tile);
     place-items: center;
-    border: 2px solid var(--jw-line);
-    border-radius: 14px;
-    background: var(--jw-win);
-    color: var(--tint, var(--jw-ink));
-    box-shadow: 3px 3px 0 rgba(27, 27, 47, 0.3);
+    border-radius: 32%;
+    background: var(--tint, #3a3f66);
+    color: #fff;
+    text-shadow: none;
+    box-shadow: var(--m-shadow);
   }
   .jw-app-tile svg {
-    width: 56%;
+    width: 54%;
     height: 56%;
   }
   .jw-app:active .jw-app-tile {
-    transform: translate(2px, 2px);
-    box-shadow: none;
+    transform: scale(0.94);
   }
   .jw-app-label {
     width: max-content;
@@ -991,19 +978,28 @@
     --tint: #5b7de0;
   }
   .jw-app-linkedin {
-    --tint: #2a86d8;
+    --tint: #0a66c2;
+  }
+  .jw-app-github {
+    --tint: #1b1b2f;
   }
   .jw-phone-dock {
     display: grid;
     flex: none;
     grid-template-columns: repeat(4, var(--tile));
     column-gap: var(--gap);
-    padding: 10px;
-    border: 2px solid var(--jw-line);
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--jw-win) 88%, transparent);
-    box-shadow: var(--jw-shadow-back);
-    backdrop-filter: blur(8px);
+    padding: 12px 10px;
+    border-radius: 30px;
+    background: color-mix(in srgb, var(--jw-win) 70%, transparent);
+    box-shadow: var(--m-shadow);
+    backdrop-filter: blur(16px);
+  }
+  /* The window colour all but vanishes into the dark wallpaper. */
+  .dark .jw-phone-dock {
+    background: color-mix(in srgb, var(--jw-ink) 13%, transparent);
+  }
+  .dark .jw-app-github {
+    --tint: #3d4258;
   }
   @media (orientation: landscape) and (max-height: 500px) {
     .jw-phone-screen {
@@ -1022,18 +1018,13 @@
     }
   }
 
-  /* --- phone apps: one window filling the screen ------------------------- */
+  /* --- phone apps: one full screen each ---------------------------------- */
   .jw-phone-app {
     display: flex;
     flex: 1;
     min-height: 0;
     flex-direction: column;
-    overflow: hidden;
-    margin: 6px 6px 0;
-    border: 2px solid var(--jw-line);
-    border-radius: 12px;
     background: var(--jw-win);
-    box-shadow: var(--jw-shadow-back);
     outline: none;
   }
   .jw-phone-bar {
@@ -1043,8 +1034,7 @@
     align-items: center;
     min-height: 48px;
     padding: 0 8px;
-    border-bottom: 2px solid var(--jw-line);
-    background: var(--jw-bar);
+    border-bottom: 1px solid var(--m-line);
   }
   /* The window's title floats over its bar; here it is the bar's middle column. */
   .jw-phone-bar .jw-title {
@@ -1052,7 +1042,9 @@
     display: block;
     max-width: 55vw;
     overflow: hidden;
-    font-size: 15px;
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    font-size: 19px;
+    font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -1061,44 +1053,43 @@
     align-items: center;
     gap: 6px;
     justify-self: start;
-    min-height: 34px;
-    padding: 0 12px;
-    border: 2px solid var(--jw-line);
-    border-radius: 10px;
-    background: var(--jw-win);
-    color: var(--jw-ink);
-    font-size: 14px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--jw-link);
+    font-size: 16px;
     font-weight: 600;
-    box-shadow: 2px 2px 0 var(--jw-line);
   }
   .jw-phone-back span {
     font-size: 20px;
     line-height: 1;
   }
-  /* Sits where a dock would, and stands for going back to the desktop. */
+  /* The bar along the bottom that a phone user would swipe; here it is tapped. */
   .jw-phone-home {
-    display: flex;
+    display: grid;
     flex: none;
-    align-items: center;
-    align-self: center;
-    gap: 8px;
-    min-height: 40px;
-    margin: 8px 0;
-    padding: 0 28px;
-    border: 2px solid var(--jw-line);
-    border-radius: 14px;
+    place-items: center;
+    height: 28px;
+    border: 0;
     background: var(--jw-win);
-    color: var(--jw-ink);
-    font-size: 14px;
-    font-weight: 600;
-    box-shadow: var(--jw-shadow-back);
   }
-  .jw-phone-home svg {
-    color: #5b7de0;
+  .jw-phone-home::before {
+    content: '';
+    width: 134px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--jw-ink);
   }
   @media (prefers-reduced-motion: no-preference) {
     .jw-phone-app {
-      animation: jw-pop 0.22s ease-out;
+      animation: jw-phone-open 0.22s ease-out;
+    }
+  }
+  @keyframes jw-phone-open {
+    from {
+      opacity: 0;
+      transform: scale(0.85);
     }
   }
   .jw-phone .jw-body {
@@ -1123,12 +1114,11 @@
     text-underline-offset: 3px;
   }
   .jwm-heading {
-    margin: 22px 0 10px;
-    padding-bottom: 4px;
-    border-bottom: 2px solid var(--jw-line);
+    margin: 22px 14px 8px;
+    color: var(--jw-muted);
     font-size: 0.8rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
   .jwm-caption {
@@ -1139,15 +1129,15 @@
   .jwm-group {
     margin-bottom: 16px;
     overflow: hidden;
-    border: 2px solid var(--jw-line);
-    border-radius: 12px;
+    border: 1px solid var(--m-line);
+    border-radius: 18px;
     background: var(--jw-win-2);
   }
   .jwm-group > * + * {
-    border-top: 1.5px solid var(--jw-line);
+    border-top: 1px solid var(--m-line);
   }
   .jwm-group.jw-work-art {
-    border: 2px solid var(--jw-line);
+    border: 1px solid var(--m-line);
     background: var(--a1);
   }
   /* A phone on its side: keep the drawings and the compose box to the screen. */
@@ -1163,10 +1153,6 @@
     .jwm-messages .jwm-thread {
       flex: 1 0 auto;
       overflow: visible;
-    }
-    .jw-phone-home {
-      min-height: 32px;
-      margin: 4px 0;
     }
   }
   .jwm-prose {
@@ -1228,10 +1214,9 @@
     width: 44px;
     height: 44px;
     place-items: center;
-    border: 2px solid var(--jw-line);
-    border-radius: 12px;
-    background: var(--jw-win);
-    color: var(--tint);
+    border-radius: 14px;
+    background: var(--tint);
+    color: #fff;
     font-size: 24px;
   }
   .jwm-icon-sites {
@@ -1255,7 +1240,7 @@
   .jwm-profile img {
     width: 112px;
     height: 112px;
-    border: 2px solid var(--jw-line);
+    border: 1px solid var(--m-line);
     border-radius: 50%;
     object-fit: cover;
   }
@@ -1286,15 +1271,14 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    border: 2px solid var(--jw-line);
-    border-radius: 10px;
+    border: 0;
+    border-radius: 16px;
     background: var(--jw-win-2);
-    padding: 8px 0;
+    padding: 10px 0;
     color: var(--jw-ink);
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
-    box-shadow: 2px 2px 0 var(--jw-line);
     cursor: pointer;
   }
   .jwm-actions > :first-child {
@@ -1313,13 +1297,12 @@
     display: block;
     width: 100%;
     overflow: hidden;
-    border: 2px solid var(--jw-line);
-    border-radius: 12px;
+    border: 1px solid var(--m-line);
+    border-radius: 18px;
     background: var(--jw-win-2);
     padding: 0;
     color: inherit;
     text-align: left;
-    box-shadow: var(--jw-shadow-back);
   }
   .jwm-feature .jw-work-art {
     display: block;
@@ -1356,15 +1339,14 @@
   }
   .jwm-pill {
     display: inline-block;
-    border: 2px solid var(--jw-line);
-    border-radius: 10px;
+    border: 1px solid var(--m-line);
+    border-radius: 999px;
     background: var(--jw-accent);
     padding: 5px 18px;
     color: var(--jw-accent-ink);
     font-size: 15px;
     font-weight: 700;
     text-decoration: none;
-    box-shadow: 2px 2px 0 var(--jw-line);
   }
   .jwm-product {
     display: flex;
@@ -1375,9 +1357,8 @@
   .jwm-product .jwm-icon {
     width: 84px;
     height: 84px;
-    border-radius: 16px;
+    border-radius: 26px;
     font-size: 44px;
-    box-shadow: 3px 3px 0 rgba(27, 27, 47, 0.3);
   }
   .jwm-product-name {
     margin-bottom: 8px;
@@ -1390,22 +1371,24 @@
     margin-bottom: 16px;
   }
   .jwm-chips li {
-    border: 1px solid var(--jw-line);
-    border-radius: 6px;
-    padding: 2px 8px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 13px;
+    border-radius: 999px;
+    background: var(--jw-win-2);
+    padding: 4px 12px;
+    font-size: 14px;
   }
   .jwm-segments {
     display: flex;
-    gap: 8px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--jw-bar);
+    padding: 3px;
   }
   .jwm-segments button {
     flex: 1;
-    min-height: 34px;
-    border: 2px solid var(--jw-line);
+    min-height: 32px;
+    border: 0;
     border-radius: 999px;
-    background: var(--jw-win-2);
+    background: none;
     color: var(--jw-ink);
     font-size: 13px;
     font-weight: 600;
@@ -1441,24 +1424,23 @@
   .jwm-contact img {
     width: 56px;
     height: 56px;
-    border: 2px solid var(--jw-line);
+    border: 1px solid var(--m-line);
     border-radius: 50%;
     object-fit: cover;
   }
   .jwm-bubble {
     align-self: flex-start;
     max-width: 80%;
-    border: 2px solid var(--jw-line);
-    border-radius: 12px 12px 12px 2px;
-    background: var(--jw-win-2);
-    padding: 8px 12px;
+    border-radius: 20px 20px 20px 5px;
+    background: var(--jw-bar);
+    padding: 9px 14px;
     font-size: 16px;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
   .jwm-bubble-mine {
     align-self: flex-end;
-    border-radius: 12px 12px 2px 12px;
+    border-radius: 20px 20px 5px 20px;
     background: var(--jw-accent);
     color: var(--jw-accent-ink);
   }
@@ -1505,8 +1487,8 @@
   }
   .jwm-compose textarea {
     resize: none;
-    border: 2px solid var(--jw-line);
-    border-radius: 10px;
+    border: 1px solid var(--m-line);
+    border-radius: 20px;
     padding: 8px 12px;
   }
   .jwm-send {
@@ -1516,12 +1498,11 @@
     height: 40px;
     margin-bottom: 4px;
     place-items: center;
-    border: 2px solid var(--jw-line);
-    border-radius: 10px;
+    border: 1px solid var(--m-line);
+    border-radius: 999px;
     background: var(--jw-accent);
     color: var(--jw-accent-ink);
     font-size: 20px;
-    box-shadow: 2px 2px 0 var(--jw-line);
   }
   .jwm-send:disabled {
     opacity: 0.5;
@@ -1561,13 +1542,12 @@
     width: 56px;
     height: 56px;
     place-items: center;
-    border: 2px solid var(--jw-line);
+    border: 1px solid var(--m-line);
     border-radius: 14px;
     background: var(--jw-win-2);
     color: var(--jw-link);
     font-family: 'Iowan Old Style', Palatino, Georgia, serif;
     font-size: 26px;
-    box-shadow: 3px 3px 0 rgba(27, 27, 47, 0.3);
   }
   .jwm-toolbar {
     display: grid;
@@ -1575,7 +1555,7 @@
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     align-items: center;
     gap: 8px;
-    border-top: 2px solid var(--jw-line);
+    border-top: 1px solid var(--m-line);
     background: var(--jw-bar);
     padding: 6px 8px;
   }
@@ -1591,7 +1571,7 @@
   }
   .jwm-address {
     overflow: hidden;
-    border: 2px solid var(--jw-line);
+    border: 1px solid var(--m-line);
     border-radius: 999px;
     background: var(--jw-win);
     padding: 4px 12px;
@@ -1617,10 +1597,7 @@
       font-size: 14px;
     }
     .jw-phone-dock {
-      padding: 14px 20px;
-    }
-    .jw-phone-app {
-      margin: 12px 12px 0;
+      padding: 16px 20px;
     }
     .jw-phone .jwm-screen,
     .jwm-thread,
