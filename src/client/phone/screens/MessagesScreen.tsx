@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { IoArrowUp } from 'react-icons/io5'
-import { problem } from '../../components/contact'
+import { pitchVerdict, problem } from '../../components/contact'
+import { useDesktop } from '../../desktop/desktopContext'
 import type { useThread } from '../thread'
 
 const empty = { name: '', email: '', message: '' }
@@ -11,6 +12,7 @@ const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({
 }) => {
   const [draft, setDraft] = useState(empty)
   const log = useRef<HTMLDivElement>(null)
+  const { setPitch } = useDesktop()
 
   useLayoutEffect(() => {
     if (messages.length > 0) log.current?.lastElementChild?.scrollIntoView({ block: 'nearest' })
@@ -29,9 +31,17 @@ const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    send({ ...draft, message: draft.message.trim() })
-    setDraft(empty)
-    showThread()
+    const message = { ...draft, message: draft.message.trim() }
+    const post = (notPitch?: boolean) => {
+      send({ ...message, notPitch })
+      setDraft(empty)
+      showThread()
+    }
+
+    // Asked before anything moves, so a pitch never shows as sent and stays in the form.
+    const verdict = pitchVerdict(message)
+    if (verdict === 'fine') post()
+    else setPitch({ verdict, send: verdict === 'unsure' ? () => post(true) : undefined })
   }
 
   return (
@@ -60,6 +70,8 @@ const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({
                   Try again
                 </button>
               </p>
+            ) : message.status === 'refused' ? (
+              <p className="jwm-receipt jw-error">Not delivered</p>
             ) : (
               <p className="jwm-receipt">{message.status === 'sent' ? 'Sent' : 'Delivered'}</p>
             )}

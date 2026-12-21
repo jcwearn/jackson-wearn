@@ -13,12 +13,14 @@ const icons = {
   sent: IoCheckmarkOutline,
   delivered: IoCheckmarkDoneOutline,
   failed: IoAlertCircle,
+  refused: IoAlertCircle,
 }
 
 const Status: React.FC<{ status: SentMessage['status'] }> = ({ status }) => {
   const Icon = icons[status]
   return (
-    <span className="jw-mail-state" data-state={status}>
+    // A refusal looks like any other failure.
+    <span className="jw-mail-state" data-state={status === 'refused' ? 'failed' : status}>
       <Icon size={14} aria-hidden="true" />
       {STATUS_WORDS[status]}
     </span>
@@ -36,6 +38,7 @@ const subjectOf = (message: SentMessage) => message.subject || '(no subject)'
 const SentFolder: React.FC<{ reader: React.RefObject<HTMLDivElement | null> }> = ({ reader }) => {
   const { messages, openId, setOpenId, retry } = useMail()
   const open = messages.find((m) => m.id === openId)
+  const undelivered = open?.status === 'failed' || open?.status === 'refused'
 
   return (
     <div className="jw-mail-sent" role="group" aria-label="Sent">
@@ -72,20 +75,22 @@ const SentFolder: React.FC<{ reader: React.RefObject<HTMLDivElement | null> }> =
             tabIndex={0}
           >
             {/* Above the subject, so Try again is in view in the smallest window. */}
-            {open.status === 'failed' && (
+            {undelivered && (
               <div className="jw-mail-fail">
                 <Status status={open.status} />
-                <button
-                  type="button"
-                  className="jw-button jw-button-small"
-                  onClick={() => {
-                    // The button goes away with the failure.
-                    reader.current?.focus({ preventScroll: true })
-                    retry(open)
-                  }}
-                >
-                  Try again
-                </button>
+                {open.status === 'failed' && (
+                  <button
+                    type="button"
+                    className="jw-button jw-button-small"
+                    onClick={() => {
+                      // The button goes away with the failure.
+                      reader.current?.focus({ preventScroll: true })
+                      retry(open)
+                    }}
+                  >
+                    Try again
+                  </button>
+                )}
               </div>
             )}
             <h3 className="jw-serif">{subjectOf(open)}</h3>
@@ -99,7 +104,7 @@ const SentFolder: React.FC<{ reader: React.RefObject<HTMLDivElement | null> }> =
               </div>
               <div className="jw-mail-when">
                 <Time at={open.sentAt} />
-                {open.status !== 'failed' && <Status status={open.status} />}
+                {!undelivered && <Status status={open.status} />}
               </div>
             </div>
             <p className="jw-mail-copy">{open.message}</p>
