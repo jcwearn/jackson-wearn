@@ -529,7 +529,7 @@ describe('Tidy', () => {
     expect([at('About')[2], at('Selected work')[2]]).toEqual([before[0] + 20, before[1] - 20])
   })
 
-  // Covered icons used to fade out. They stay, so focus must not land on one nobody can see.
+  // Covered icons stay in the page, so focus must not land on one nobody can see.
   it('leaves only the desktop icons a window covers whole out of the tab order', () => {
     resizeTo(1100, 811)
     renderAt('/')
