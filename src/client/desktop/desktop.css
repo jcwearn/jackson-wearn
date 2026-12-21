@@ -772,9 +772,15 @@
   .jw-phone {
     --m-line: color-mix(in srgb, var(--jw-ink) 14%, transparent);
     --m-shadow: 0 6px 18px rgba(27, 27, 47, 0.14);
+    --m-widget: var(--jw-win);
+    --m-widget-credit: var(--jw-muted);
   }
+  /* Dark widgets have a colour of their own: the window colour is only 1.1:1
+     against the wallpaper, and this one is 3:1. */
   .dark .jw-phone {
     --m-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    --m-widget: #4f5a9c;
+    --m-widget-credit: var(--jw-ink);
   }
   .jw-phone-status {
     display: flex;
@@ -832,7 +838,7 @@
     overflow: hidden;
     border: 0;
     border-radius: 24px;
-    background: var(--jw-win);
+    background: var(--m-widget);
     color: var(--jw-ink);
     font-weight: 400;
     text-decoration: none;
@@ -861,7 +867,7 @@
   }
   .jw-widget-credit {
     align-self: flex-end;
-    color: var(--jw-muted);
+    color: var(--m-widget-credit);
     font-size: 9px;
     line-height: 1;
   }
@@ -998,8 +1004,9 @@
   .dark .jw-phone-dock {
     background: color-mix(in srgb, var(--jw-ink) 13%, transparent);
   }
+  .dark .jw-app-about,
   .dark .jw-app-github {
-    --tint: #3d4258;
+    --tint: #6b7196;
   }
   @media (orientation: landscape) and (max-height: 500px) {
     .jw-phone-screen {

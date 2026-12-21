@@ -1,10 +1,13 @@
 import type { IconType } from 'react-icons'
-import { FaGithub, FaLinkedin } from 'react-icons/fa'
+import { FaGithub, FaLinkedinIn } from 'react-icons/fa'
 import type { AppId } from '../desktop/windowManager'
 
-/** Apps draw the desktop's own icon for their id; outside links bring a brand mark. */
+/**
+ * Apps draw the desktop's own icon for their id, unless `glyph` names another;
+ * outside links bring a brand mark.
+ */
 export type PhoneApp = { label: string } & (
-  { id: AppId } | { id?: never; href: string; Icon: IconType }
+  { id: AppId; glyph?: string } | { id?: never; href: string; Icon: IconType }
 )
 
 // No Terminal: typing commands on a touch keyboard is not worth offering.
@@ -18,8 +21,8 @@ export const gridApps: PhoneApp[] = [
 
 export const dockApps: PhoneApp[] = [
   { label: 'GitHub', Icon: FaGithub, href: 'https://github.com/jcwearn' },
-  { label: 'LinkedIn', Icon: FaLinkedin, href: 'https://www.linkedin.com/in/jackson-wearn/' },
-  { id: 'contact', label: 'Messages' },
+  { label: 'LinkedIn', Icon: FaLinkedinIn, href: 'https://www.linkedin.com/in/jackson-wearn/' },
+  { id: 'contact', label: 'Messages', glyph: 'messages' },
   { id: 'games', label: 'Games' },
 ]
 
