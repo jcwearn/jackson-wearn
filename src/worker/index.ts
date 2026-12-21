@@ -89,9 +89,9 @@ async function submitHandler(request: Request, env: Env): Promise<Response> {
 
       const data = (await request.json()) as FormData
 
-      const name = validator.escape(data.name.trim())
+      const name = data.name.trim()
       const email = validator.normalizeEmail(data.email.trim()) || ''
-      const message = validator.escape(data.message.trim())
+      const message = data.message.trim()
 
       if (!name || !email || !message) {
         return new Response('Missing required fields', { status: 400 })
@@ -105,9 +105,19 @@ async function submitHandler(request: Request, env: Env): Promise<Response> {
       msg.setSender({ name: 'jacksonwearn.com', addr: env.SENDER_ADDRESS })
       msg.setRecipient(env.RECIPIENT_ADDRESS)
       msg.setSubject('Jackson Wearn Form Submission')
+
+      // Unescaped, because plain text shows an escape as typed. An HTML part would
+      // render the visitor's fields, so escape them there if one is ever added.
+      const text = `Contact Form Submission\n\nName: ${name}\nEmail: ${email}\nMessage: ${message}`
+
+      // base64 because mimetext otherwise labels the body 7bit, which allows only
+      // ASCII and lines up to 998 bytes: a mail server may rewrite a curly quote
+      // or a long paragraph. It encodes nothing itself, and RFC 2045 wants CRLF
+      // line breaks inside and base64 lines of at most 76 characters.
       msg.addMessage({
         contentType: 'text/plain',
-        data: `Contact Form Submission\n\nName: ${name}\nEmail: ${email}\nMessage: ${message}`,
+        encoding: 'base64',
+        data: msg.toBase64(text.replace(/\r?\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n'),
       })
 
       const emailMessage = new EmailMessage(env.SENDER_ADDRESS, env.RECIPIENT_ADDRESS, msg.asRaw())

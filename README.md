@@ -204,9 +204,12 @@ under a JavaScript filename for a year.
 ### The contact form
 
 `ContactForm.tsx` posts JSON to `/form-submit`. The Worker checks the hostname, then the `Origin`,
-then a per-IP rate limit (50 a minute), validates and escapes the fields, and sends the message
-through the `send_email` binding to one verified destination. A bare `curl` with no body gets a 400:
-that is the validation working.
+then a per-IP rate limit (50 a minute), validates the fields, and sends the message through the
+`send_email` binding to one verified destination. A bare `curl` with no body gets a 400: that is the
+validation working.
+
+The mail is plain text only and carries the name and message as they were typed. Nothing is escaped,
+because plain text renders no markup; an HTML part would have to escape them.
 
 | Response | Meaning                                                           |
 | -------- | ----------------------------------------------------------------- |

@@ -5,7 +5,7 @@
  *
  * This is not only a shim to make the import resolve. Recording the three
  * constructor arguments is what lets the tests assert on the envelope and on
- * the MIME the Worker actually built -- the sanitisation and email-normalisation
+ * the MIME the Worker actually built -- the visitor-text and email-normalisation
  * cases are unreachable without it.
  */
 export class EmailMessage {
