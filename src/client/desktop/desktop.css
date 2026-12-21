@@ -488,7 +488,6 @@
     display: none;
   }
   .jw-window[data-held] {
-    opacity: 0.96;
     box-shadow: var(--jw-shadow);
   }
   /* The gaps between arranged windows, which resize them when dragged. */
