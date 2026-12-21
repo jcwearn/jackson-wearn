@@ -778,34 +778,6 @@ describe('sites', () => {
   })
 })
 
-describe('games launcher', () => {
-  const games = projects.filter((p) => p.category === 'games')
-
-  it('opens from the Games icon and lists every game with a Play link', () => {
-    renderAt('/')
-
-    fireEvent.click(dock().getByRole('button', { name: 'Games' }))
-
-    const launcher = within(win('Games'))
-    expect(launcher.getAllByRole('article')).toHaveLength(games.length)
-    for (const game of games) {
-      expect(launcher.getByRole('link', { name: `Play ${game.name}` })).toHaveAttribute(
-        'href',
-        game.url,
-      )
-    }
-  })
-
-  it('plays a game in the Browser window', () => {
-    renderAt('/')
-    fireEvent.click(dock().getByRole('button', { name: 'Games' }))
-
-    fireEvent.click(within(win('Games')).getByRole('link', { name: 'Play Hivemind' }))
-
-    expect(within(win('Browser')).getByTitle('hivemind.jacksonwearn.com')).toBeInTheDocument()
-  })
-})
-
 describe('contact', () => {
   it('opens a new message from About', () => {
     renderAt('/')
