@@ -42,7 +42,7 @@ describe('Selected work', () => {
     }
   })
 
-  // The captain asked for drawn art in place of screenshots of the live sites.
+  // The ask: drawn art in place of screenshots of the live sites.
   it('draws each card and shows no photographs', () => {
     renderWork()
     const work = within(screen.getByRole('region', { name: 'Selected work' }))

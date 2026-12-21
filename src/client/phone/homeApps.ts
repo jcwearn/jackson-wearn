@@ -1,34 +1,26 @@
 import type { IconType } from 'react-icons'
-import { FaGithub, FaLinkedinIn } from 'react-icons/fa'
-import {
-  IoChatbubble,
-  IoCompass,
-  IoDocumentText,
-  IoFolder,
-  IoGameController,
-  IoPerson,
-  IoStar,
-} from 'react-icons/io5'
+import { FaGithub, FaLinkedin } from 'react-icons/fa'
 import type { AppId } from '../desktop/windowManager'
 
-export type PhoneApp = { label: string; Icon: IconType } & (
-  { id: AppId } | { id?: never; href: string }
+/** Apps draw the desktop's own icon for their id; outside links bring a brand mark. */
+export type PhoneApp = { label: string } & (
+  { id: AppId } | { id?: never; href: string; Icon: IconType }
 )
 
 // No Terminal: typing commands on a touch keyboard is not worth offering.
 export const gridApps: PhoneApp[] = [
-  { id: 'about', label: 'About', Icon: IoPerson },
-  { id: 'work', label: 'Selected work', Icon: IoStar },
-  { id: 'projects', label: 'Projects', Icon: IoFolder },
-  { id: 'browser', label: 'Browser', Icon: IoCompass },
-  { id: 'resume', label: 'Resume', Icon: IoDocumentText },
+  { id: 'about', label: 'About' },
+  { id: 'work', label: 'Selected work' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'browser', label: 'Browser' },
+  { id: 'resume', label: 'Resume' },
 ]
 
 export const dockApps: PhoneApp[] = [
   { label: 'GitHub', Icon: FaGithub, href: 'https://github.com/jcwearn' },
-  { label: 'LinkedIn', Icon: FaLinkedinIn, href: 'https://www.linkedin.com/in/jackson-wearn/' },
-  { id: 'contact', label: 'Messages', Icon: IoChatbubble },
-  { id: 'games', label: 'Games', Icon: IoGameController },
+  { label: 'LinkedIn', Icon: FaLinkedin, href: 'https://www.linkedin.com/in/jackson-wearn/' },
+  { id: 'contact', label: 'Messages' },
+  { id: 'games', label: 'Games' },
 ]
 
 /** The name an app goes by on the phone, where it differs from its window's title. */

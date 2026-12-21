@@ -6,38 +6,38 @@ import type { Project } from '../../content/projects'
 import ProjectIcon from './ProjectIcon'
 import Screen from './Screen'
 
-/** One project's page, laid out as an app store lays out an app. */
+/** One project's page: its icon and link first, then the drawing and details. */
 const ProjectScreen: React.FC<{ project: Project }> = ({ project }) => (
   <Screen>
-    <div className="ios-product">
+    <div className="jwm-product">
       <ProjectIcon category={project.category} />
       <div>
-        <p className="ios-product-name">{project.name}</p>
+        <p className="jwm-product-name">{project.name}</p>
         <VisitLink
           project={project}
           verb={project.category === 'games' ? 'Play' : 'Visit'}
-          className="ios-pill"
+          className="jwm-pill"
         />
       </div>
     </div>
     {project.art && (
-      <div className="ios-group jw-work-art">
+      <div className="jwm-group jw-work-art">
         <ProjectArt id={project.art} />
       </div>
     )}
-    <div className="ios-group ios-prose">
+    <div className="jwm-group jwm-prose">
       <p>{project.blurb}</p>
     </div>
-    <p className="ios-heading">Built with</p>
-    <ul className="ios-chips">
+    <p className="jwm-heading">Built with</p>
+    <ul className="jwm-chips">
       {project.tags.map((tag) => (
         <li key={tag}>{tag}</li>
       ))}
     </ul>
-    <div className="ios-group">
-      <a className="ios-row" href={project.source} target="_blank" rel="noopener noreferrer">
-        <span className="ios-row-main">Source on GitHub</span>
-        <IoChevronForward className="ios-chevron" aria-hidden="true" />
+    <div className="jwm-group">
+      <a className="jwm-row" href={project.source} target="_blank" rel="noopener noreferrer">
+        <span className="jwm-row-main">Source on GitHub</span>
+        <IoChevronForward className="jwm-chevron" aria-hidden="true" />
       </a>
     </div>
   </Screen>

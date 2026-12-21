@@ -761,45 +761,27 @@
     text-align: center;
   }
 
-  /* --- phone: a home screen of apps, one full screen at a time ----------- */
+  /* --- phone: the desktop's look, one app window at a time --------------- */
   .jw-phone {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .jw-phone[data-home] {
-    --jw-wall:
-      radial-gradient(120% 70% at 10% 8%, #7a8fd6 0, transparent 60%),
-      radial-gradient(100% 60% at 95% 30%, #c58bb4 0, transparent 60%),
-      radial-gradient(130% 70% at 15% 75%, #4f9d9a 0, transparent 60%),
-      radial-gradient(120% 60% at 90% 95%, #d99a62 0, transparent 60%), #5a6aa8;
-    background: var(--jw-wall);
-    color: #fff;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  .jw-phone > :not(.jw-wallpaper, .sr-only) {
+    position: relative;
   }
-  .dark .jw-phone[data-home] {
-    --jw-wall:
-      radial-gradient(120% 70% at 10% 8%, #33428a 0, transparent 60%),
-      radial-gradient(100% 60% at 95% 30%, #6d3566 0, transparent 60%),
-      radial-gradient(130% 70% at 15% 75%, #175a60 0, transparent 60%),
-      radial-gradient(120% 60% at 90% 95%, #7a4a2c 0, transparent 60%), #151a36;
-  }
+  /* The menu bar, cut down to what a phone needs. */
   .jw-phone-status {
     display: flex;
     flex: none;
     align-items: center;
-    justify-content: space-between;
-    padding: 4px 16px 4px 28px;
-    font-size: 16px;
-    font-weight: 600;
+    min-height: 36px;
+    padding: 0 12px;
+    border-bottom: 2px solid var(--jw-line);
+    background: var(--jw-win);
+    font-size: 14px;
   }
-  .jw-phone-indicators {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 17px;
-  }
-  /* Widgets, apps and dock share four columns, as on iOS, so their edges line
-     up: a widget is two apps wide and the gap between them. */
+  /* Widgets, apps and dock share four columns, so their edges line up: a widget
+     is two apps wide and the gap between them. */
   .jw-phone-screen {
     --tile: 62px;
     --gap: clamp(12px, calc((100vw - 304px) / 3), 32px);
@@ -810,7 +792,8 @@
     align-items: center;
     gap: 22px;
     overflow-y: auto;
-    padding: 14px 8px 12px;
+    /* 6px a side: at 320px the bordered dock needs the rest. */
+    padding: 16px 6px 12px;
   }
   .jw-widgets {
     display: grid;
@@ -818,13 +801,41 @@
     grid-template-columns: repeat(2, calc(2 * var(--tile) + var(--gap)));
     column-gap: var(--gap);
   }
+  /* A widget is a small window: its caption is the title bar. */
   .jw-widget-slot {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 6px;
+    overflow: hidden;
     margin: 0;
+    border: 2px solid var(--jw-line);
+    border-radius: 12px;
+    background: var(--jw-win);
+    box-shadow: var(--jw-shadow-back);
+  }
+  .jw-widget-slot figcaption {
+    position: relative;
+    order: -1;
+    padding: 3px 8px;
+    border-bottom: 2px solid var(--jw-line);
+    background: var(--jw-bar);
     font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+  }
+  /* The three lights, drawn as one dot and its two shadows. */
+  .jw-widget-slot figcaption::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff5f57;
+    box-shadow:
+      12px 0 0 #febc2e,
+      24px 0 0 #28c840;
+    transform: translateY(-50%);
   }
   .jw-widget {
     display: flex;
@@ -833,25 +844,24 @@
     flex-direction: column;
     overflow: hidden;
     border: 0;
-    border-radius: 24px;
-    color: #fff;
-    text-shadow: none;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    background: none;
+    color: inherit;
+    text-decoration: none;
   }
   .jw-widget-weather {
     container-type: inline-size;
     align-items: flex-start;
-    padding: 12px 14px;
-    background: linear-gradient(170deg, #232c52, #44578c);
+    padding: 8px 12px;
   }
   .jw-widget-place {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
   }
   .jw-widget-temp {
     margin-bottom: auto;
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
     font-size: 40px;
-    font-weight: 300;
+    font-weight: 700;
     line-height: 1.1;
   }
   .jw-widget-line {
@@ -861,18 +871,19 @@
   }
   .jw-widget-credit {
     align-self: flex-end;
+    color: var(--jw-muted);
     font-size: 9px;
     line-height: 1;
-    opacity: 0.6;
   }
   /* The sky's icon would otherwise be squeezed out of a small widget. */
   .jw-widget-weather svg {
     flex: none;
+    color: var(--jw-accent);
   }
   /* Narrow widgets have no room for the large temperature. */
   @container (max-width: 180px) {
     .jw-widget-temp {
-      font-size: 30px;
+      font-size: 28px;
     }
     .jw-widget-line {
       font-size: 12px;
@@ -882,8 +893,7 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    padding: 10px;
-    background: #1c1d26;
+    padding: 8px;
     cursor: pointer;
   }
   .jw-widget-clock svg {
@@ -892,12 +902,14 @@
     flex: 1;
   }
   .jw-clock-face {
-    fill: #fdfdfb;
+    fill: var(--jw-win-2);
+    stroke: var(--jw-line);
+    stroke-width: 2.5;
   }
   .jw-clock-tick,
   .jw-clock-hour,
   .jw-clock-minute {
-    stroke: #16171d;
+    stroke: var(--jw-ink);
     stroke-linecap: round;
     stroke-width: 2;
   }
@@ -905,10 +917,11 @@
     stroke-width: 5;
   }
   .jw-clock-minute {
+    stroke: var(--jw-accent);
     stroke-width: 3.5;
   }
   .jw-clock-pin {
-    fill: #f2913a;
+    fill: var(--jw-ink);
   }
   .jw-phone-grid {
     display: grid;
@@ -928,69 +941,69 @@
     background: none;
     padding: 0;
     color: inherit;
+    text-decoration: none;
     cursor: pointer;
   }
+  /* The desktop's icon tiles, tinted the same way by .jw-app-*. */
   .jw-app-tile {
     display: grid;
     flex: none;
     width: var(--tile);
     height: var(--tile);
     place-items: center;
-    border-radius: 24%;
-    color: #fff;
-    font-size: calc(var(--tile) * 0.58);
-    text-shadow: none;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 4px 10px rgba(0, 0, 0, 0.22);
+    border: 2px solid var(--jw-line);
+    border-radius: 14px;
+    background: var(--jw-win);
+    color: var(--tint, var(--jw-ink));
+    box-shadow: 3px 3px 0 rgba(27, 27, 47, 0.3);
+  }
+  .jw-app-tile svg {
+    width: 56%;
+    height: 56%;
+  }
+  .jw-app:active .jw-app-tile {
+    transform: translate(2px, 2px);
+    box-shadow: none;
   }
   .jw-app-label {
     width: max-content;
     max-width: calc(var(--tile) + var(--gap));
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.2;
     text-align: center;
+    text-shadow:
+      0 0 6px var(--jw-bg),
+      0 0 2px var(--jw-bg);
   }
-  .jw-app-about {
-    background: linear-gradient(#b7bcc6, #7b818e);
-  }
-  .jw-app-work {
-    background: linear-gradient(#ffd257, #f59a1f);
-  }
+  .jw-app-work,
   .jw-app-projects {
-    background: linear-gradient(#63c2fb, #1f74e0);
-  }
-  .jw-app-games {
-    background: linear-gradient(#a984f5, #5f43cf);
-  }
-  .jw-app-linkedin {
-    background: linear-gradient(#2a86d8, #0a5cab);
-  }
-  .jw-app-github {
-    background: linear-gradient(#4a4f58, #16181d);
-  }
-  .jw-app-browser {
-    background: #fff;
-    color: #1f7ae8;
-    font-size: calc(var(--tile) * 0.74);
-  }
-  .jw-app-contact {
-    background: linear-gradient(#6ee57b, #22b83f);
+    --tint: #e08a1e;
   }
   .jw-app-resume {
-    background: #fff;
-    color: #e0453c;
+    --tint: #d94c4c;
+  }
+  .jw-app-games {
+    --tint: #2a9d8f;
+  }
+  .jw-app-contact,
+  .jw-app-browser {
+    --tint: #5b7de0;
+  }
+  .jw-app-linkedin {
+    --tint: #2a86d8;
   }
   .jw-phone-dock {
     display: grid;
     flex: none;
     grid-template-columns: repeat(4, var(--tile));
     column-gap: var(--gap);
-    padding: 14px 10px;
-    border-radius: 32px;
-    background: rgba(255, 255, 255, 0.22);
-    backdrop-filter: blur(18px);
+    padding: 10px;
+    border: 2px solid var(--jw-line);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--jw-win) 88%, transparent);
+    box-shadow: var(--jw-shadow-back);
+    backdrop-filter: blur(8px);
   }
   @media (orientation: landscape) and (max-height: 500px) {
     .jw-phone-screen {
@@ -999,20 +1012,28 @@
       grid-template-columns: auto auto;
       grid-template-rows: 1fr auto;
       justify-content: center;
-      gap: 12px 44px;
+      gap: 10px 44px;
+      padding-block: 10px;
     }
     .jw-phone-dock {
       grid-column: 1 / -1;
       justify-self: center;
-      padding-block: 8px;
+      padding-block: 6px;
     }
   }
+
+  /* --- phone apps: one window filling the screen ------------------------- */
   .jw-phone-app {
     display: flex;
     flex: 1;
     min-height: 0;
     flex-direction: column;
+    overflow: hidden;
+    margin: 6px 6px 0;
+    border: 2px solid var(--jw-line);
+    border-radius: 12px;
     background: var(--jw-win);
+    box-shadow: var(--jw-shadow-back);
     outline: none;
   }
   .jw-phone-bar {
@@ -1028,195 +1049,143 @@
   /* The window's title floats over its bar; here it is the bar's middle column. */
   .jw-phone-bar .jw-title {
     position: static;
+    display: block;
+    max-width: 55vw;
+    overflow: hidden;
     font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .jw-phone-back {
     display: flex;
     align-items: center;
     gap: 6px;
     justify-self: start;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 0;
-    background: none;
-    color: var(--jw-link);
-    font-size: 16px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 2px solid var(--jw-line);
+    border-radius: 10px;
+    background: var(--jw-win);
+    color: var(--jw-ink);
+    font-size: 14px;
     font-weight: 600;
+    box-shadow: 2px 2px 0 var(--jw-line);
   }
   .jw-phone-back span {
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1;
   }
-  /* The bar along the bottom that an iPhone user would swipe; here it is tapped. */
+  /* Sits where a dock would, and stands for going back to the desktop. */
   .jw-phone-home {
-    display: grid;
+    display: flex;
     flex: none;
-    place-items: center;
-    height: 28px;
-    border: 0;
+    align-items: center;
+    align-self: center;
+    gap: 8px;
+    min-height: 40px;
+    margin: 8px 0;
+    padding: 0 28px;
+    border: 2px solid var(--jw-line);
+    border-radius: 14px;
     background: var(--jw-win);
+    color: var(--jw-ink);
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: var(--jw-shadow-back);
   }
-  .jw-phone-home::before {
-    content: '';
-    width: 134px;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--jw-ink);
+  .jw-phone-home svg {
+    color: #5b7de0;
   }
   @media (prefers-reduced-motion: no-preference) {
     .jw-phone-app {
-      animation: jw-phone-open 0.22s ease-out;
+      animation: jw-pop 0.22s ease-out;
     }
-  }
-  @keyframes jw-phone-open {
-    from {
-      opacity: 0;
-      transform: scale(0.85);
-    }
-  }
-  /* --- phone apps: system type, grouped lists and a navigation bar ------- */
-  .jw-phone {
-    --ios-bg: #f2f2f7;
-    --ios-cell: #fff;
-    --ios-ink: #000;
-    --ios-secondary: #6c6c70;
-    --ios-line: rgba(60, 60, 67, 0.18);
-    --ios-fill: rgba(118, 118, 128, 0.14);
-    --ios-blue: #0066d6;
-    --ios-bar: rgba(249, 249, 249, 0.94);
-    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  }
-  .dark .jw-phone {
-    --ios-bg: #000;
-    --ios-cell: #1c1c1e;
-    --ios-ink: #fff;
-    --ios-secondary: #98989f;
-    --ios-line: rgba(84, 84, 88, 0.6);
-    --ios-fill: rgba(118, 118, 128, 0.28);
-    --ios-blue: #409cff;
-    --ios-bar: rgba(22, 22, 23, 0.94);
-  }
-  .jw-phone:not([data-home]) {
-    background: var(--ios-bg);
-    color: var(--ios-ink);
-  }
-  .jw-phone .jw-phone-app,
-  .jw-phone .jw-phone-home {
-    background: var(--ios-bg);
-  }
-  .jw-phone .jw-phone-home::before {
-    background: var(--ios-ink);
-  }
-  .jw-phone .jw-phone-bar {
-    border-bottom: 1px solid transparent;
-    background: var(--ios-bg);
-  }
-  .jw-phone .jw-phone-app[data-scrolled] .jw-phone-bar {
-    border-bottom-color: var(--ios-line);
-    background: var(--ios-bar);
-  }
-  .jw-phone .jw-phone-back {
-    color: var(--ios-blue);
-    font-weight: 400;
-    font-size: 17px;
-  }
-  .jw-phone .jw-phone-bar .jw-title {
-    max-width: 55vw;
-    overflow: hidden;
-    font-size: 17px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* While the large title is on screen, or the page leads with its own name,
-     the bar's copy is for screen readers only. */
-  .jw-phone-app:not([data-scrolled])
-    .jw-phone-bar:has(+ .jw-body > .ios-screen:not(.ios-browser *))
-    .jw-title {
-    opacity: 0;
   }
   .jw-phone .jw-body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: var(--ios-bg);
   }
-  .ios-screen {
+  .jwm-screen {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 0 16px 24px;
+    padding: 16px 16px 24px;
   }
-  .ios-large-title {
-    margin: 0 0 12px;
-    font-size: 32px;
+  .jwm-secondary {
+    color: var(--jw-muted);
+    font-size: 14px;
+  }
+  .jwm-link {
+    color: var(--jw-link);
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .jwm-heading {
+    margin: 22px 0 10px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid var(--jw-line);
+    font-size: 0.8rem;
     font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
-  .ios-secondary {
-    color: var(--ios-secondary);
-    font-size: 14px;
-  }
-  .ios-link {
-    color: var(--ios-blue);
-    font-size: 14px;
-  }
-  .ios-heading {
-    margin: 22px 16px 6px;
-    color: var(--ios-secondary);
-    font-size: 13px;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
   }
-  .ios-caption {
-    margin: 10px 16px 8px;
-    color: var(--ios-secondary);
+  .jwm-caption {
+    margin: 10px 2px;
+    color: var(--jw-muted);
     font-size: 13px;
   }
-  .ios-group {
+  .jwm-group {
     margin-bottom: 16px;
     overflow: hidden;
+    border: 2px solid var(--jw-line);
     border-radius: 12px;
-    background: var(--ios-cell);
+    background: var(--jw-win-2);
   }
-  .ios-group > * + * {
-    border-top: 1px solid var(--ios-line);
+  .jwm-group > * + * {
+    border-top: 1.5px solid var(--jw-line);
   }
-  .ios-group.jw-work-art {
-    border: 0;
+  .jwm-group.jw-work-art {
+    border: 2px solid var(--jw-line);
     background: var(--a1);
   }
   /* A phone on its side: keep the drawings and the compose box to the screen. */
   @media (orientation: landscape) and (max-height: 500px) {
-    .jw-phone .ios-screen .jw-work-art {
+    .jw-phone .jwm-screen .jw-work-art {
       width: 100%;
       height: 45vh;
       aspect-ratio: auto;
     }
-    .ios-messages {
+    .jwm-messages {
       overflow-y: auto;
     }
-    .ios-messages .ios-thread {
+    .jwm-messages .jwm-thread {
       flex: 1 0 auto;
       overflow: visible;
     }
+    .jw-phone-home {
+      min-height: 32px;
+      margin: 4px 0;
+    }
   }
-  .ios-prose {
-    padding: 12px 16px;
+  .jwm-prose {
+    padding: 12px 14px;
     font-size: 16px;
-    line-height: 1.45;
+    line-height: 1.5;
   }
-  .ios-prose > p + p {
+  .jwm-prose > p + p {
     margin-top: 10px;
     border: 0;
   }
-  .ios-bullets {
+  .jwm-bullets {
     padding: 0;
     font-size: 15px;
   }
-  .ios-bullets li {
-    padding: 12px 16px;
+  .jwm-bullets li {
+    padding: 12px 14px;
   }
-  .ios-row {
+  .jwm-row {
     display: flex;
     width: 100%;
     min-height: 48px;
@@ -1224,137 +1193,160 @@
     gap: 12px;
     border: 0;
     background: none;
-    padding: 10px 16px;
+    padding: 10px 14px;
     color: inherit;
-    font-size: 17px;
+    font-size: 16px;
+    font-weight: 600;
     text-align: left;
     cursor: pointer;
   }
-  .ios-row:active,
-  button.ios-feature:active {
-    background: var(--ios-fill);
+  .jwm-row .jwm-secondary {
+    font-weight: 400;
   }
-  .ios-row-main {
+  .jwm-row:active,
+  button.jwm-feature:active {
+    background: var(--jw-bar);
+  }
+  .jwm-row-main {
     display: flex;
     flex: 1;
     min-width: 0;
     flex-direction: column;
   }
-  .ios-one-line {
+  .jwm-one-line {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .ios-chevron {
+  .jwm-chevron {
     flex: none;
-    color: var(--ios-secondary);
+    color: var(--jw-muted);
   }
-  .ios-icon {
+  .jwm-icon {
     display: grid;
     flex: none;
     width: 44px;
     height: 44px;
     place-items: center;
-    border-radius: 10px;
-    color: #fff;
-    font-size: 26px;
+    border: 2px solid var(--jw-line);
+    border-radius: 12px;
+    background: var(--jw-win);
+    color: var(--tint);
+    font-size: 24px;
   }
-  .ios-icon-sites {
-    background: linear-gradient(#63c2fb, #1f74e0);
+  .jwm-icon-sites {
+    --tint: #5b7de0;
   }
-  .ios-icon-games {
-    background: linear-gradient(#a984f5, #5f43cf);
+  .jwm-icon-games {
+    --tint: #2a9d8f;
   }
-  .ios-icon-infrastructure {
-    background: linear-gradient(#4fd1b5, #15806d);
+  .jwm-icon-infrastructure {
+    --tint: #2fa866;
   }
-  .ios-icon-tooling {
-    background: linear-gradient(#ffb457, #e8731b);
+  .jwm-icon-tooling {
+    --tint: #e08a1e;
   }
-  .ios-profile {
+  .jwm-profile {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
   }
-  .ios-profile img {
+  .jwm-profile img {
     width: 112px;
     height: 112px;
+    border: 2px solid var(--jw-line);
     border-radius: 50%;
     object-fit: cover;
   }
-  .ios-profile-name {
-    margin-top: 8px;
-    font-size: 28px;
+  .jwm-profile-name,
+  .jwm-product-name,
+  .jwm-feature-name,
+  .jwm-favorites-title {
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
     font-weight: 700;
+    line-height: 1.2;
   }
-  .ios-actions {
+  .jwm-profile-name {
+    margin-top: 8px;
+    font-size: 30px;
+  }
+  .jwm-favorites-title {
+    margin-bottom: 14px;
+    font-size: 26px;
+  }
+  .jwm-actions {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
     margin: 16px 0;
   }
-  .ios-actions > * {
+  .jwm-actions > * {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    border: 0;
-    border-radius: 12px;
-    background: var(--ios-cell);
-    padding: 10px 0;
-    color: var(--ios-blue);
+    border: 2px solid var(--jw-line);
+    border-radius: 10px;
+    background: var(--jw-win-2);
+    padding: 8px 0;
+    color: var(--jw-ink);
     font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 2px 2px 0 var(--jw-line);
     cursor: pointer;
   }
-  .ios-actions svg {
+  .jwm-actions > :first-child {
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
+  }
+  .jwm-actions svg {
     font-size: 20px;
   }
-  .ios-stack {
+  .jwm-stack {
     display: flex;
     flex-direction: column;
     gap: 16px;
   }
-  .ios-feature {
+  .jwm-feature {
     display: block;
     width: 100%;
     overflow: hidden;
-    border: 0;
-    border-radius: 18px;
-    background: var(--ios-cell);
+    border: 2px solid var(--jw-line);
+    border-radius: 12px;
+    background: var(--jw-win-2);
     padding: 0;
     color: inherit;
     text-align: left;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--jw-shadow-back);
   }
-  .ios-feature .jw-work-art {
+  .jwm-feature .jw-work-art {
     display: block;
-    border: 0;
   }
-  .ios-feature-text {
+  .jwm-feature-text {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 12px 16px 16px;
+    padding: 12px 14px 14px;
   }
-  .ios-feature-name {
+  .jwm-feature-name {
     font-size: 20px;
-    font-weight: 700;
   }
-  .ios-clamp {
+  .jwm-clamp {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
   }
-  .ios-game {
+  .jwm-game {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 16px;
+    padding: 10px 14px;
   }
-  .ios-game-name {
+  .jwm-game-name {
     display: flex;
     flex-direction: column;
     border: 0;
@@ -1362,184 +1354,184 @@
     color: inherit;
     text-align: left;
   }
-  .ios-pill {
+  .jwm-pill {
     display: inline-block;
-    border: 0;
-    border-radius: 999px;
-    background: var(--ios-fill);
-    padding: 6px 20px;
-    color: var(--ios-blue);
+    border: 2px solid var(--jw-line);
+    border-radius: 10px;
+    background: var(--jw-accent);
+    padding: 5px 18px;
+    color: var(--jw-accent-ink);
     font-size: 15px;
     font-weight: 700;
+    text-decoration: none;
+    box-shadow: 2px 2px 0 var(--jw-line);
   }
-  .ios-product {
+  .jwm-product {
     display: flex;
     align-items: center;
     gap: 16px;
     margin-bottom: 16px;
   }
-  .ios-product .ios-icon {
-    width: 88px;
-    height: 88px;
-    border-radius: 20px;
-    font-size: 48px;
+  .jwm-product .jwm-icon {
+    width: 84px;
+    height: 84px;
+    border-radius: 16px;
+    font-size: 44px;
+    box-shadow: 3px 3px 0 rgba(27, 27, 47, 0.3);
   }
-  .ios-product-name {
+  .jwm-product-name {
     margin-bottom: 8px;
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1.2;
+    font-size: 24px;
   }
-  .ios-chips {
+  .jwm-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 16px;
   }
-  .ios-chips li {
-    border-radius: 999px;
-    background: var(--ios-cell);
-    padding: 5px 12px;
-    font-size: 14px;
-  }
-  .ios-segments {
-    display: flex;
-    gap: 2px;
-    border-radius: 9px;
-    background: var(--ios-fill);
-    padding: 2px;
-  }
-  .ios-segments button {
-    flex: 1;
-    min-height: 32px;
-    border: 0;
-    border-radius: 7px;
-    background: none;
-    color: inherit;
+  .jwm-chips li {
+    border: 1px solid var(--jw-line);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 13px;
   }
-  .ios-segments button[aria-pressed='true'] {
-    background: var(--ios-cell);
-    font-weight: 600;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
-  }
-  .dark .ios-segments button[aria-pressed='true'] {
-    background: #636366;
-  }
-  .ios-messages,
-  .ios-browser {
+  .jwm-segments {
     display: flex;
-    flex: 1;
-    min-height: 0;
-    flex-direction: column;
-  }
-  .ios-thread {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    flex-direction: column;
     gap: 8px;
-    overflow-y: auto;
-    padding: 0 16px 8px;
   }
-  .ios-contact {
+  .jwm-segments button {
+    flex: 1;
+    min-height: 34px;
+    border: 2px solid var(--jw-line);
+    border-radius: 999px;
+    background: var(--jw-win-2);
+    color: var(--jw-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .jwm-segments button[aria-pressed='true'] {
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
+  }
+  .jwm-messages,
+  .jwm-browser {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .jwm-thread {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding: 12px 16px 8px;
+  }
+  .jwm-contact {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
     font-size: 12px;
+    font-weight: 600;
   }
-  .ios-contact img {
+  .jwm-contact img {
     width: 56px;
     height: 56px;
+    border: 2px solid var(--jw-line);
     border-radius: 50%;
     object-fit: cover;
   }
-  .ios-bubble {
+  .jwm-bubble {
     align-self: flex-start;
     max-width: 80%;
-    border-radius: 20px 20px 20px 5px;
-    background: var(--ios-fill);
-    padding: 9px 14px;
+    border: 2px solid var(--jw-line);
+    border-radius: 12px 12px 12px 2px;
+    background: var(--jw-win-2);
+    padding: 8px 12px;
     font-size: 16px;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
-  .ios-bubble-mine {
+  .jwm-bubble-mine {
     align-self: flex-end;
-    border-radius: 20px 20px 5px 20px;
-    background: #1f7ae8;
-    color: #fff;
+    border-radius: 12px 12px 2px 12px;
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
   }
-  .ios-receipt {
+  .jwm-receipt {
     align-self: flex-end;
-    color: var(--ios-secondary);
+    color: var(--jw-muted);
     font-size: 12px;
   }
-  .ios-compose {
+  .jwm-compose {
     flex: none;
-    padding: 0 12px 4px;
+    padding: 0 12px 10px;
   }
-  .ios-compose .ios-group {
+  .jwm-compose .jwm-group {
     margin-bottom: 8px;
   }
-  .ios-field {
+  .jwm-field {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 0 16px;
+    padding: 0 14px;
     font-size: 16px;
   }
-  .ios-field span {
+  .jwm-field span {
     width: 48px;
-    color: var(--ios-secondary);
+    color: var(--jw-muted);
   }
   /* 16px keeps iOS from zooming the page in when a field takes focus. */
-  .ios-field input,
-  .ios-compose textarea {
+  .jwm-field input,
+  .jwm-compose textarea {
     min-width: 0;
     flex: 1;
     background: transparent;
     color: inherit;
     font-size: 16px;
   }
-  .ios-field input {
-    height: 42px;
+  .jwm-field input {
+    height: 40px;
     border: 0;
   }
-  .ios-compose-row {
+  .jwm-compose-row {
     display: flex;
     align-items: flex-end;
-    gap: 8px;
+    gap: 10px;
   }
-  .ios-compose textarea {
+  .jwm-compose textarea {
     resize: none;
-    border: 1px solid var(--ios-line);
-    border-radius: 20px;
-    padding: 8px 14px;
+    border: 2px solid var(--jw-line);
+    border-radius: 10px;
+    padding: 8px 12px;
   }
-  .ios-send {
+  .jwm-send {
     display: grid;
     flex: none;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     margin-bottom: 4px;
     place-items: center;
-    border: 0;
-    border-radius: 50%;
-    background: #1f7ae8;
-    color: #fff;
+    border: 2px solid var(--jw-line);
+    border-radius: 10px;
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
     font-size: 20px;
+    box-shadow: 2px 2px 0 var(--jw-line);
   }
-  .ios-send:disabled {
+  .jwm-send:disabled {
     opacity: 0.5;
   }
-  .ios-browser .jw-frame {
+  .jwm-browser .jw-frame {
     flex: 1;
     min-height: 0;
     width: 100%;
   }
-  .ios-blocked {
+  .jwm-blocked {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1547,12 +1539,12 @@
     gap: 16px;
     text-align: center;
   }
-  .ios-favorites {
+  .jwm-favorites {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px 8px;
   }
-  .ios-favorites button {
+  .jwm-favorites button {
     display: flex;
     width: 100%;
     flex-direction: column;
@@ -1562,43 +1554,49 @@
     background: none;
     color: inherit;
     font-size: 12px;
+    font-weight: 600;
   }
-  .ios-favorites button span {
+  .jwm-favorites button span {
     display: grid;
     width: 56px;
     height: 56px;
     place-items: center;
-    border-radius: 13px;
-    background: var(--ios-cell);
-    font-size: 24px;
-    font-weight: 600;
+    border: 2px solid var(--jw-line);
+    border-radius: 14px;
+    background: var(--jw-win-2);
+    color: var(--jw-link);
+    font-family: 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: 26px;
+    box-shadow: 3px 3px 0 rgba(27, 27, 47, 0.3);
   }
-  .ios-toolbar {
+  .jwm-toolbar {
     display: grid;
     flex: none;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     align-items: center;
     gap: 8px;
-    border-top: 1px solid var(--ios-line);
-    background: var(--ios-bar);
-    padding: 8px 8px 2px;
+    border-top: 2px solid var(--jw-line);
+    background: var(--jw-bar);
+    padding: 6px 8px;
   }
-  .ios-toolbar button,
-  .ios-toolbar a {
+  .jwm-toolbar button,
+  .jwm-toolbar a {
     display: grid;
-    height: 40px;
+    height: 36px;
     place-items: center;
     border: 0;
     background: none;
-    color: var(--ios-blue);
+    color: var(--jw-ink);
     font-size: 22px;
   }
-  .ios-address {
+  .jwm-address {
     overflow: hidden;
-    border-radius: 10px;
-    background: var(--ios-fill);
-    padding: 9px 12px;
-    font-size: 15px;
+    border: 2px solid var(--jw-line);
+    border-radius: 999px;
+    background: var(--jw-win);
+    padding: 4px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1619,15 +1617,18 @@
       font-size: 14px;
     }
     .jw-phone-dock {
-      padding: 16px 20px;
+      padding: 14px 20px;
     }
-    .jw-phone .ios-screen,
-    .ios-thread,
-    .ios-compose,
-    .ios-toolbar {
+    .jw-phone-app {
+      margin: 12px 12px 0;
+    }
+    .jw-phone .jwm-screen,
+    .jwm-thread,
+    .jwm-compose,
+    .jwm-toolbar {
       padding-inline: max(16px, (100% - 640px) / 2);
     }
-    .ios-favorites {
+    .jwm-favorites {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }

@@ -7,26 +7,26 @@ const MessagesScreen: React.FC = () => {
   const { formData, result, loading, sent, handleChange, handleSubmit } = useContactForm()
 
   return (
-    <div className="ios-messages">
-      <div className="ios-thread">
-        <div className="ios-contact">
+    <div className="jwm-messages">
+      <div className="jwm-thread">
+        <div className="jwm-contact">
           <img src="/profile.jpg" alt="" />
           Jackson
         </div>
-        <p className="ios-bubble">
+        <p className="jwm-bubble">
           Say hello, ask about a project, or tell me what you are building.
         </p>
-        {sent && <p className="ios-bubble ios-bubble-mine">{sent}</p>}
+        {sent && <p className="jwm-bubble jwm-bubble-mine">{sent}</p>}
         <p
           aria-live="polite"
-          className={`ios-receipt ${result?.type === 'error' ? 'jw-error' : ''}`}
+          className={`jwm-receipt ${result?.type === 'error' ? 'jw-error' : ''}`}
         >
           {result?.message}
         </p>
       </div>
-      <form className="ios-compose" onSubmit={handleSubmit}>
-        <div className="ios-group">
-          <label className="ios-field">
+      <form className="jwm-compose" onSubmit={handleSubmit}>
+        <div className="jwm-group">
+          <label className="jwm-field">
             <span>Name</span>
             <input
               name="name"
@@ -36,7 +36,7 @@ const MessagesScreen: React.FC = () => {
               required
             />
           </label>
-          <label className="ios-field">
+          <label className="jwm-field">
             <span>Email</span>
             <input
               type="email"
@@ -48,7 +48,7 @@ const MessagesScreen: React.FC = () => {
             />
           </label>
         </div>
-        <div className="ios-compose-row">
+        <div className="jwm-compose-row">
           <textarea
             name="message"
             aria-label="Message"
@@ -58,7 +58,7 @@ const MessagesScreen: React.FC = () => {
             onChange={handleChange}
             required
           />
-          <button type="submit" className="ios-send" aria-label="Send" disabled={loading}>
+          <button type="submit" className="jwm-send" aria-label="Send" disabled={loading}>
             <IoArrowUp aria-hidden="true" />
           </button>
         </div>

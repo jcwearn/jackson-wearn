@@ -71,8 +71,8 @@ describe('projects', () => {
 
 // The Selected work window and the Browser window read these fields.
 describe('featured projects and art', () => {
-  // The captain's words: lead with the backend and infrastructure work, k3s-cluster
-  // first as the repo they are most proud of, and no Slug Zone.
+  // The ask: lead with the backend and infrastructure work, k3s-cluster
+  // first as the repo I am most proud of, and no Slug Zone.
   it('features k3s-cluster first, then the other projects worked on most', () => {
     expect(projects.filter((p) => p.featured).map((p) => p.name)).toEqual([
       'k3s-cluster',
@@ -81,7 +81,7 @@ describe('featured projects and art', () => {
     ])
   })
 
-  // The captain's words: the cluster no longer uses SOPS.
+  // The ask: the cluster no longer uses SOPS.
   it('does not claim SOPS for k3s-cluster', () => {
     const cluster = projects.find((p) => p.name === 'k3s-cluster')!
     expect(cluster.tags).not.toContain('SOPS')
@@ -94,8 +94,8 @@ describe('featured projects and art', () => {
     }
   })
 
-  // This site would show itself. World Clock allows the frame, and the captain
-  // asked for it to open inside the Browser window.
+  // This site would show itself. World Clock allows the frame, so it opens
+  // inside the Browser window.
   it('marks the sites that cannot be framed', () => {
     const blocked = projects.filter((p) => p.noEmbed).map((p) => p.url)
     expect(blocked).toEqual(['https://jacksonwearn.com'])

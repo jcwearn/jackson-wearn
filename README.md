@@ -12,10 +12,12 @@ small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game
 opens that window in front. The resume renders as HTML from the same source that produces the PDF.
 
 Under 640px wide, or wherever touch is the main input (phones and tablets, an iPad included), it is
-a separate mobile version instead: an iOS-like home screen with weather and clock widgets, a grid of apps and a dock,
-where the contact form is the Messages app. Each app opens full screen with a Back button and a home
-bar, and has its own screens in `phone/screens/` (grouped lists, a page per project and per job, a
-Safari-like browser) rather than the desktop window's page. The Terminal and Trash are left out there.
+a separate mobile version instead, drawn in the desktop's own style: the wallpaper, a cut-down menu
+bar, weather and clock widgets framed as small windows, a grid of the desktop's icons and a dock,
+where the contact form is the Messages app. Each app opens as one window filling the screen, with
+Back and Home buttons, and has its own screens in `phone/screens/` (grouped lists, a page per
+project and per job, a small browser) rather than the desktop window's page. The Terminal and Trash
+are left out there.
 
 The weather widget is the one thing the site asks a third party for: the visitor's browser fetches the
 Atlanta forecast from [Open-Meteo](https://open-meteo.com/) (no key, credited on the widget).

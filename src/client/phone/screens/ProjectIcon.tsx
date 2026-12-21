@@ -12,7 +12,7 @@ const icons: Record<Category, IconType> = {
 
 /** A project's app icon: coloured and drawn by its category. */
 const ProjectIcon: React.FC<{ category: Category }> = ({ category }) => (
-  <span className={`ios-icon ios-icon-${category}`} aria-hidden="true">
+  <span className={`jwm-icon jwm-icon-${category}`} aria-hidden="true">
     {React.createElement(icons[category])}
   </span>
 )

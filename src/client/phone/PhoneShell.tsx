@@ -1,10 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { IoBatteryHalf, IoCellular, IoWifi } from 'react-icons/io5'
 import ThemeToggle from '../components/ThemeToggle'
+import { AppIcon } from '../desktop/AppIcon'
 import { apps, appForPath } from '../desktop/apps'
 import { Context, useDesktop } from '../desktop/desktopContext'
 import Clock from '../desktop/Clock'
+import Wallpaper from '../desktop/Wallpaper'
 import type { AppId } from '../desktop/windowManager'
 import { type Category, categories, projects } from '../content/projects'
 import { resume, roleId } from '../content/resume'
@@ -103,15 +104,17 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
 
   return (
     <Context.Provider value={api}>
-      <div className="jw-desktop jw-phone" data-phone data-home={current ? undefined : true}>
+      <div className="jw-desktop jw-phone" data-phone>
         <h1 className="sr-only">Jackson Wearn</h1>
+        <Wallpaper />
         <div className="jw-phone-status">
-          <Clock compact />
-          <span className="jw-phone-indicators">
-            <IoCellular aria-hidden="true" />
-            <IoWifi aria-hidden="true" />
-            <IoBatteryHalf aria-hidden="true" />
+          <span className="jw-brand" aria-hidden="true">
+            <span className="jw-brand-dot" />
+            jwOS
+          </span>
+          <span className="jw-status">
             <ThemeToggle darkMode={desktop.dark} onToggle={desktop.toggleTheme} />
+            <Clock compact />
           </span>
         </div>
 
@@ -132,7 +135,10 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
               </h2>
             </header>
             <div className="jw-body">{screen()}</div>
-            <button type="button" className="jw-phone-home" aria-label="Home" onClick={home} />
+            <button type="button" className="jw-phone-home" aria-label="Home" onClick={home}>
+              <AppIcon name="desktop" size={20} />
+              Home
+            </button>
           </section>
         ) : (
           <HomeScreen open={api.open} openSite={api.openSite} weather={weather} />

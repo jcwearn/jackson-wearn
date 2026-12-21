@@ -179,7 +179,7 @@ describe('animation', () => {
 })
 
 describe('the About window', () => {
-  // The captain's words: a button that only focuses the already open Selected
+  // The ask: a button that only focuses the already open Selected
   // work window feels like nothing is happening.
   it('opens the Projects window, which is not open on arrival', () => {
     renderAt('/')
@@ -201,7 +201,7 @@ describe('dock labels', () => {
     expect(dock().getByRole('link', { name: 'GitHub' })).toHaveAttribute('data-tip', 'GitHub')
   })
 
-  // The captain's words: no "Trash" text under the icon, since it kept
+  // The ask: no "Trash" text under the icon, since it kept
   // full-screen windows from reaching the dock; a hover label instead.
   it('shows the trash as an icon with a hover label and no text under it', () => {
     renderAt('/')
@@ -435,7 +435,7 @@ describe('sites', () => {
     expect(frame).toHaveAttribute('src', framable.url)
   })
 
-  // The captain asked for World Clock to open inside the Browser window.
+  // The ask: World Clock opens inside the Browser window.
   it('frames World Clock in the Browser window', () => {
     renderAt('/portfolio')
 
@@ -485,7 +485,7 @@ describe('sites', () => {
     expect(browser.queryByTitle('clock.jacksonwearn.com')).toBeNull()
   })
 
-  // The captain did not want a desktop app per game or per site.
+  // The ask: no desktop app per game or per site.
   it('has no desktop icon for any one game or site', () => {
     renderAt('/')
 
@@ -536,9 +536,8 @@ describe('contact', () => {
   })
 })
 
-// The captain's words: on a phone it should be like a mobile experience, an
-// iPhone home screen with apps to open, a way to close or go back, and no
-// Terminal.
+// The ask: on a phone the site is a mobile experience, a home screen with apps
+// to open, a way to close or go back, and no Terminal.
 describe('phone', () => {
   const forecast = vi.fn<typeof fetch>()
   const phone = () => {
@@ -557,9 +556,8 @@ describe('phone', () => {
       (el) => el.getAttribute('aria-label') ?? el.textContent,
     )
 
-  // An iPad's screen in portrait and on its side. The captain's showed the desktop
-  // and they asked for tablets to get the mobile version; a touchscreen laptop,
-  // whose main pointer is fine, keeps the desktop.
+  // An iPad's screen in portrait and on its side. Tablets get the mobile version;
+  // a touchscreen laptop, whose main pointer is fine, keeps the desktop.
   it.each([
     [834, 1194, true, true],
     [1194, 834, true, true],
@@ -578,8 +576,8 @@ describe('phone', () => {
     expect(wins().length === 0).toBe(is)
   })
 
-  // The captain asked for an iOS-like home screen: a grid of apps, and key apps in
-  // a dock with a Messages app for the contact form. No Terminal or Trash.
+  // The ask: a grid of apps, and key apps in a dock with a Messages app for the
+  // contact form. No Terminal or Trash.
   it('shows a grid of apps and a dock at /, with no windows', () => {
     phone()
     renderAt('/')
@@ -604,7 +602,7 @@ describe('phone', () => {
     },
   )
 
-  // The captain asked for a "messages" looking app for the contact form.
+  // The ask: a "messages" looking app for the contact form.
   it('sends the contact form from Messages and shows the message as sent', async () => {
     phone()
     forecast.mockImplementation(async (url) =>
@@ -625,7 +623,7 @@ describe('phone', () => {
     expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('')
   })
 
-  // The captain asked for the pages inside to feel like mobile apps: lists that
+  // The ask: the pages inside feel like mobile apps: lists that
   // lead to a page of their own, and Back returning where you were.
   const k3s = projects.find((p) => p.name === 'k3s-cluster')!
   const sourceLink = () => screen.getByRole('link', { name: 'Source on GitHub' })
@@ -686,7 +684,7 @@ describe('phone', () => {
     expect(screen.getByRole('list', { name: 'Bookmarks' })).toBeInTheDocument()
   })
 
-  // The captain asked for weather and clock widgets. The reading is a real
+  // The ask: weather and clock widgets. The reading is a real
   // Open-Meteo answer for Atlanta: 47°F, WMO code 3, high 58, low 29.5.
   it('shows Atlanta weather on the home screen, asking for it once', async () => {
     phone()

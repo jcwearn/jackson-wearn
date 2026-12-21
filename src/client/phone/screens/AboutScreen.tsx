@@ -11,12 +11,12 @@ const AboutScreen: React.FC = () => {
 
   return (
     <Screen>
-      <div className="ios-profile">
+      <div className="jwm-profile">
         <img src="/profile.jpg" alt="Jackson" />
-        <p className="ios-profile-name">Jackson Wearn</p>
-        <p className="ios-secondary">{headline}</p>
+        <p className="jwm-profile-name">Jackson Wearn</p>
+        <p className="jwm-secondary">{headline}</p>
       </div>
-      <div className="ios-actions">
+      <div className="jwm-actions">
         <button type="button" onClick={() => d.open('contact')}>
           <IoChatbubble aria-hidden="true" />
           Message
@@ -38,14 +38,14 @@ const AboutScreen: React.FC = () => {
           LinkedIn
         </a>
       </div>
-      <div className="ios-group ios-prose">
+      <div className="jwm-group jwm-prose">
         <p>{intro}</p>
         <p>{offTheClock}</p>
       </div>
-      <div className="ios-group">
-        <button type="button" className="ios-row" onClick={() => d.open('projects')}>
-          <span className="ios-row-main">See all projects</span>
-          <IoChevronForward className="ios-chevron" aria-hidden="true" />
+      <div className="jwm-group">
+        <button type="button" className="jwm-row" onClick={() => d.open('projects')}>
+          <span className="jwm-row-main">See all projects</span>
+          <IoChevronForward className="jwm-chevron" aria-hidden="true" />
         </button>
       </div>
     </Screen>

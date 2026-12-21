@@ -13,8 +13,8 @@ const ProjectsScreen: React.FC<{
   pick: (category: Category) => void
   show: (source: string) => void
 }> = ({ category, pick, show }) => (
-  <Screen title="Projects">
-    <div className="ios-segments" role="group" aria-label="Project sections">
+  <Screen>
+    <div className="jwm-segments" role="group" aria-label="Project sections">
       {categories.map((c) => (
         <button
           key={c.id}
@@ -26,19 +26,19 @@ const ProjectsScreen: React.FC<{
         </button>
       ))}
     </div>
-    <p className="ios-caption">{categories.find((c) => c.id === category)?.blurb}</p>
-    <ul className="ios-group">
+    <p className="jwm-caption">{categories.find((c) => c.id === category)?.blurb}</p>
+    <ul className="jwm-group">
       {projects
         .filter((p) => p.category === category)
         .map((project) => (
           <li key={project.source}>
-            <button type="button" className="ios-row" onClick={() => show(project.source)}>
+            <button type="button" className="jwm-row" onClick={() => show(project.source)}>
               <ProjectIcon category={project.category} />
-              <span className="ios-row-main">
+              <span className="jwm-row-main">
                 <span>{project.name}</span>
-                <span className="ios-secondary ios-one-line">{project.tags.join(' · ')}</span>
+                <span className="jwm-secondary jwm-one-line">{project.tags.join(' · ')}</span>
               </span>
-              <IoChevronForward className="ios-chevron" aria-hidden="true" />
+              <IoChevronForward className="jwm-chevron" aria-hidden="true" />
             </button>
           </li>
         ))}

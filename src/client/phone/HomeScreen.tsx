@@ -1,20 +1,21 @@
 import React from 'react'
+import { AppIcon } from '../desktop/AppIcon'
 import type { AppId } from '../desktop/windowManager'
 import { dockApps, gridApps, type PhoneApp } from './homeApps'
 import type { Weather } from './weather'
 import { ClockWidget, WeatherWidget } from './Widgets'
 
-/** The dock's apps have no caption, as on an iPhone, so each is named for screen readers. */
+/** The dock's apps have no caption, to keep it compact, so each is named for screen readers. */
 const AppTile: React.FC<{ app: PhoneApp; open: (id: AppId) => void; docked?: boolean }> = ({
   app,
   open,
   docked,
 }) => {
-  const { Icon, label } = app
+  const { label } = app
   const content = (
     <>
       <span className={`jw-app-tile jw-app-${app.id ?? label.toLowerCase()}`}>
-        <Icon aria-hidden="true" />
+        {app.id ? <AppIcon name={app.id} /> : <app.Icon aria-hidden="true" />}
       </span>
       {!docked && <span className="jw-app-label">{label}</span>}
     </>

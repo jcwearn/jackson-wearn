@@ -4,7 +4,7 @@ import { categories, projects } from '../content/projects'
 import Portfolio from './Portfolio'
 
 describe('Portfolio', () => {
-  // The captain's words: nav so the sections are easy to go through.
+  // The ask: nav so the sections are easy to go through.
   it('has a button per section that scrolls to it', async () => {
     const scrolled: string[] = []
     Element.prototype.scrollIntoView = function (this: Element) {

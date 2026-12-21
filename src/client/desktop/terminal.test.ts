@@ -7,7 +7,7 @@ const at = (...path: string[]): Context => ({ dark: true, cwd: [...HOME, ...path
 const home = at()
 const text = (r: Result) => r.lines.map(plain)
 
-// The captain's complaints about the first terminal: no cd, an ls that does not
+// What the first terminal lacked: no cd, an ls that does not
 // say files from folders, ls flags that did nothing, and folders that held only
 // programs. These tests are those complaints, one by one.
 describe('ls', () => {
