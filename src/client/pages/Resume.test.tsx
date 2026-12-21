@@ -54,8 +54,8 @@ describe('Resume', () => {
     }
   })
 
-  // The PDF's contact header is not repeated on this page: the footer carries
-  // the social links site-wide and the contact form lives on the home page.
+  // The PDF's contact header is not repeated on this page: the dock carries
+  // the social links site-wide and the contact form is its own window.
   // Asserted rather than assumed, because resume.json still contains all of it
   // and rendering it back is a one-line change.
   it('does not repeat the contact header', () => {

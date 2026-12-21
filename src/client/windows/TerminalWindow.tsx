@@ -1,0 +1,111 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { useDesktop } from '../desktop/desktopContext'
+import { type Line, execute, prompt, welcome } from '../desktop/terminal'
+import { HOME } from '../desktop/terminalFs'
+
+/** A line of output, or a command the visitor typed (shown with the prompt it was typed at). */
+type Shown = { line: Line; typed?: string; at?: string }
+
+const TerminalWindow: React.FC = () => {
+  const d = useDesktop()
+  const [lines, setLines] = useState<Shown[]>(() => welcome.map((line) => ({ line })))
+  const [cwd, setCwd] = useState<string[]>(HOME)
+  const [prev, setPrev] = useState<string[]>(HOME)
+  const [value, setValue] = useState('')
+  const history = useRef<string[]>([])
+  const cursor = useRef(0)
+  const input = useRef<HTMLInputElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    input.current?.focus({ preventScroll: true })
+  }, [])
+
+  // Every render, not just a new line: the output is what grows this box.
+  useEffect(() => {
+    scroller.current?.scrollTo?.({ top: scroller.current.scrollHeight })
+  })
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const line = value
+    setValue('')
+    if (line.trim()) {
+      history.current.push(line)
+      cursor.current = history.current.length
+    }
+
+    const result = execute(line, { dark: d.dark, cwd, prev })
+    const { effect } = result
+    if (result.cwd) {
+      setCwd(result.cwd)
+      setPrev(result.prev ?? cwd)
+    }
+    setLines((previous) => [
+      ...(effect?.kind === 'clear' ? [] : previous),
+      ...(effect?.kind === 'clear' ? [] : [{ line: [], typed: line, at: prompt(cwd) }]),
+      ...result.lines.map((l) => ({ line: l })),
+    ])
+
+    if (effect?.kind === 'open') d.open(effect.app)
+    else if (effect?.kind === 'site') d.openSite(effect.url)
+    else if (effect?.kind === 'theme') d.setDark(effect.dark)
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    e.preventDefault()
+    const last = history.current.length
+    cursor.current = Math.min(Math.max(cursor.current + (e.key === 'ArrowUp' ? -1 : 1), 0), last)
+    setValue(history.current[cursor.current] ?? '')
+  }
+
+  return (
+    <div
+      ref={scroller}
+      className="jw-terminal"
+      onClick={() => {
+        if (!getSelection()?.toString()) input.current?.focus()
+      }}
+    >
+      <div role="log" aria-label="Terminal output">
+        {lines.map((entry, i) =>
+          entry.typed !== undefined ? (
+            <p key={i} className="jw-term-input">
+              {`${entry.at} ${entry.typed}`}
+            </p>
+          ) : (
+            <p key={i}>
+              {entry.line.length === 0
+                ? '\u00a0'
+                : entry.line.map((seg, j) => (
+                    <span key={j} className={seg.kind ? `jw-t-${seg.kind}` : undefined}>
+                      {seg.text}
+                    </span>
+                  ))}
+            </p>
+          ),
+        )}
+      </div>
+      <form onSubmit={submit} className="jw-term-prompt">
+        <label htmlFor="terminal-input" aria-hidden="true">
+          {prompt(cwd)}
+        </label>
+        <input
+          ref={input}
+          id="terminal-input"
+          aria-label="Command"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={onKeyDown}
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+        />
+      </form>
+    </div>
+  )
+}
+
+export default TerminalWindow

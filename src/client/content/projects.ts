@@ -9,6 +9,8 @@
 // portfolio pointing at a 404 is worse than a shorter portfolio.
 // ---------------------------------------------------------------------------
 
+export type ArtId = 'wedding' | 'cluster' | 'house' | 'slug' | 'globe' | 'snake'
+
 export type Category = 'sites' | 'games' | 'infrastructure' | 'tooling'
 
 export type Project = {
@@ -20,6 +22,16 @@ export type Project = {
   source: string
   blurb: string
   tags: string[]
+  /** Listed in the Selected work window. Featured projects with no art get a text card. */
+  featured?: boolean
+  /** The drawn picture on this project's card; see ProjectArt. */
+  art?: ArtId
+  /**
+   * Set where the live site should not be shown inside the desktop's Browser
+   * window: this site would show itself inside itself. The Browser window then
+   * offers a new tab instead.
+   */
+  noEmbed?: boolean
 }
 
 /**
@@ -27,30 +39,46 @@ export type Project = {
  * Keeping it here rather than in Portfolio.tsx means adding a group is a content
  * edit like everything else on this page.
  */
-export const categories: { id: Category; label: string; blurb: string }[] = [
+/** `short` fits the phone's segmented control. */
+export const categories: { id: Category; label: string; short: string; blurb: string }[] = [
   {
     id: 'sites',
+    short: 'Sites',
     label: 'Sites',
     blurb: 'Things you can open and use.',
   },
   {
     id: 'games',
+    short: 'Games',
     label: 'Games',
-    blurb: 'Things you can play. One is solo and daily; the other needs a room full of phones.',
+    blurb:
+      'Things you can play: a daily puzzle, a party game for a room of phones, and a slug-infested shooter.',
   },
   {
     id: 'infrastructure',
+    short: 'Homelab',
     label: 'Homelab & infrastructure',
     blurb: 'A house and a cluster, both run from a git repo.',
   },
   {
     id: 'tooling',
+    short: 'Tooling',
     label: 'Developer tooling',
     blurb: 'Small things built to remove a recurring chore.',
   },
 ]
 
 export const projects: Project[] = [
+  {
+    name: 'k3s-cluster',
+    category: 'infrastructure',
+    source: 'https://github.com/jcwearn/k3s-cluster-public',
+    blurb:
+      'A three-node k3s cluster running about 25 self-hosted services, where every change is a pull request FluxCD reconciles into the running system. The topology is substituted in at reconcile time, so the repo itself is portable.',
+    tags: ['Kubernetes', 'Flux CD', 'Helm', 'Renovate'],
+    featured: true,
+    art: 'cluster',
+  },
   {
     name: 'Anupama & Jackson',
     category: 'sites',
@@ -59,6 +87,8 @@ export const projects: Project[] = [
     blurb:
       'A wedding site giving every guest a different schedule with no accounts, sessions or backend. Each guest’s record is encrypted under a key derived from their own name and they all ship in one static file, so entering your name opens exactly one envelope.',
     tags: ['React', 'TypeScript', 'Web Crypto', 'Vite SSG'],
+    featured: true,
+    art: 'wedding',
   },
   {
     name: 'Jackson Wearn',
@@ -68,6 +98,7 @@ export const projects: Project[] = [
     blurb:
       'The site you are reading, served by one Cloudflare Worker that also handles the contact form: it rate-limits per client address, checks the origin, validates the payload and delivers it as mail through Email Routing. The resume page renders from the same JSON that builds the PDF, refreshed on a schedule so editing the resume reaches the site without touching this repo.',
     tags: ['React', 'TypeScript', 'Vite', 'Tailwind', 'Cloudflare Workers', 'Email Routing'],
+    noEmbed: true,
   },
   {
     name: 'World Clock',
@@ -87,6 +118,7 @@ export const projects: Project[] = [
     blurb:
       'A daily geography puzzle scored like golf: cross from one country to another in as few as possible, on an unlabelled globe where a country’s name costs you. Each day’s puzzle is derived from the date and a server-side salt, so none of it exists before its day.',
     tags: ['TypeScript', 'React', 'three.js', 'Cloudflare Pages'],
+    art: 'globe',
   },
   {
     name: 'Hivemind',
@@ -96,16 +128,20 @@ export const projects: Project[] = [
     blurb:
       'A Jackbox-style party game where one snake is steered by the whole room: the board goes on a television, phones join by QR code, and every tick the server tallies the votes and the plurality direction wins. Go, htmx and server-sent events — no WebSocket, no database, and a room’s entire state owned by a single goroutine rather than a mutex.',
     tags: ['Go', 'htmx', 'SSE', 'templ', 'Cloudflare Containers'],
+    art: 'snake',
   },
 
   {
-    name: 'k3s-cluster',
-    category: 'infrastructure',
-    source: 'https://github.com/jcwearn/k3s-cluster-public',
+    name: 'Slug Zone',
+    category: 'games',
+    url: 'https://slug-zone.pages.dev/',
+    source: 'https://github.com/jcwearn/slug.zone',
     blurb:
-      'A three-node k3s cluster running about 25 self-hosted services, where every change is a pull request FluxCD reconciles into the running system. Secrets are SOPS-encrypted in the repo and the topology is substituted in at reconcile time, so the repo itself is portable.',
-    tags: ['Kubernetes', 'Flux CD', 'Helm', 'SOPS', 'Renovate'],
+      'Salt Shaker, a Doom-style first-person shooter for a friend’s website: the rooms are infested with slugs and the weapon is a salt shaker. A static pixel-font landing page and a three.js game, both shipped as one static site on Cloudflare Pages.',
+    tags: ['TypeScript', 'three.js', 'Vite', 'Cloudflare Pages'],
+    art: 'slug',
   },
+
   {
     name: 'homeassistant-config',
     category: 'infrastructure',
@@ -113,6 +149,8 @@ export const projects: Project[] = [
     blurb:
       'A house run from a git repo: every automation and dashboard is declarative YAML with no UI-editor state. CI runs a real Home Assistant config check in Docker before anything reaches the house.',
     tags: ['Home Assistant', 'SOPS', 'GitHub Actions', 'Zigbee2MQTT'],
+    featured: true,
+    art: 'house',
   },
   {
     name: 'alert-agent',

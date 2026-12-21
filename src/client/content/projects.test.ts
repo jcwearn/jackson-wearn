@@ -68,3 +68,36 @@ describe('projects', () => {
     expect(category.blurb.trim()).not.toBe('')
   })
 })
+
+// The Selected work window and the Browser window read these fields.
+describe('featured projects and art', () => {
+  // The ask: lead with the backend and infrastructure work, k3s-cluster
+  // first as the repo I am most proud of, and no Slug Zone.
+  it('features k3s-cluster first, then the other projects worked on most', () => {
+    expect(projects.filter((p) => p.featured).map((p) => p.name)).toEqual([
+      'k3s-cluster',
+      'Anupama & Jackson',
+      'homeassistant-config',
+    ])
+  })
+
+  // The ask: the cluster no longer uses SOPS.
+  it('does not claim SOPS for k3s-cluster', () => {
+    const cluster = projects.find((p) => p.name === 'k3s-cluster')!
+    expect(cluster.tags).not.toContain('SOPS')
+    expect(cluster.blurb).not.toMatch(/SOPS/i)
+  })
+
+  it('draws every featured project, and every game', () => {
+    for (const drawn of projects.filter((p) => p.featured || p.category === 'games')) {
+      expect(drawn.art, `${drawn.name} has no drawn art`).toBeDefined()
+    }
+  })
+
+  // This site would show itself. World Clock allows the frame, so it opens
+  // inside the Browser window.
+  it('marks the sites that cannot be framed', () => {
+    const blocked = projects.filter((p) => p.noEmbed).map((p) => p.url)
+    expect(blocked).toEqual(['https://jacksonwearn.com'])
+  })
+})

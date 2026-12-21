@@ -1,0 +1,764 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import { projects } from '../content/projects'
+import { resume } from '../content/resume'
+import reading from '../phone/open-meteo.reading.json'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const renderAt = (path = '/') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+
+// By title rather than by role: a minimized window is hidden from the
+// accessibility tree, which is the thing under test.
+const wins = () => [...document.querySelectorAll<HTMLElement>('section[data-window]')]
+const findWin = (name: string) =>
+  wins().find((w) => w.querySelector('h2')?.textContent === name) ?? null
+const win = (name: string) => {
+  const found = findWin(name)
+  if (!found) throw new Error(`no window titled ${name}`)
+  return found
+}
+const titlebar = (name: string) => win(name).querySelector<HTMLElement>('.jw-titlebar')!
+const dock = () => within(screen.getByRole('contentinfo'))
+
+describe('window controls', () => {
+  it('minimizes to the dock and restores from it', () => {
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize About' }))
+    expect(win('About')).toHaveAttribute('hidden')
+    // A minimized app is still running in the dock, but no longer pressed.
+    expect(dock().getByRole('button', { name: 'About' })).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(dock().getByRole('button', { name: 'About' }))
+    expect(win('About')).not.toHaveAttribute('hidden')
+    expect(dock().getByRole('button', { name: 'About' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('minimizes the front window when its dock icon is pressed', () => {
+    renderAt('/')
+
+    fireEvent.click(dock().getByRole('button', { name: 'About' }))
+
+    expect(win('About')).toHaveAttribute('hidden')
+  })
+
+  it('closes a window', () => {
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close About' }))
+
+    expect(findWin('About')).toBeNull()
+  })
+
+  it('maximizes from the green button and restores from it', () => {
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Maximize About' }))
+    expect(win('About')).toHaveAttribute('data-mode', 'full')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restore About' }))
+    expect(win('About')).toHaveAttribute('data-mode', 'normal')
+  })
+
+  it('maximizes on a double-click of the title bar', () => {
+    renderAt('/')
+
+    fireEvent.doubleClick(titlebar('About'))
+
+    expect(win('About')).toHaveAttribute('data-mode', 'full')
+  })
+
+  it('brings a window to the front when it is pressed', () => {
+    renderAt('/')
+    expect(win('About')).toHaveAttribute('data-front')
+
+    fireEvent.pointerDown(win('Selected work'))
+
+    expect(win('Selected work')).toHaveAttribute('data-front')
+    expect(win('About')).not.toHaveAttribute('data-front')
+  })
+})
+
+describe('animation', () => {
+  afterEach(() => {
+    delete (HTMLElement.prototype as { animate?: unknown }).animate
+  })
+
+  // jsdom has no Web Animations. Stubbing animate makes the minimize take time,
+  // so the window must stay on screen until the animation says it has landed.
+  const stubAnimate = () => {
+    const runs: { keyframes: Keyframe[]; onfinish: (() => void) | null; cancel: () => void }[] = []
+    ;(HTMLElement.prototype as { animate?: unknown }).animate = vi.fn((keyframes: Keyframe[]) => {
+      const run = { keyframes, onfinish: null as (() => void) | null, cancel: () => {} }
+      runs.push(run)
+      return run
+    })
+    return runs
+  }
+
+  it('shrinks a minimized window toward the dock before hiding it', () => {
+    const runs = stubAnimate()
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize About' }))
+
+    // The genie bends the window: copies of it are cut into strips, and each
+    // strip gets its own squeeze, so the bottom narrows well before the top.
+    const strips = runs.slice(1)
+    expect(strips.length).toBeGreaterThanOrEqual(8)
+    expect(document.querySelectorAll('[data-genie]')).toHaveLength(strips.length)
+    const middle = (run: (typeof runs)[number]) =>
+      run.keyframes[Math.floor(run.keyframes.length / 2)]
+    const widthAt = (run: (typeof runs)[number]) =>
+      Number(/scale\(([\d.e-]+),/.exec(String(middle(run).transform))![1])
+    expect(widthAt(strips[strips.length - 1])).toBeLessThan(widthAt(strips[0]))
+    expect(win('About')).not.toHaveAttribute('hidden')
+
+    act(() => runs[0].onfinish?.())
+
+    expect(win('About')).toHaveAttribute('hidden')
+    expect(document.querySelectorAll('[data-genie]')).toHaveLength(0)
+  })
+
+  it('grows a restored window out of the dock', () => {
+    const runs = stubAnimate()
+    renderAt('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize About' }))
+    const minimizeRuns = runs.length
+    act(() => runs[0].onfinish?.())
+
+    fireEvent.click(dock().getByRole('button', { name: 'About' }))
+
+    expect(win('About')).not.toHaveAttribute('hidden')
+    expect(runs.length).toBe(minimizeRuns * 2)
+    // The same frames as the minimize, played backwards: the first strip starts
+    // squeezed into the dock and ends at full size.
+    const strip = runs[minimizeRuns + 1].keyframes
+    expect(strip[0]).toMatchObject({ opacity: 0 })
+    expect(strip[strip.length - 1]).toMatchObject({
+      opacity: 1,
+      transform: expect.stringMatching(/scale\(1, 1\)/),
+    })
+    act(() => runs[minimizeRuns].onfinish?.())
+    expect(document.querySelectorAll('[data-genie]')).toHaveLength(0)
+  })
+
+  it('skips the animation for visitors who ask for reduced motion', () => {
+    const runs = stubAnimate()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      media: query,
+    }))
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize About' }))
+
+    expect(runs).toHaveLength(0)
+    expect(win('About')).toHaveAttribute('hidden')
+  })
+
+  it('glides when maximized, but not while the title bar is being dragged', () => {
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Maximize About' }))
+    expect(win('About')).toHaveAttribute('data-gliding')
+
+    const bar = titlebar('About')
+    fireEvent.pointerDown(bar, { button: 0, clientX: 300, clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientX: 340, clientY: 140, pointerId: 1 })
+    expect(win('About')).not.toHaveAttribute('data-gliding')
+  })
+})
+
+describe('the About window', () => {
+  // The ask: a button that only focuses the already open Selected
+  // work window feels like nothing is happening.
+  it('opens the Projects window, which is not open on arrival', () => {
+    renderAt('/')
+    expect(screen.queryByRole('region', { name: 'Projects' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'See all projects' }))
+
+    expect(screen.getByRole('region', { name: 'Projects' })).toBeInTheDocument()
+  })
+})
+
+describe('dock labels', () => {
+  it('names every dock icon for a hover label', () => {
+    renderAt('/')
+
+    for (const button of dock().getAllByRole('button')) {
+      expect(button.getAttribute('data-tip')).toBe(button.getAttribute('aria-label'))
+    }
+    expect(dock().getByRole('link', { name: 'GitHub' })).toHaveAttribute('data-tip', 'GitHub')
+  })
+
+  // The ask: no "Trash" text under the icon, since it kept
+  // full-screen windows from reaching the dock; a hover label instead.
+  it('shows the trash as an icon with a hover label and no text under it', () => {
+    renderAt('/')
+
+    const trash = screen.getByRole('button', { name: 'Trash' })
+    expect(trash).toHaveAttribute('data-tip', 'Trash')
+    expect(trash.textContent).toBe('')
+  })
+})
+
+describe('show desktop', () => {
+  const desktop = () => document.querySelector<HTMLElement>('.jw-workspace')!
+
+  it('moves every window off screen on a click of the bare desktop, and back on a second', () => {
+    renderAt('/')
+
+    fireEvent.click(desktop())
+
+    for (const w of wins()) {
+      expect(w).toHaveAttribute('inert')
+      expect(w.style.translate).toMatch(/^-?\d+(\.\d+)?px/)
+    }
+    expect(dock().getByRole('button', { name: 'Show desktop' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    fireEvent.click(desktop())
+
+    for (const w of wins()) {
+      expect(w).not.toHaveAttribute('inert')
+      expect(w.style.translate).toBe('')
+    }
+  })
+
+  it('works from the dock for keyboard users', () => {
+    renderAt('/')
+
+    fireEvent.click(dock().getByRole('button', { name: 'Show desktop' }))
+    expect(win('About')).toHaveAttribute('inert')
+
+    fireEvent.click(dock().getByRole('button', { name: 'Show desktop' }))
+    expect(win('About')).not.toHaveAttribute('inert')
+  })
+
+  it('slides each window toward the nearer side', () => {
+    renderAt('/')
+
+    fireEvent.click(desktop())
+
+    expect(parseFloat(win('About').style.translate)).toBeLessThan(0)
+    expect(parseFloat(win('Selected work').style.translate)).toBeGreaterThan(0)
+  })
+
+  it('brings the windows back when something is opened', () => {
+    renderAt('/')
+    fireEvent.click(desktop())
+
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+    expect(win('About')).not.toHaveAttribute('inert')
+  })
+
+  it('leaves the desktop alone when a window or an icon is clicked', () => {
+    renderAt('/')
+
+    fireEvent.click(win('About'))
+
+    expect(win('About')).not.toHaveAttribute('inert')
+  })
+})
+
+describe('keyboard', () => {
+  const press = (name: string, init: KeyboardEventInit) => {
+    const bar = titlebar(name)
+    bar.focus()
+    fireEvent.keyDown(bar, init)
+  }
+
+  it('is reachable: the title bar takes focus and says how to use it', () => {
+    renderAt('/')
+
+    const bar = titlebar('About')
+    expect(bar).toHaveAttribute('tabindex', '0')
+    expect(bar).toHaveAccessibleDescription(/arrow keys move the window/i)
+  })
+
+  it('snaps with Alt and the arrow keys', () => {
+    renderAt('/')
+
+    press('About', { key: 'ArrowLeft', altKey: true })
+    expect(win('About')).toHaveAttribute('data-mode', 'left')
+    press('About', { key: 'ArrowRight', altKey: true })
+    expect(win('About')).toHaveAttribute('data-mode', 'right')
+    press('About', { key: 'ArrowUp', altKey: true })
+    expect(win('About')).toHaveAttribute('data-mode', 'full')
+    press('About', { key: 'ArrowDown', altKey: true })
+    expect(win('About')).toHaveAttribute('data-mode', 'normal')
+  })
+
+  it('moves and resizes with the arrow keys', () => {
+    renderAt('/')
+    const before = win('About').style
+
+    const [left, width] = [parseFloat(before.left), parseFloat(before.width)]
+    press('About', { key: 'ArrowRight' })
+    expect(parseFloat(win('About').style.left)).toBeGreaterThan(left)
+
+    press('About', { key: 'ArrowRight', shiftKey: true })
+    expect(parseFloat(win('About').style.width)).toBeGreaterThan(width)
+  })
+})
+
+describe('dragging', () => {
+  // jsdom has no layout, so pointer coordinates are the workspace's own.
+  it('snaps to the left half when released at the left edge, and restores when dragged away', () => {
+    renderAt('/')
+    const bar = titlebar('About')
+    const size = parseFloat(win('About').style.width)
+
+    fireEvent.pointerDown(bar, { clientX: 400, clientY: 50, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientX: 200, clientY: 120, pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientX: 2, clientY: 200, pointerId: 1 })
+    fireEvent.pointerUp(bar, { clientX: 2, clientY: 200, pointerId: 1 })
+    expect(win('About')).toHaveAttribute('data-mode', 'left')
+
+    fireEvent.pointerDown(bar, { clientX: 100, clientY: 20, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientX: 300, clientY: 150, pointerId: 1 })
+    fireEvent.pointerUp(bar, { clientX: 300, clientY: 150, pointerId: 1 })
+    expect(win('About')).toHaveAttribute('data-mode', 'normal')
+    expect(parseFloat(win('About').style.width)).toBe(size)
+  })
+
+  it('resizes from the corner', () => {
+    renderAt('/')
+    const corner = win('About').querySelector('.jw-resize')!
+    const width = parseFloat(win('About').style.width)
+
+    fireEvent.pointerDown(corner, { clientX: 500, clientY: 400, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(corner, { clientX: 580, clientY: 440, pointerId: 1 })
+    fireEvent.pointerUp(corner, { clientX: 580, clientY: 440, pointerId: 1 })
+
+    expect(parseFloat(win('About').style.width)).toBe(width + 80)
+  })
+})
+
+describe('terminal', () => {
+  const run = (command: string) => {
+    const input = screen.getByRole('textbox', { name: 'Command' })
+    fireEvent.change(input, { target: { value: command } })
+    fireEvent.submit(input.closest('form')!)
+  }
+
+  it('runs a command and shows its output', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+    run('whoami')
+
+    expect(
+      within(screen.getByRole('log')).getByText(/senior software engineer/i),
+    ).toBeInTheDocument()
+  })
+
+  it('opens a window from open <name>', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+    run('open resume')
+
+    expect(win('Resume')).not.toHaveAttribute('hidden')
+  })
+
+  it('clears the screen', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+    run('help')
+    expect(within(screen.getByRole('log')).getAllByText(/./).length).toBeGreaterThan(3)
+
+    run('clear')
+
+    expect(within(screen.getByRole('log')).queryAllByText(/./)).toHaveLength(0)
+  })
+
+  it('shows where it is in the prompt and follows cd', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+    expect(screen.getByText('jackson@jwos:~$')).toBeInTheDocument()
+
+    run('cd projects')
+    run('ls')
+
+    expect(screen.getByText('jackson@jwos:~/projects$')).toBeInTheDocument()
+    expect(within(screen.getByRole('log')).getByText('games')).toHaveClass('jw-t-dir')
+  })
+
+  it('colours a program green and launches it from its folder', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+    run('cd games')
+    run('ls')
+    expect(within(screen.getByRole('log')).getByText('borderline')).toHaveClass('jw-t-exec')
+    run('./borderline')
+
+    expect(within(win('Browser')).getByTitle('borderline.golf')).toBeInTheDocument()
+  })
+
+  it('switches the theme', () => {
+    document.documentElement.classList.add('dark')
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+    run('theme light')
+
+    expect(document.documentElement).not.toHaveClass('dark')
+  })
+})
+
+describe('sites', () => {
+  const framable = projects.filter((p) => p.url && !p.noEmbed)[0]
+  const self = projects.find((p) => p.name === 'Jackson Wearn')!
+  const clock = projects.find((p) => p.name === 'World Clock')!
+
+  it('opens a framable site in the Browser window', () => {
+    renderAt('/portfolio')
+
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${framable.name}` }))
+
+    const frame = within(win('Browser')).getByTitle(new URL(framable.url!).host)
+    expect(frame).toHaveAttribute('src', framable.url)
+  })
+
+  // The ask: World Clock opens inside the Browser window.
+  it('frames World Clock in the Browser window', () => {
+    renderAt('/portfolio')
+
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${clock.name}` }))
+
+    const frame = within(win('Browser')).getByTitle('clock.jacksonwearn.com')
+    expect(frame).toHaveAttribute('src', clock.url)
+  })
+
+  // This site inside itself would be a desktop within a desktop.
+  it('opens a site it does not frame in the Browser window, with a way out to a tab', () => {
+    renderAt('/portfolio')
+
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
+
+    const browser = within(win('Browser'))
+    expect(browser.queryByTitle('jacksonwearn.com')).toBeNull()
+    expect(browser.getByRole('status')).toHaveTextContent(/will not load in a frame/)
+    expect(browser.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
+      'href',
+      self.url,
+    )
+  })
+
+  it('lets a modified click through to the browser', () => {
+    renderAt('/portfolio')
+
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${framable.name}` }), { metaKey: true })
+
+    expect(findWin('Browser')).toBeNull()
+  })
+
+  it('has bookmarks and a New tab button', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Browser' }))
+    const browser = within(win('Browser'))
+
+    expect(browser.getByRole('button', { name: 'New tab' })).toBeInTheDocument()
+    fireEvent.click(browser.getByRole('button', { name: 'Borderline' }))
+    expect(browser.getByTitle('borderline.golf')).toBeInTheDocument()
+
+    fireEvent.click(browser.getByRole('button', { name: 'World Clock' }))
+    expect(browser.queryByTitle('borderline.golf')).toBeNull()
+    expect(browser.getByTitle('clock.jacksonwearn.com')).toBeInTheDocument()
+
+    fireEvent.click(browser.getByRole('button', { name: 'New tab' }))
+    expect(browser.queryByTitle('clock.jacksonwearn.com')).toBeNull()
+  })
+
+  // The ask: no desktop app per game or per site.
+  it('has no desktop icon for any one game or site', () => {
+    renderAt('/')
+
+    for (const name of ['Borderline', 'Hivemind', 'World Clock', 'Slug Zone']) {
+      expect(screen.queryByRole('button', { name })).toBeNull()
+    }
+  })
+})
+
+describe('games launcher', () => {
+  const games = projects.filter((p) => p.category === 'games')
+
+  it('opens from the Games icon and lists every game with a Play link', () => {
+    renderAt('/')
+
+    fireEvent.click(dock().getByRole('button', { name: 'Games' }))
+
+    const launcher = within(win('Games'))
+    expect(launcher.getAllByRole('article')).toHaveLength(games.length)
+    for (const game of games) {
+      expect(launcher.getByRole('link', { name: `Play ${game.name}` })).toHaveAttribute(
+        'href',
+        game.url,
+      )
+    }
+  })
+
+  it('plays a game in the Browser window', () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Games' }))
+
+    fireEvent.click(within(win('Games')).getByRole('link', { name: 'Play Hivemind' }))
+
+    expect(within(win('Browser')).getByTitle('hivemind.jacksonwearn.com')).toBeInTheDocument()
+  })
+})
+
+describe('contact', () => {
+  it('opens the labelled form from About', () => {
+    renderAt('/')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Say hi' }))
+
+    const contact = within(win('Contact'))
+    expect(contact.getByLabelText('Name')).toBeRequired()
+    expect(contact.getByLabelText('Email')).toBeRequired()
+    expect(contact.getByLabelText('Message')).toBeRequired()
+  })
+})
+
+// The ask: on a phone the site is a mobile experience, a home screen with apps
+// to open, a way to close or go back, and no Terminal.
+describe('phone', () => {
+  const forecast = vi.fn<typeof fetch>()
+  const phone = () => {
+    vi.stubGlobal('innerWidth', 390)
+    vi.stubGlobal('innerHeight', 780)
+    forecast.mockResolvedValue(new Response(JSON.stringify(reading)))
+    vi.stubGlobal('fetch', forecast)
+  }
+  const home = () => screen.queryByRole('navigation', { name: 'Apps' })
+  const app = (name: string) => screen.queryByRole('region', { name })
+  const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  const names = (nav: string) =>
+    Array.from(
+      screen.getByRole('navigation', { name: nav }).children,
+      (el) => el.getAttribute('aria-label') ?? el.textContent,
+    )
+
+  // An iPad's screen in portrait and on its side. Tablets get the mobile version;
+  // a touchscreen laptop, whose main pointer is fine, keeps the desktop.
+  it.each([
+    [834, 1194, true, true],
+    [1194, 834, true, true],
+    [1194, 834, false, false],
+  ])('at %i by %i with a coarse pointer %s, shows the mobile version %s', (w, h, coarse, is) => {
+    phone()
+    vi.stubGlobal('innerWidth', w)
+    vi.stubGlobal('innerHeight', h)
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: coarse && query === '(pointer: coarse)',
+      media: query,
+    }))
+    renderAt('/')
+
+    expect(home() !== null).toBe(is)
+    expect(wins().length === 0).toBe(is)
+  })
+
+  // The ask: a grid of apps, and key apps in a dock with a Messages app for the
+  // contact form. No Terminal or Trash.
+  it('shows a grid of apps and a dock at /, with no windows', () => {
+    phone()
+    renderAt('/')
+
+    expect(names('Apps')).toEqual(['About', 'Selected work', 'Projects', 'Browser', 'Resume'])
+    expect(names('Dock')).toEqual(['GitHub', 'LinkedIn', 'Messages', 'Games'])
+    expect(wins()).toHaveLength(0)
+  })
+
+  it.each(['About', 'Selected work', 'Projects', 'Games', 'Resume', 'Messages', 'Browser'])(
+    'opens %s full screen and goes back to the home screen',
+    (name) => {
+      phone()
+      renderAt('/')
+
+      tap(name)
+      expect(app(name)).toBeInTheDocument()
+      expect(home()).toBeNull()
+
+      tap('Back')
+      expect(home()).toBeInTheDocument()
+    },
+  )
+
+  // The ask: a "messages" looking app for the contact form.
+  it('sends the contact form from Messages and shows the message as sent', async () => {
+    phone()
+    forecast.mockImplementation(async (url) =>
+      url === '/form-submit' ? new Response('ok') : new Response(JSON.stringify(reading)),
+    )
+    renderAt('/')
+
+    tap('Messages')
+    const type = (name: string, value: string) =>
+      fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
+    type('Name', 'Ada')
+    type('Email', 'ada@example.com')
+    type('Message', 'Hello there')
+    tap('Send')
+
+    expect(await screen.findByText('Thanks, your message was sent.')).toBeInTheDocument()
+    expect(screen.getByText('Hello there', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('')
+  })
+
+  // The ask: the pages inside feel like mobile apps: lists that
+  // lead to a page of their own, and Back returning where you were.
+  const k3s = projects.find((p) => p.name === 'k3s-cluster')!
+  const sourceLink = () => screen.getByRole('link', { name: 'Source on GitHub' })
+
+  it('opens a project from its category list, and Back returns to that list', () => {
+    phone()
+    renderAt('/')
+
+    tap('Projects')
+    tap('Homelab')
+    fireEvent.click(screen.getByRole('button', { name: /k3s-cluster/ }))
+    expect(app('k3s-cluster')).toBeInTheDocument()
+    expect(sourceLink()).toHaveAttribute('href', k3s.source)
+
+    tap('Back')
+    expect(app('Projects')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Homelab' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it.each([
+    ['Selected work', /k3s-cluster/, 'k3s-cluster'],
+    ['Games', /Borderline.*Details/, 'Borderline'],
+  ])('opens a page for a project from %s', (from, row, name) => {
+    phone()
+    renderAt('/')
+
+    tap(from)
+    fireEvent.click(screen.getByRole('button', { name: row }))
+
+    expect(app(name)).toBeInTheDocument()
+    expect(sourceLink()).toHaveAttribute('href', projects.find((p) => p.name === name)!.source)
+  })
+
+  it('opens a job on the resume as its own page', () => {
+    phone()
+    renderAt('/resume')
+    const [job] = resume.experience
+
+    expect(screen.queryByText(job.bullets[0].text)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(job.company) }))
+
+    expect(app(job.company)).toBeInTheDocument()
+    expect(screen.getByText(job.bullets[0].text)).toBeInTheDocument()
+    tap('Back')
+    expect(app('Resume')).toBeInTheDocument()
+  })
+
+  it('opens a favorite in the Browser app, and returns to the favorites', () => {
+    phone()
+    renderAt('/')
+
+    tap('Browser')
+    fireEvent.click(screen.getByRole('button', { name: 'Borderline' }))
+    expect(screen.getByTitle('borderline.golf')).toBeInTheDocument()
+
+    tap('Favorites')
+    expect(screen.queryByTitle('borderline.golf')).toBeNull()
+    expect(screen.getByRole('list', { name: 'Bookmarks' })).toBeInTheDocument()
+  })
+
+  // The ask: weather and clock widgets. The reading is a real
+  // Open-Meteo answer for Atlanta: 47°F, WMO code 3, high 58, low 29.5.
+  it('shows Atlanta weather on the home screen, asking for it once', async () => {
+    phone()
+    renderAt('/')
+
+    const widget = await screen.findByRole('link', { name: /Atlanta.*47°.*Cloudy.*H:58° L:30°/ })
+    expect(widget).toHaveAttribute('href', 'https://open-meteo.com/')
+
+    tap('About')
+    tap('Back')
+    expect(screen.getByRole('link', { name: /47°/ })).toBeInTheDocument()
+    expect(forecast).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when the weather cannot be had', async () => {
+    phone()
+    forecast.mockResolvedValue(new Response('{"error":true}', { status: 429 }))
+    renderAt('/')
+
+    expect(await screen.findByRole('link', { name: /--°.*Unavailable/ })).toBeInTheDocument()
+  })
+
+  it('shows the time in Atlanta on the clock widget, which opens World Clock', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T00:59:00Z') })
+    phone()
+    renderAt('/')
+
+    tap('7:59 PM in Atlanta. Open World Clock')
+
+    expect(app('Browser')).toBeInTheDocument()
+    expect(screen.getByTitle('clock.jacksonwearn.com')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('opens one app from another, and back returns through them', () => {
+    phone()
+    renderAt('/')
+
+    tap('About')
+    tap('See all projects')
+    expect(app('Projects')).toBeInTheDocument()
+
+    tap('Back')
+    expect(app('About')).toBeInTheDocument()
+  })
+
+  it('goes straight home from the bar along the bottom', () => {
+    phone()
+    renderAt('/')
+
+    tap('About')
+    tap('See all projects')
+    tap('Home')
+
+    expect(home()).toBeInTheDocument()
+  })
+
+  it('opens the app a deep link points at, with a way home', () => {
+    phone()
+    renderAt('/resume')
+    expect(app('Resume')).toBeInTheDocument()
+
+    tap('Back')
+    expect(home()).toBeInTheDocument()
+  })
+
+  it('opens a game in the Browser app', () => {
+    phone()
+    renderAt('/')
+
+    tap('Games')
+    fireEvent.click(screen.getByRole('link', { name: 'Play Borderline' }))
+
+    expect(app('Browser')).toBeInTheDocument()
+    expect(screen.getByTitle(/borderline/i)).toBeInTheDocument()
+  })
+})

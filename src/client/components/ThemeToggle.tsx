@@ -10,9 +10,9 @@ const ThemeToggle: React.FC<{ darkMode: boolean; onToggle: () => void }> = ({
     onClick={onToggle}
     aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
     aria-pressed={darkMode}
-    className="absolute top-4 right-4 p-2 rounded-full bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+    className="jw-theme-toggle"
   >
-    {darkMode ? <FaSun size={20} aria-hidden="true" /> : <FaMoon size={20} aria-hidden="true" />}
+    {darkMode ? <FaSun size={16} aria-hidden="true" /> : <FaMoon size={16} aria-hidden="true" />}
   </button>
 )
 

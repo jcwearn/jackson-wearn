@@ -3,8 +3,23 @@
 Personal site. React + TypeScript on Vite, styled with Tailwind, served by one Cloudflare Worker
 that also handles the contact form.
 
-Three pages: a short bio with a contact form, a portfolio of side projects, and a resume rendered
-as HTML from the same source that produces the PDF.
+The site is a desktop: a menu bar, desktop icons, a dock and windows you can drag, resize, minimize,
+maximize and snap to a half or the whole screen, and a click on the bare desktop (or the dock's Show
+desktop button) slides them all aside until the next click. About, Selected work, Projects, Games,
+Resume, Contact, a Terminal, a Browser for the live sites and a Trash are windows. The Terminal is a
+small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game`). Three of them have real URLs: `/`
+(About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link
+opens that window in front. The resume renders as HTML from the same source that produces the PDF.
+
+Under 640px wide, or wherever touch is the main input (phones and tablets, an iPad included), it is
+a separate mobile version instead: a phone-style system in the desktop's colours and wallpaper, with
+a status bar, weather and clock widgets, a grid of apps and a dock, where the contact form is the
+Messages app. Each app opens full screen with a Back button and a home bar, and has its own screens
+in `phone/screens/` (grouped lists, a page per project and per job, a small browser) rather than the
+desktop window's page. The Terminal and Trash are left out there.
+
+The weather widget is the one thing the site asks a third party for: the visitor's browser fetches the
+Atlanta forecast from [Open-Meteo](https://open-meteo.com/) (no key, credited on the widget).
 
 ## Running it
 
@@ -34,10 +49,14 @@ CI runs format, lint, typecheck, test and build on every pull request.
 
 ```
 src/client/
-  App.tsx              route table
+  App.tsx              renders the desktop; the path only picks the front window
   main.tsx             BrowserRouter + mount
-  components/          Layout, Header, Nav, ThemeToggle, Footer, ContactForm, ProjectCard
-  pages/               Home, Portfolio, Resume, NotFound
+  desktop/             window manager (a pure reducer), menu bar, dock, icons, wallpaper,
+                       terminal commands, desktop.css
+  phone/               the phone home screen, its widgets and full-screen apps
+  windows/             About, Selected work, Games, Terminal, Browser, Trash
+  components/          Layout, ThemeToggle, ContactForm, ProjectCard, VisitLink
+  pages/               Portfolio, Resume, NotFound (the bodies of their windows)
   content/             projects.ts, resume.json + resume.ts
   hooks/useDarkMode.ts theme state
   porchfest/           the /porchfest invite page, a separate entry
@@ -51,7 +70,11 @@ scripts/build-og.ts    share card
 ```
 
 Page content lives in `src/client/content/`, not in components. Adding a portfolio project is an edit to
-`projects.ts` and nothing else.
+`projects.ts` and nothing else: `featured: true` puts it in the Selected work window, `art` picks a
+drawing from `ProjectArt.tsx` (a card without one is a text card), and a project in the `games`
+category appears in the Games window and as a program in the terminal's `games` folder. Set `noEmbed`
+on a site that cannot be shown in the Browser window, such as one that sends
+`X-Frame-Options: DENY`; the Browser then says so and offers a new tab.
 
 ## The resume page
 
@@ -78,15 +101,16 @@ belong in the resume repo's YAML.
 ## The share card
 
 `public/og.png` is the 1200x630 image iMessage, Slack and LinkedIn show for a link to the site. One
-card for the whole site rather than one per route: the pages share a header and a subject, and
+card for the whole site rather than one per route: the pages share a desktop and a subject, and
 scrapers do not run JavaScript, so per-route cards would need a prerender step to give each URL its
-own `<head>`. The card is the site's own header — the portrait, grayscale as dark mode renders it,
-the name and the role line — so a preview looks like the page it opens.
+own `<head>`. The card is the site's own desktop — the topographic wallpaper, the JW monogram and the
+About window with the portrait (grayscale, as dark mode renders it), the name and the role line — so a
+preview looks like the page it opens.
 
 `scripts/build-og.ts` renders it by screenshotting a small HTML page with the Chrome installed on
 this machine. That is why it is **not** part of `npm run build`: the deploy builds on a Linux runner,
 and CI builds with no network. The PNG is committed. Rerun it after changing the portrait,
-the name or the role line, and commit the result:
+the name or the role line, or the desktop palette, and commit the result:
 
 ```sh
 npm run og:build

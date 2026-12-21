@@ -2,35 +2,55 @@ import React from 'react'
 import ProjectCard from '../components/ProjectCard'
 import { categories, projects } from '../content/projects'
 
-// No max-w here: the page uses the width Layout already gives it, which is what
-// leaves room for two columns. Every other page sets its own narrower max-w, so
-// widening the shared container would have been a bigger change than this needs.
+/** The one full project list, shown in the Projects window at /portfolio. */
 const Portfolio: React.FC = () => (
-  <section className="w-full p-6">
-    <h2 className="text-2xl font-bold">Portfolio</h2>
-    <p className="mt-2 text-gray-700 dark:text-gray-300">Things I&apos;ve built outside work.</p>
+  <section className="w-full p-5">
+    <nav aria-label="Project sections" className="jw-subnav">
+      {categories.map((category) => (
+        <button
+          key={category.id}
+          type="button"
+          onClick={() => {
+            const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
+            document
+              .getElementById(`group-${category.id}`)
+              ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+          }}
+        >
+          {category.label}
+        </button>
+      ))}
+    </nav>
+    <div className="mx-auto max-w-5xl">
+      <p className="jw-muted mt-4">Things I&apos;ve built outside work.</p>
 
-    {categories.map((category) => {
-      const inGroup = projects.filter((project) => project.category === category.id)
+      {categories.map((category) => {
+        const inGroup = projects.filter((project) => project.category === category.id)
 
-      return (
-        <section key={category.id} className="mt-10" aria-labelledby={`group-${category.id}`}>
-          <h3
-            id={`group-${category.id}`}
-            className="border-b border-gray-300 pb-1 text-sm font-bold tracking-widest uppercase dark:border-gray-700"
+        return (
+          <section
+            key={category.id}
+            className="mt-8 first-of-type:mt-5"
+            aria-labelledby={`group-${category.id}`}
           >
-            {category.label}
-          </h3>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{category.blurb}</p>
+            <h3
+              id={`group-${category.id}`}
+              className="jw-group-heading"
+              style={{ scrollMarginTop: 64 }}
+            >
+              {category.label}
+            </h3>
+            <p className="jw-muted mt-2 text-sm">{category.blurb}</p>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {inGroup.map((project) => (
-              <ProjectCard key={project.source} project={project} />
-            ))}
-          </div>
-        </section>
-      )
-    })}
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {inGroup.map((project) => (
+                <ProjectCard key={project.source} project={project} />
+              ))}
+            </div>
+          </section>
+        )
+      })}
+    </div>
   </section>
 )
 
