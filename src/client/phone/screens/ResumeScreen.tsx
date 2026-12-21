@@ -23,12 +23,9 @@ const ResumeScreen: React.FC<{ show: (id: string) => void }> = ({ show }) => (
     <div className="jwm-group jwm-prose">
       <p>{profile.summary}</p>
     </div>
-    <div className="jwm-group">
-      <a className="jwm-row" href="/resume.pdf" target="_blank" rel="noopener noreferrer">
-        <span className="jwm-row-main jwm-link">View PDF</span>
-        <IoChevronForward className="jwm-chevron" aria-hidden="true" />
-      </a>
-    </div>
+    <a className="jwm-pill" href="/resume.pdf" target="_blank" rel="noopener noreferrer">
+      View PDF
+    </a>
 
     <Heading>Experience</Heading>
     <ul className="jwm-group">
