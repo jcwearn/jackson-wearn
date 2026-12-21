@@ -222,7 +222,11 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
         d.restore(id)
       } else if (!d.state.tidy) snapTo(dx < 0 ? 'left' : 'right')
     } else if (d.state.tidy) {
-      if (e.shiftKey) d.grow(id, dx * KEY_STEP, dy * KEY_STEP)
+      // The arrangement is out of sight behind a full-screen window.
+      if (win.mode !== 'normal') {
+        glide(true)
+        d.restore(id)
+      } else if (e.shiftKey) d.grow(id, dx * KEY_STEP, dy * KEY_STEP)
       else {
         const other = neighbor(d.state.columns, id, dx, dy)
         if (other) d.swap(id, other)

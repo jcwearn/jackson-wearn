@@ -380,7 +380,7 @@
     animation: jw-pop 0.22s ease-out;
     transition: translate 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
-  /* Maximize, snap and restore. Switched on by Window only for those, never
+  /* Maximize, snap, restore and rearranging. Switched on by Window only for those, never
      while a drag or resize is under way. */
   .jw-window[data-gliding] {
     transition:

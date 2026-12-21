@@ -217,7 +217,7 @@ export function remove(cols: Column[], id: AppId, bounds: Size): Column[] {
   return left
 }
 
-/** Gives one window's exact place to another. */
+/** Gives one window's place to another. Side by side, the newcomer keeps its own width. */
 export function replace(cols: Column[], old: AppId, id: AppId, bounds: Size): Column[] {
   // Shared widths follow the windows in each column, so they are held as they were.
   return pinned(cols, bounds).map((c) => ({

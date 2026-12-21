@@ -38,9 +38,9 @@ export type Mode = 'normal' | 'left' | 'right' | 'full'
 export type WindowState = {
   id: AppId
   /**
-   * Where the window was put. What is drawn is normalRect: a browser too small
-   * for this rectangle fits the window without forgetting it, so growing the
-   * browser gives it back.
+   * Where the window was put. While it floats, what is drawn is normalRect: a
+   * browser too small for this rectangle fits the window without forgetting it,
+   * so growing the browser gives it back. Tidy draws it where it arranges it.
    */
   rect: Rect
   /** How far the desktop had slid when it was put there. */
@@ -57,7 +57,7 @@ export type WindowState = {
    * It comes back over them, and moves further over them before it narrows.
    */
   apart?: boolean
-  /** Sent to the dock by the arrangement, so it comes back when there is room. */
+  /** Sent to the dock by the arrangement, so it comes back when the browser grows. */
   auto?: boolean
   /** Where the arrangement last drew it, which is where it flies to the dock from. */
   last?: Rect
@@ -358,7 +358,7 @@ const tuck = (state: DesktopState, id: AppId, auto: boolean): DesktopState => ({
 
 /**
  * Gives an open window a place. With none left, the one used longest ago goes to
- * the dock and the new one takes exactly its place.
+ * the dock and the new one takes its place.
  */
 function admit(state: DesktopState, id: AppId): DesktopState {
   const next = insert(state.columns, id, state.bounds)
@@ -387,6 +387,7 @@ function regroup(state: DesktopState, ids: AppId[]): DesktopState {
         minimized: !stays,
         auto: !stays,
         last: stays ? w.last : effectiveRect(w, state),
+        mode: stays ? w.mode : 'normal',
       }
     }),
   }
@@ -395,11 +396,14 @@ function regroup(state: DesktopState, ids: AppId[]): DesktopState {
 
 /** Left to right, then top to bottom: the order someone would read the windows in. */
 function readingOrder(state: DesktopState): AppId[] {
-  return state.windows
-    .filter((w) => !w.minimized)
-    .map((w) => ({ id: w.id, at: effectiveRect(w, state) }))
-    .sort((a, b) => (Math.abs(a.at.x - b.at.x) > 60 ? a.at.x - b.at.x : a.at.y - b.at.y))
-    .map((w) => w.id)
+  return (
+    state.windows
+      .filter((w) => !w.minimized)
+      // By its place among the others: full screen says nothing about where that is.
+      .map((w) => ({ id: w.id, at: effectiveRect({ ...w, mode: 'normal' }, state) }))
+      .sort((a, b) => (Math.abs(a.at.x - b.at.x) > 60 ? a.at.x - b.at.x : a.at.y - b.at.y))
+      .map((w) => w.id)
+  )
 }
 
 function setTidy(state: DesktopState, tidy: boolean): DesktopState {
@@ -410,6 +414,8 @@ function setTidy(state: DesktopState, tidy: boolean): DesktopState {
     // Turning Tidy off brings back what it had sent to the dock.
     minimized: w.minimized && !(w.auto && !tidy),
     auto: tidy && w.auto,
+    // One going to the dock leaves from where it floats now.
+    last: undefined,
   }))
   const next = { ...state, windows, columns: [], shuffles: state.shuffles + 1 }
   if (!tidy) return { ...next, tidy }
@@ -435,7 +441,12 @@ function setBounds(state: DesktopState, bounds: Size): DesktopState {
     })),
   }
   if (!state.tidy || !needsRegroup(state.columns, state.bounds, bounds)) return next
-  const waiting = state.windows.filter((w) => w.auto).sort((a, b) => b.z - a.z)
+  const places = (size: Size) => capacity(size).cols * capacity(size).rows
+  // A smaller browser can regroup too, and nothing comes out of the dock for that.
+  const waiting =
+    places(bounds) > places(state.bounds)
+      ? state.windows.filter((w) => w.auto).sort((a, b) => b.z - a.z)
+      : []
   return regroup(next, [...readingOrder(state), ...waiting.map((w) => w.id)])
 }
 

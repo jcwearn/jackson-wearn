@@ -38,7 +38,7 @@ export function startupApps(path: string): AppId[] {
 }
 
 /**
- * Where a newly opened window lands: cascaded, and clear of the icon columns.
+ * Where a newly opened window floats: cascaded, and clear of the icon columns.
  * It is the app's full size even in a browser too small for that. normalRect
  * fits it, and gives it the rest once the browser grows.
  */

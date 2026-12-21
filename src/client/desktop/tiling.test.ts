@@ -1,6 +1,6 @@
-// Tidy, the ask: "I'd like the windows to stay tidy", built as the approved plan:
-// windows make room for each other, use the desktop icons' space before any of
-// them shrinks, and the one used longest ago goes to the dock when none is left.
+// Tidy keeps open windows from covering one another. They use the desktop icons'
+// space before any of them shrinks, and when none is left the one used longest
+// ago goes to the dock.
 import { describe, expect, it } from 'vitest'
 import { appList, apps, placeWindow, startupRect } from './apps'
 import {
@@ -16,7 +16,7 @@ import {
 } from './windowManager'
 import { TILE_MIN, arrange, seams } from './tiling'
 
-// Browser sizes, less the 32px menu bar. 1470x811 is the reporter's.
+// Browser sizes, less the 32px menu bar.
 const sizes = [
   [1920, 1080],
   [1728, 1000],
@@ -103,7 +103,7 @@ describe('arranged windows', () => {
     }
   })
 
-  // The sizes measured for the plan.
+  // Side by side at their own 430 and 600 until even the icons' space runs short.
   it('slide over the icons before About or Selected work give up any width', () => {
     const at = (w: number) => {
       const state = load(w)
@@ -171,6 +171,39 @@ describe('arranged windows', () => {
     expectTidy(back, 'grown again')
   })
 
+  it('leave the docked ones there as the browser gets smaller', () => {
+    let state = open('projects', 'games', 'resume', 'contact', 'browser', 'terminal')(load(1470))
+    const waiting = docked(state)
+    for (const id of showing(state).slice(0, 4)) state = run(state, { type: 'close', id })
+
+    // Four fit at this size where six did, which is room enough for those two.
+    const narrower = run(state, browser(1280))
+
+    expect(waiting).toHaveLength(2)
+    expect(docked(narrower)).toEqual(waiting)
+    expect(docked(run(narrower, browser(1470)))).toEqual([])
+  })
+
+  it('keep the place of a full-screen window while the browser changes size', () => {
+    const full = run(load(1470), { type: 'toggleMaximize', id: 'work' })
+
+    const back = run(full, browser(919), { type: 'toggleMaximize', id: 'work' })
+
+    expect(drawn(back, 'work').x).toBeGreaterThan(drawn(back, 'about').x)
+  })
+
+  it('leave full screen when a smaller browser sends them to the dock', () => {
+    const full = run(open('projects', 'games', 'resume')(load(1470)), {
+      type: 'toggleMaximize',
+      id: 'work',
+    })
+
+    const small = run(full, browser(640, 480))
+    expect(docked(small)).toContain('work')
+
+    expect(drawn(open('work')(small), 'work').w).toBeLessThan(640)
+  })
+
   it('leave one the visitor minimized in the dock as the browser grows', () => {
     const state = run(load(1470), { type: 'minimize', id: 'work' }, browser(919), browser(1470))
 
@@ -224,6 +257,18 @@ describe('arranged windows', () => {
     expectTidy(after, 'gap dragged to the end')
   })
 
+  it('stop a gap dragged between rows where the window below is 260 high', () => {
+    const state = open('projects', 'games')(load(919))
+    const gap = seams(state.columns, state.bounds).find((s) => s.kind === 'row' && s.col === 0)!
+    const [above, below] = state.columns[0].items.map((i) => i.id)
+    expect(drawn(state, above)).toMatchObject({ y: 12, h: 340 })
+
+    const after = run(state, { type: 'dragSeam', from: state.columns, seam: gap, delta: 900 })
+
+    expect(drawn(after, above)).toMatchObject({ y: 12, h: 420 })
+    expect(drawn(after, below)).toMatchObject({ y: 444, h: 260 })
+  })
+
   it('ignore half snapping, and go back to their place from full screen', () => {
     const state = load(1470)
     expect(run(state, { type: 'snap', id: 'about', zone: 'left' })).toBe(state)
@@ -267,6 +312,16 @@ describe('turning Tidy off', () => {
     )
 
     expect(docked(state)).toEqual(['games'])
+  })
+
+  it('sends a window to the dock from where it floats when turned on again', () => {
+    const floating = run(open('projects', 'games', 'resume')(load(919)), off)
+    const place = drawn(floating, 'work')
+
+    const again = run(floating, on)
+
+    expect(docked(again)).toEqual(['work'])
+    expect(drawn(again, 'work')).toEqual(place)
   })
 
   it('arranges the floating windows again when it is turned back on', () => {

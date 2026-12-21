@@ -15,7 +15,7 @@ const renderAt = (path = '/') =>
     </MemoryRouter>,
   )
 
-// Windows float where they are put, which with Tidy on is up to the site.
+// For the tests of what floating windows do.
 const floating = () => localStorage.setItem('tidy', 'off')
 
 // By title rather than by role: a minimized window is hidden from the
@@ -397,7 +397,7 @@ describe('dragging', () => {
   })
 })
 
-// The ask: "I'd like the windows to stay tidy", with a switch for floating ones.
+// Windows are arranged so none covers another, and a switch lets them float.
 describe('Tidy', () => {
   const resizeTo = (w: number, h: number) => {
     vi.stubGlobal('innerWidth', w)
@@ -465,6 +465,37 @@ describe('Tidy', () => {
     fireEvent.keyDown(titlebar('Selected work'), { key: 'ArrowRight', shiftKey: true })
     expect(at('Selected work')[2]).toBe(610)
     expect(at('About')[2]).toBe(420)
+  })
+
+  it('swaps and resizes up and down a column with the arrow keys', () => {
+    resizeTo(919, 811)
+    renderAt('/')
+    for (const name of ['Projects', 'Games']) {
+      fireEvent.click(dock().getByRole('button', { name }))
+    }
+    const [, top, , height] = at('About')
+    expect([top, height]).toEqual([12, 340])
+
+    fireEvent.keyDown(titlebar('About'), { key: 'ArrowDown' })
+    expect([at('About')[1], at('About')[3]]).toEqual([364, 340])
+
+    // At the bottom of its column, About grows by taking from the one above.
+    fireEvent.keyDown(titlebar('About'), { key: 'ArrowDown', shiftKey: true })
+    expect([at('About')[1], at('About')[3]]).toEqual([340, 364])
+  })
+
+  it('leaves full screen on an arrow key before rearranging anything', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    for (const shiftKey of [false, true]) {
+      fireEvent.doubleClick(titlebar('About'))
+      expect(win('About')).toHaveAttribute('data-mode', 'full')
+
+      fireEvent.keyDown(titlebar('About'), { key: 'ArrowRight', shiftKey })
+
+      expect(win('About')).toHaveAttribute('data-mode', 'normal')
+      expect([at('About')[0], at('About')[2]]).toEqual([250, 430])
+    }
   })
 
   it('resizes both neighbours when the gap between them is dragged', () => {
