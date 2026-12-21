@@ -11,6 +11,7 @@
     --jw-bar: #ece6d3;
     --jw-line: #1b1b2f;
     --jw-contour: #c4cce3;
+    --jw-handle: #7d84a3;
     --jw-accent: #ee8a3a;
     --jw-accent-ink: #1b1b2f;
     --jw-link: #1c4bb0;
@@ -31,6 +32,7 @@
     --jw-bar: #1d2142;
     --jw-line: #343a6c;
     --jw-contour: #252a57;
+    --jw-handle: #5b6299;
     --jw-accent: #f6b04c;
     --jw-accent-ink: #1a1405;
     --jw-link: #8fb8ff;
@@ -484,9 +486,9 @@
     background: linear-gradient(
       135deg,
       transparent 52%,
-      var(--jw-line) 52% 58%,
+      var(--jw-handle) 52% 58%,
       transparent 58% 70%,
-      var(--jw-line) 70% 76%,
+      var(--jw-handle) 70% 76%,
       transparent 76%
     );
   }
@@ -497,10 +499,12 @@
     opacity: 0.96;
     box-shadow: var(--jw-shadow);
   }
-  /* The gaps between arranged windows, which resize them when dragged. */
+  /* The gaps between arranged windows and their free edges, which resize them when
+     dragged. Over the windows, so that the border can be dragged too, and under one
+     that is being moved. */
   .jw-seam {
     position: absolute;
-    z-index: 1;
+    z-index: 9000;
     touch-action: none;
   }
   .jw-seam::after {
@@ -516,6 +520,13 @@
   .jw-seam:hover::after,
   .jw-seam:active::after {
     opacity: 1;
+  }
+  /* Out past the light theme's hard shadow, which would swallow it. */
+  .jw-seam[data-seam='bottom']::after {
+    margin-bottom: 1px;
+  }
+  .jw-seam[data-seam='right']::after {
+    margin-right: 1px;
   }
   .jw-seam-col {
     cursor: col-resize;

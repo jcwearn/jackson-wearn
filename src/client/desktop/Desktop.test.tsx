@@ -476,10 +476,40 @@ describe('Tidy', () => {
     expect(at('Selected work')[0]).toBe(250)
     expect(at('About')[0]).toBe(870)
 
-    // About is 430 wide and gives up no more than the 10 above the smallest width.
+    // Selected work has free space beyond About, so About keeps its width.
     fireEvent.keyDown(titlebar('Selected work'), { key: 'ArrowRight', shiftKey: true })
-    expect(at('Selected work')[2]).toBe(610)
-    expect(at('About')[2]).toBe(420)
+    expect(at('Selected work')[2]).toBe(624)
+    expect(at('About')[2]).toBe(430)
+  })
+
+  // The approved handles: a corner on every window, and each free edge and gap.
+  it('gives a lone window a corner and two edges, and drags them', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Close Selected work' }))
+    const handles = () => [...document.querySelectorAll<HTMLElement>('[data-seam]')]
+    expect(handles().map((h) => h.dataset.seam)).toEqual(['bottom', 'right'])
+    const pull = (handle: Element, x: number, y: number) => {
+      fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 0, clientY: 0 })
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: x, clientY: y })
+      fireEvent.pointerUp(handle, { pointerId: 1 })
+    }
+
+    pull(handles()[0], 50, -40)
+    expect([at('About')[2], at('About')[3]]).toEqual([430, 600])
+    pull(handles()[1], 50, -40)
+    expect([at('About')[2], at('About')[3]]).toEqual([480, 600])
+    pull(win('About').querySelector('.jw-resize')!, 20, 20)
+    expect([at('About')[2], at('About')[3]]).toEqual([500, 620])
+  })
+
+  it('takes the edge handles away while a window fills the screen', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+
+    fireEvent.doubleClick(titlebar('About'))
+
+    expect(document.querySelectorAll('[data-seam]')).toHaveLength(0)
   })
 
   it('swaps and resizes up and down a column with the arrow keys', () => {

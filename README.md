@@ -11,9 +11,15 @@ when the row gets too wide it slides over the icons, which the dock and the menu
 then do the windows share the space in columns and rows, none smaller than 420 by 260. Icons fade
 while windows cover them. When no more fit, the window used longest ago goes to the dock and the new
 one takes its place; windows sent away by a smaller browser return when it grows. Dragging a window
-onto another swaps them, the gaps between windows resize them, and closing or minimizing one gives the
-others room. From the keyboard, arrows on a title bar swap neighbors and Shift with arrows resizes.
-The rules are in `desktop/tiling.ts`.
+onto another swaps them, and closing or minimizing one gives the others room. From the keyboard,
+arrows on a title bar swap neighbors.
+
+Every window has a corner to resize it from, and each gap, free bottom edge and free right edge can be
+dragged too; its bar shows under the pointer. A corner or free edge changes one window: those to its
+right move along, and give up width only once the free space is used. A gap trades between the two
+windows beside it, and that trade lasts until a window opens or closes. A size given by a corner or
+edge lasts until the window is closed or the page reloads, giving way while there is no room for it.
+Shift with arrows on a title bar does what the corner does. The rules are in `desktop/tiling.ts`.
 
 The Tidy switch in the menu bar, on by default and remembered by the browser, turns that off. Windows
 then go back to the places they floated at, and can be dragged, resized and snapped to a half or the
