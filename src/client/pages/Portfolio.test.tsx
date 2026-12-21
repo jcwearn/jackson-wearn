@@ -10,7 +10,7 @@ const rowName = (p: Project) => (p.featured ? `${p.name}, selected work` : p.nam
 const inFolder = (id: string) => projects.filter((p) => p.category === id)
 const builtWith = (tag: string) => projects.filter((p) => p.tags.includes(tag)).map(rowName)
 const featured = projects.filter((p) => p.featured).map(rowName)
-const lastFile = inFolder(categories.at(-1)!.id).at(-1)!
+const lastFile = inFolder(categories.slice(-1)[0].id).slice(-1)[0]
 const row = (name: string) => screen.getByRole('treeitem', { name })
 const file = (p: Project) => row(rowName(p))
 const pick = (p: Project) => fireEvent.click(file(p))
