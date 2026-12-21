@@ -66,8 +66,8 @@ const Resume: React.FC = () => (
     <SectionHeading>Skills</SectionHeading>
     <dl className="mt-3 space-y-2">
       {skills.groups.map((group) => (
-        <div key={group.label} className="sm:flex sm:gap-3">
-          <dt className="font-bold sm:w-36 sm:shrink-0">{group.label}</dt>
+        <div key={group.label} className="@md:flex @md:gap-3">
+          <dt className="font-bold @md:w-36 @md:shrink-0">{group.label}</dt>
           <dd className="jw-muted">{group.text}</dd>
         </div>
       ))}
@@ -76,7 +76,7 @@ const Resume: React.FC = () => (
     <SectionHeading>Education</SectionHeading>
     <ul className="mt-3 space-y-1">
       {education.entries.map((entry) => (
-        <li key={entry.degree} className="sm:flex sm:justify-between sm:gap-3">
+        <li key={entry.degree} className="@md:flex @md:justify-between @md:gap-3">
           <span>{entry.degree}</span>
           {entry.detail && <span className="text-sm jw-muted">{entry.detail}</span>}
         </li>

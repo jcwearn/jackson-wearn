@@ -315,6 +315,46 @@ describe('keyboard', () => {
   })
 })
 
+// The ask: open windows adjust when the browser is made smaller, and come back
+// when it is made larger. The sizes are the reporter's.
+describe('resizing the browser', () => {
+  const resizeTo = (w: number, h: number) => {
+    vi.stubGlobal('innerWidth', w)
+    vi.stubGlobal('innerHeight', h)
+    fireEvent(window, new Event('resize'))
+  }
+  const box = (name: string) => {
+    const { left, width } = win(name).style
+    return { left, width }
+  }
+
+  it('draws Selected work inside a narrower browser, and where it was in a wider one', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
+
+    resizeTo(919, 811)
+    expect(box('Selected work')).toEqual({ left: '466px', width: '437px' })
+
+    resizeTo(1470, 811)
+    expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
+  })
+
+  it('un-snaps from the keyboard to the place the window had, not to one a small browser gave', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    const bar = titlebar('Selected work')
+    fireEvent.keyDown(bar, { key: 'ArrowRight', altKey: true })
+
+    resizeTo(919, 811)
+    fireEvent.keyDown(bar, { key: 'ArrowDown', altKey: true })
+    expect(box('Selected work')).toEqual({ left: '466px', width: '437px' })
+
+    resizeTo(1470, 811)
+    expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
+  })
+})
+
 describe('dragging', () => {
   // jsdom has no layout, so pointer coordinates are the workspace's own.
   it('snaps to the left half when released at the left edge, and restores when dragged away', () => {

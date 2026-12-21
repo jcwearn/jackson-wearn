@@ -5,7 +5,12 @@ that also handles the contact form.
 
 The site is a desktop: a menu bar, desktop icons, a dock and windows you can drag, resize, minimize,
 maximize and snap to a half or the whole screen, and a click on the bare desktop (or the dock's Show
-desktop button) slides them all aside until the next click. About, Selected work, Projects, Games,
+desktop button) slides them all aside until the next click. As the browser gets
+smaller the windows slide left over the desktop icons, which the dock and the menu bar repeat, then
+narrow, then overlap, and they shorten to stay above the dock. They go back as it grows again. A
+minimized window gives up its space and comes back over the others. A window left hanging off a side
+or lying under the dock stays that way until the browser is narrower, or shorter, than it was then.
+About, Selected work, Projects, Games,
 Resume, Contact, a Terminal, a Browser for the live sites and a Trash are windows. The Terminal is a
 small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game`). Three of them have real URLs: `/`
 (About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link
@@ -76,6 +81,9 @@ category appears in the Games window and as a program in the terminal's `games` 
 `url` opens in the Browser window, so that site has to allow `jacksonwearn.com` to frame it: one that
 sends `X-Frame-Options: DENY` shows an empty frame. This site's own entry is the exception. Opening it
 from inside itself shows an alert (`AlreadyHere.tsx`) instead.
+
+A window can be far narrower than the browser, so what is inside one lays itself out with container
+variants (`@md:`, `@2xl:`), which follow the window, and not `md:` or `lg:`, which follow the browser.
 
 ## The resume page
 

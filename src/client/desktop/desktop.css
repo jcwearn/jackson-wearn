@@ -193,7 +193,8 @@
   .jw-icons {
     position: absolute;
     left: 14px;
-    top: 14px;
+    /* Where a new window's top edge is: higher, the icons show above one that covers them. */
+    top: 20px;
     display: grid;
     grid-template-columns: repeat(2, 88px);
     grid-auto-rows: 94px;

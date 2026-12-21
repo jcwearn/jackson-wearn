@@ -15,6 +15,7 @@ export type DesktopApi = {
   minimize: (id: AppId) => void
   toggleMaximize: (id: AppId) => void
   snap: (id: AppId, zone: SnapZone) => void
+  restore: (id: AppId) => void
   move: (id: AppId, x: number, y: number) => void
   resize: (id: AppId, w: number, h: number) => void
   restoreAt: (id: AppId, px: number, py: number) => void
