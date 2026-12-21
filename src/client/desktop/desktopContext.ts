@@ -21,8 +21,10 @@ export type DesktopApi = {
   /** True while show desktop has every window off screen. */
   peek: boolean
   togglePeek: () => void
-  /** Show a live site in the Browser window. */
+  /** Show a live site in the Browser window. This site gets the AlreadyHere alert instead. */
   openSite: (url: string) => void
+  alreadyHere: boolean
+  setAlreadyHere: (shown: boolean) => void
   browserUrl: string | null
   setBrowserUrl: (url: string | null) => void
   /** The zone a drag is about to snap to, so the desktop can draw it. */

@@ -1,14 +1,5 @@
-# Who may show this site in a frame, and Cache-Control for the share cards.
+# Cache-Control for the share cards, and nothing else.
 #
-# frame-ancestors, not X-Frame-Options: that header cannot name another site, and
-# sending it as well would block the listed ones in any browser that honors it
-# over the policy. The list is the same as World Clock's. Its last entry is for
-# this repo's per-branch previews: a CSP wildcard must be the whole first label,
-# so it cannot be narrowed to `*-jackson-wearn`, but only Workers in this
-# Cloudflare account can answer under that name.
-/*
-  Content-Security-Policy: frame-ancestors https://jacksonwearn.com https://www.jacksonwearn.com https://*.jacksonwearn.workers.dev
-
 # The card is not fingerprinted the way /assets/* is, and scrapers cache hard.
 # A day is long enough to be free and short enough that replacing the card
 # actually lands.

@@ -1,6 +1,6 @@
 import React from 'react'
 import { IoBookOutline, IoOpenOutline } from 'react-icons/io5'
-import { isNestedCopy, siteShortcuts } from '../../desktop/apps'
+import { siteShortcuts } from '../../desktop/apps'
 import { useDesktop } from '../../desktop/desktopContext'
 
 const hostOf = (url: string) => new URL(url).host
@@ -12,24 +12,17 @@ const BrowserScreen: React.FC = () => {
 
   return (
     <div className="jwm-browser">
-      {url && !isNestedCopy(url) ? (
+      {url ? (
         <iframe
           key={url}
           title={hostOf(url)}
           src={url}
           className="jw-frame"
           referrerPolicy="no-referrer"
-          // Both flags for the reasons given in BrowserWindow.
+          // As in BrowserWindow: every URL here is another origin.
           // oxlint-disable-next-line react/iframe-missing-sandbox
           sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox"
         />
-      ) : url ? (
-        <div className="jwm-screen jwm-blocked" role="status">
-          <p>You are already in {hostOf(url)}.</p>
-          <a className="jwm-pill" href={url} target="_blank" rel="noopener noreferrer">
-            Open in a new tab
-          </a>
-        </div>
       ) : (
         <div className="jwm-screen">
           <p className="jwm-favorites-title">Favorites</p>

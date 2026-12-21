@@ -445,47 +445,22 @@ describe('sites', () => {
     expect(frame).toHaveAttribute('src', clock.url)
   })
 
-  // The ask: jacksonwearn.com opens inside its own Browser window.
-  it('frames this site in its own Browser window', () => {
+  // The ask: a cheeky alert when opening jacksonwearn.com from within it.
+  it('answers opening this site from inside itself with an alert, not a window', () => {
     renderAt('/portfolio')
 
     fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
 
-    const frame = within(win('Browser')).getByTitle('jacksonwearn.com')
-    expect(frame).toHaveAttribute('src', 'https://jacksonwearn.com')
-  })
+    const alert = screen.getByRole('alertdialog', { name: 'Nice try' })
+    expect(alert).toHaveAccessibleDescription(/already on jacksonwearn\.com/)
+    expect(findWin('Browser')).toBeNull()
 
-  // The ask: the site cannot nest inside itself without end.
-  it('does not open this site again in a framed copy, and still opens the others', () => {
-    vi.stubGlobal('top', {})
-    renderAt('/portfolio')
+    fireEvent.click(within(alert).getByRole('button', { name: 'Fair enough' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
 
+    // The second try gets it too.
     fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
-
-    const browser = within(win('Browser'))
-    expect(browser.queryByTitle('jacksonwearn.com')).toBeNull()
-    expect(browser.getByRole('status')).toHaveTextContent(/already in jacksonwearn\.com/)
-    expect(browser.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
-      'href',
-      'https://jacksonwearn.com',
-    )
-
-    fireEvent.click(browser.getByRole('button', { name: 'World Clock' }))
-    expect(browser.getByTitle('clock.jacksonwearn.com')).toBeInTheDocument()
-  })
-
-  // A bug found with this site in its own Browser window: the copy took focus as
-  // it loaded, out of the form the visitor was typing in.
-  it('leaves focus alone when a framed copy loads, until the visitor is in it', () => {
-    vi.stubGlobal('top', {})
-    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
-    renderAt('/')
-    expect(document.body).toHaveFocus()
-
-    hasFocus.mockReturnValue(true)
-    fireEvent.click(dock().getByRole('button', { name: 'Contact' }))
-    expect(win('Contact')).toHaveFocus()
-    hasFocus.mockRestore()
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
 
   it('lets a modified click through to the browser', () => {
@@ -790,20 +765,20 @@ describe('phone', () => {
     expect(screen.getByTitle(/borderline/i)).toBeInTheDocument()
   })
 
-  // The ask: the site opens in its own browser, without nesting inside itself.
-  it.each([
-    ['frames this site', false],
-    ['does not open this site again in a framed copy', true],
-  ])('%s in the Browser app', (_what, framed) => {
+  // The ask: a cheeky alert when opening jacksonwearn.com from within it.
+  it('answers opening this site from inside itself with an alert, and stays put', () => {
     phone()
-    if (framed) vi.stubGlobal('top', {})
     renderAt('/portfolio')
 
     fireEvent.click(screen.getByRole('button', { name: /Jackson Wearn/ }))
     fireEvent.click(screen.getByRole('link', { name: 'Visit Jackson Wearn' }))
 
-    expect(app('Browser')).toBeInTheDocument()
-    expect(screen.queryByTitle('jacksonwearn.com') === null).toBe(framed)
-    expect(screen.queryByText('You are already in jacksonwearn.com.') !== null).toBe(framed)
+    fireEvent.click(
+      within(screen.getByRole('alertdialog', { name: 'Nice try' })).getByRole('button', {
+        name: 'Fair enough',
+      }),
+    )
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(app('Jackson Wearn')).toBeInTheDocument()
   })
 })

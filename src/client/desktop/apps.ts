@@ -60,7 +60,13 @@ export function startupRect(id: AppId, index: number, bounds: Size): Rect {
 
 export type Shortcut = { id: string; label: string; url: string }
 
-/** The Browser window's bookmarks. None of them has a desktop icon: games launch from Games. */
+/**
+ * The Browser window's bookmarks. None of them has a desktop icon: games launch from Games.
+ *
+ * World Clock's frame-ancestors policy (set in its own repo) names
+ * jacksonwearn.com, www and the workers.dev previews, so on localhost its frame
+ * stays empty.
+ */
 export const siteShortcuts: Shortcut[] = [
   { id: 'wedding', label: 'Wedding site', url: 'https://anupamaandjackson.com' },
   { id: 'borderline', label: 'Borderline', url: 'https://borderline.golf' },
@@ -69,18 +75,7 @@ export const siteShortcuts: Shortcut[] = [
   { id: 'clock', label: 'World Clock', url: 'https://clock.jacksonwearn.com' },
 ]
 
-/** Whether this page is itself being shown in a frame. */
-export const inFrame = () => window.self !== window.top
-
 const OWN_HOSTS = new Set(['jacksonwearn.com', 'www.jacksonwearn.com'])
 
-/**
- * This site opens in its own Browser window, but a copy already in a frame does
- * not open another. Browsers only stop a frame whose URL matches one above it,
- * and the URL here changes with the front window, so without this each copy
- * could open the next.
- *
- * This site and World Clock name jacksonwearn.com, www and the workers.dev
- * previews in frame-ancestors, so on localhost both frames stay empty.
- */
-export const isNestedCopy = (url: string) => inFrame() && OWN_HOSTS.has(new URL(url).hostname)
+/** Whether a link leads back to this site, which gets an alert rather than a Browser window. */
+export const isThisSite = (url: string) => OWN_HOSTS.has(new URL(url).hostname)

@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { apps, inFrame } from './apps'
+import { apps } from './apps'
 import { playGenie } from './genie'
 import { useDesktop } from './desktopContext'
 import { type AppId, MIN_SIZE, effectiveRect, restoredRect, snapZoneAt } from './windowManager'
@@ -97,9 +97,6 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     const was = previous.current
     previous.current = { front, openCount }
     if (!front || ref.current?.contains(document.activeElement)) return
-    // focus() in a frame takes the keyboard from the page around it, so a copy
-    // that finishes loading would swallow what the visitor is typing out there.
-    if (inFrame() && !document.hasFocus()) return
     if (!was.front || was.openCount !== openCount) ref.current?.focus({ preventScroll: true })
   }, [front, openCount])
 

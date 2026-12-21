@@ -1,17 +1,13 @@
 import React from 'react'
-import { isNestedCopy, siteShortcuts } from '../desktop/apps'
+import { siteShortcuts } from '../desktop/apps'
 import { useDesktop } from '../desktop/desktopContext'
 
 const hostOf = (url: string) => new URL(url).host
 
-/**
- * A small browser: bookmarks, a New tab button and a frame. In a framed copy of
- * this site, opening the site again shows a note in place of the frame.
- */
+/** A small browser: bookmarks, a New tab button and a frame. */
 const BrowserWindow: React.FC = () => {
   const d = useDesktop()
   const url = d.browserUrl
-  const nested = url !== null && isNestedCopy(url)
 
   return (
     <div className="jw-browser">
@@ -46,15 +42,7 @@ const BrowserWindow: React.FC = () => {
           </li>
         ))}
       </ul>
-      {nested ? (
-        <div className="jw-newtab" role="status">
-          <h3 className="jw-serif text-xl font-bold">You are already in {hostOf(url)}</h3>
-          <p className="jw-muted mx-auto mt-2 max-w-sm text-sm">
-            This copy of the site is running in a Browser window, so it does not open another one
-            inside itself.
-          </p>
-        </div>
-      ) : url ? (
+      {url ? (
         <iframe
           key={url}
           title={hostOf(url)}
@@ -63,9 +51,7 @@ const BrowserWindow: React.FC = () => {
           referrerPolicy="no-referrer"
           // Both flags are needed for these sites to keep their own cookies and
           // storage. The usual escape (a framed page unsandboxing itself) needs the
-          // frame to share our origin, and only this site itself does. Without
-          // allow-same-origin its contact form would post from a null origin, which
-          // the Worker refuses, and saving the theme would throw.
+          // frame to share our origin, and every URL here is another origin.
           // oxlint-disable-next-line react/iframe-missing-sandbox
           sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox"
         />

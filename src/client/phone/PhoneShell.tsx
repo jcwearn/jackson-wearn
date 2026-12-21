@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { IoBatteryHalf, IoCellular, IoWifi } from 'react-icons/io5'
 import ThemeToggle from '../components/ThemeToggle'
-import { apps, appForPath } from '../desktop/apps'
+import { apps, appForPath, isThisSite } from '../desktop/apps'
 import { Context, useDesktop } from '../desktop/desktopContext'
 import Clock from '../desktop/Clock'
 import Wallpaper from '../desktop/Wallpaper'
@@ -54,6 +54,10 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
       ...desktop,
       open,
       openSite: (url: string) => {
+        if (isThisSite(url)) {
+          desktop.setAlreadyHere(true)
+          return
+        }
         desktop.setBrowserUrl(url)
         open('browser')
       },
