@@ -1,6 +1,23 @@
 // The desktop's window state, kept as a pure reducer so dragging, snapping and
 // restoring can be tested without a browser. Nothing here touches the DOM.
 
+import {
+  type Column,
+  type Seam,
+  DOCK_RESERVE,
+  arrange,
+  capacity,
+  dragSeam,
+  grow,
+  insert,
+  needsRegroup,
+  remove,
+  replace,
+  swap,
+} from './tiling'
+
+export { DOCK_RESERVE }
+
 export type AppId =
   | 'about'
   | 'work'
@@ -40,6 +57,10 @@ export type WindowState = {
    * It comes back over them, and moves further over them before it narrows.
    */
   apart?: boolean
+  /** Sent to the dock by the arrangement, so it comes back when there is room. */
+  auto?: boolean
+  /** Where the arrangement last drew it, which is where it flies to the dock from. */
+  last?: Rect
   mode: Mode
   minimized: boolean
   z: number
@@ -54,13 +75,17 @@ export type DesktopState = {
   nextZ: number
   /** Bumps whenever something is opened, so the opened window can take focus. */
   openCount: number
+  /** While on, the site arranges the windows and each one's own place is only remembered. */
+  tidy: boolean
+  /** The arrangement, left to right. Empty while Tidy is off. */
+  columns: Column[]
+  /** Bumps whenever windows are rearranged in one step, so that they glide. */
+  shuffles: number
 }
 
 /** What a window's drawn place depends on besides the window. */
-type Space = Pick<DesktopState, 'bounds' | 'slide'>
-
-/** Room left at the bottom so a maximized window never sits under the dock. */
-export const DOCK_RESERVE = 74
+type Space = Pick<DesktopState, 'bounds' | 'slide'> &
+  Partial<Pick<DesktopState, 'tidy' | 'columns'>>
 export const MIN_SIZE: Size = { w: 300, h: 200 }
 /** How close to an edge the pointer must be on release to snap. */
 export const SNAP_EDGE = 10
@@ -191,7 +216,31 @@ const staysApart = (win: WindowState, space: Space): boolean =>
 
 /** What a window is actually drawn at, whatever its mode. */
 export function effectiveRect(win: WindowState, space: Space): Rect {
-  return win.mode === 'normal' ? normalRect(win, space) : zoneRect(win.mode, space.bounds)
+  if (win.mode !== 'normal') return zoneRect(win.mode, space.bounds)
+  if (space.tidy) {
+    const arranged = arrange(space.columns ?? [], space.bounds)[win.id] ?? win.last
+    if (arranged) return arranged
+  }
+  return normalRect(win, space)
+}
+
+/** What letting go of a dragged window at this point would do while Tidy is on. */
+export type Drop = { kind: 'full' | 'home'; rect: Rect } | { kind: 'swap'; rect: Rect; with: AppId }
+
+export function dropAt(state: DesktopState, id: AppId, px: number, py: number): Drop | null {
+  if (py <= SNAP_EDGE) return { kind: 'full', rect: zoneRect('full', state.bounds) }
+  const rects = arrange(state.columns, state.bounds)
+  const home = rects[id]
+  if (!home) return null
+  // Half the gap counts as the window, so there is no dead strip between two.
+  const near = 6
+  const under = (Object.entries(rects) as [AppId, Rect][]).find(
+    ([, r]) =>
+      px >= r.x - near && px < r.x + r.w + near && py >= r.y - near && py < r.y + r.h + near,
+  )
+  return under && under[0] !== id
+    ? { kind: 'swap', rect: under[1], with: under[0] }
+    : { kind: 'home', rect: home }
 }
 
 /**
@@ -221,8 +270,18 @@ export type Action =
   /** First movement of a drag on a snapped window: restore its size under the pointer. */
   | { type: 'restoreAt'; id: AppId; px: number; py: number }
   | { type: 'setBounds'; bounds: Size }
+  | { type: 'setTidy'; tidy: boolean }
+  | { type: 'swap'; id: AppId; with: AppId }
+  /** A gap dragged by `delta` from where the arrangement was when it was picked up. */
+  | { type: 'dragSeam'; from: Column[]; seam: Seam; delta: number }
+  /** Resize from the keyboard while Tidy is on. */
+  | { type: 'grow'; id: AppId; w: number; h: number }
 
-export function createState(bounds: Size, opened: { id: AppId; rect: Rect }[]): DesktopState {
+export function createState(
+  bounds: Size,
+  opened: { id: AppId; rect: Rect }[],
+  tidy = false,
+): DesktopState {
   const windows = opened.map((w, i) => ({
     id: w.id,
     rect: w.rect,
@@ -232,13 +291,23 @@ export function createState(bounds: Size, opened: { id: AppId; rect: Rect }[]): 
     // The last one listed is in front.
     z: i + 1,
   }))
-  return {
+  const state: DesktopState = {
     bounds,
     slide: slideFor(windows, bounds),
     windows,
     nextZ: windows.length + 1,
     openCount: 0,
+    tidy,
+    columns: [],
+    shuffles: 0,
   }
+  // The front window takes the first place, on the left.
+  return tidy
+    ? regroup(
+        state,
+        [...windows].reverse().map((w) => w.id),
+      )
+    : state
 }
 
 /** The window in front: the highest z that is not minimized. */
@@ -275,6 +344,101 @@ const raise = (state: DesktopState, id: AppId): DesktopState => {
   return { ...update(state, id, (w) => ({ ...w, z: state.nextZ })), nextZ: state.nextZ + 1 }
 }
 
+/** Takes a window out of the arrangement into the dock. */
+const tuck = (state: DesktopState, id: AppId, auto: boolean): DesktopState => ({
+  ...update(state, id, (w) => ({
+    ...w,
+    minimized: true,
+    auto,
+    last: effectiveRect(w, state),
+    mode: 'normal',
+  })),
+  columns: remove(state.columns, id, state.bounds),
+})
+
+/**
+ * Gives an open window a place. With none left, the one used longest ago goes to
+ * the dock and the new one takes exactly its place.
+ */
+function admit(state: DesktopState, id: AppId): DesktopState {
+  const next = insert(state.columns, id, state.bounds)
+  if (next) return { ...state, columns: next }
+  const placed = new Set(state.columns.flatMap((c) => c.items.map((i) => i.id)))
+  const oldest = state.windows.filter((w) => placed.has(w.id)).sort((a, b) => a.z - b.z)[0]
+  return {
+    ...tuck(state, oldest.id, true),
+    columns: replace(state.columns, oldest.id, id, state.bounds),
+  }
+}
+
+/** Places these windows afresh, in this order. Those used longest ago wait in the dock. */
+function regroup(state: DesktopState, ids: AppId[]): DesktopState {
+  const cap = capacity(state.bounds)
+  const byUse = state.windows.filter((w) => ids.includes(w.id)).sort((a, b) => b.z - a.z)
+  const kept = new Set(byUse.slice(0, cap.cols * cap.rows).map((w) => w.id))
+  const emptied: DesktopState = {
+    ...state,
+    columns: [],
+    windows: state.windows.map((w) => {
+      if (!ids.includes(w.id)) return w
+      const stays = kept.has(w.id)
+      return {
+        ...w,
+        minimized: !stays,
+        auto: !stays,
+        last: stays ? w.last : effectiveRect(w, state),
+      }
+    }),
+  }
+  return ids.filter((id) => kept.has(id)).reduce(admit, emptied)
+}
+
+/** Left to right, then top to bottom: the order someone would read the windows in. */
+function readingOrder(state: DesktopState): AppId[] {
+  return state.windows
+    .filter((w) => !w.minimized)
+    .map((w) => ({ id: w.id, at: effectiveRect(w, state) }))
+    .sort((a, b) => (Math.abs(a.at.x - b.at.x) > 60 ? a.at.x - b.at.x : a.at.y - b.at.y))
+    .map((w) => w.id)
+}
+
+function setTidy(state: DesktopState, tidy: boolean): DesktopState {
+  if (tidy === state.tidy) return state
+  const windows = state.windows.map((w) => ({
+    ...w,
+    mode: 'normal' as const,
+    // Turning Tidy off brings back what it had sent to the dock.
+    minimized: w.minimized && !(w.auto && !tidy),
+    auto: tidy && w.auto,
+  }))
+  const next = { ...state, windows, columns: [], shuffles: state.shuffles + 1 }
+  if (!tidy) return { ...next, tidy }
+  // Read where the windows float before the arrangement takes over.
+  return regroup({ ...next, tidy }, readingOrder({ ...next, tidy: false }))
+}
+
+function setBounds(state: DesktopState, bounds: Size): DesktopState {
+  // The places windows float at follow the browser under the arrangement too, as
+  // if nothing it sent to the dock were there, so turning Tidy off finds them.
+  const floating: DesktopState = {
+    ...state,
+    tidy: false,
+    windows: state.windows.map((w) => (w.auto ? { ...w, minimized: false } : w)),
+  }
+  const next: DesktopState = {
+    ...state,
+    bounds,
+    slide: nextSlide(floating, bounds),
+    windows: state.windows.map((w, i) => ({
+      ...w,
+      apart: staysApart(floating.windows[i], floating),
+    })),
+  }
+  if (!state.tidy || !needsRegroup(state.columns, state.bounds, bounds)) return next
+  const waiting = state.windows.filter((w) => w.auto).sort((a, b) => b.z - a.z)
+  return regroup(next, [...readingOrder(state), ...waiting.map((w) => w.id)])
+}
+
 export function reducer(state: DesktopState, action: Action): DesktopState {
   switch (action.type) {
     case 'open': {
@@ -288,55 +452,78 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
           minimized: false,
           z: state.nextZ,
         }
-        return {
+        const opened = {
           ...state,
           windows: [...state.windows, win],
           nextZ: state.nextZ + 1,
           openCount: state.openCount + 1,
         }
+        return state.tidy ? { ...admit(opened, action.id), shuffles: state.shuffles + 1 } : opened
       }
-      const restored = update(state, action.id, (w) => ({ ...w, minimized: false }))
+      const restored = update(state, action.id, (w) => ({ ...w, minimized: false, auto: false }))
       const raised = existing.minimized
         ? {
             ...update(restored, action.id, (w) => ({ ...w, z: state.nextZ })),
             nextZ: state.nextZ + 1,
           }
         : raise(restored, action.id)
-      return { ...raised, openCount: state.openCount + 1 }
+      const opened = { ...raised, openCount: state.openCount + 1 }
+      return state.tidy && existing.minimized
+        ? { ...admit(opened, action.id), shuffles: state.shuffles + 1 }
+        : opened
     }
     case 'close':
-      return { ...state, windows: state.windows.filter((w) => w.id !== action.id) }
+      return {
+        ...state,
+        windows: state.windows.filter((w) => w.id !== action.id),
+        columns: remove(state.columns, action.id, state.bounds),
+        shuffles: state.shuffles + 1,
+      }
     case 'focus':
       return raise(state, action.id)
     case 'minimize':
-      return update(state, action.id, (w) => ({ ...w, minimized: true }))
+      return state.tidy
+        ? { ...tuck(state, action.id, false), shuffles: state.shuffles + 1 }
+        : update(state, action.id, (w) => ({ ...w, minimized: true }))
     case 'toggleMaximize':
       return update(state, action.id, (w) => ({
         ...w,
         mode: w.mode === 'full' ? 'normal' : 'full',
       }))
     case 'snap':
+      // Halves would lie over the arranged windows.
+      if (state.tidy && action.zone !== 'full') return state
       return update(state, action.id, (w) => ({ ...w, mode: action.zone }))
     case 'restore':
       return update(state, action.id, (w) => ({ ...w, mode: 'normal' }))
     case 'move':
+      if (state.tidy) return state
       return update(state, action.id, (w) =>
         place(w, { ...normalRect(w, state), x: action.x, y: action.y }, state),
       )
     case 'resize':
+      if (state.tidy) return state
       return update(state, action.id, (w) =>
         place(w, { ...effectiveRect(w, state), w: action.w, h: action.h }, state, true),
       )
     case 'restoreAt':
+      if (state.tidy) return update(state, action.id, (w) => ({ ...w, mode: 'normal' }))
       return update(state, action.id, (w) =>
         w.mode === 'normal' ? w : place(w, restoredRect(w, action.px, action.py, state), state),
       )
     case 'setBounds':
+      return setBounds(state, action.bounds)
+    case 'setTidy':
+      return setTidy(state, action.tidy)
+    case 'swap':
       return {
         ...state,
-        bounds: action.bounds,
-        slide: nextSlide(state, action.bounds),
-        windows: state.windows.map((w) => ({ ...w, apart: staysApart(w, state) })),
+        columns: swap(state.columns, action.id, action.with, state.bounds),
+        shuffles: state.shuffles + 1,
       }
+    case 'dragSeam':
+      return { ...state, columns: dragSeam(action.from, action.seam, action.delta, state.bounds) }
+    case 'grow':
+      return { ...state, columns: grow(state.columns, action.id, action.w, action.h, state.bounds) }
   }
 }

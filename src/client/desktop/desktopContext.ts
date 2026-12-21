@@ -1,5 +1,9 @@
 import { createContext, useContext } from 'react'
-import type { AppId, DesktopState, SnapZone } from './windowManager'
+import type { Column, Seam } from './tiling'
+import type { AppId, DesktopState, Rect, SnapZone } from './windowManager'
+
+/** Where a dragged window is about to go, and in words when it is not plain. */
+export type Ghost = { rect: Rect; label?: string }
 
 export type DesktopApi = {
   state: DesktopState
@@ -22,15 +26,21 @@ export type DesktopApi = {
   /** True while show desktop has every window off screen. */
   peek: boolean
   togglePeek: () => void
+  /** The visitor's Tidy setting. `state.tidy` is whether windows are arranged now. */
+  tidy: boolean
+  toggleTidy: () => void
+  swap: (id: AppId, other: AppId) => void
+  dragSeam: (from: Column[], seam: Seam, delta: number) => void
+  grow: (id: AppId, w: number, h: number) => void
   /** Show a live site in the Browser window. This site gets the AlreadyHere alert instead. */
   openSite: (url: string) => void
   alreadyHere: boolean
   setAlreadyHere: (shown: boolean) => void
   browserUrl: string | null
   setBrowserUrl: (url: string | null) => void
-  /** The zone a drag is about to snap to, so the desktop can draw it. */
-  ghost: SnapZone | null
-  setGhost: (zone: SnapZone | null) => void
+  /** What a drag is about to do, so the desktop can draw it. */
+  ghost: Ghost | null
+  setGhost: (ghost: Ghost | null) => void
 }
 
 export const Context = createContext<DesktopApi | null>(null)

@@ -2,21 +2,34 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { apps } from './apps'
 import { playGenie } from './genie'
 import { useDesktop } from './desktopContext'
-import { type AppId, MIN_SIZE, effectiveRect, restoredRect, snapZoneAt } from './windowManager'
+import { neighbor } from './tiling'
+import {
+  type AppId,
+  type Rect,
+  MIN_SIZE,
+  dropAt,
+  effectiveRect,
+  restoredRect,
+  snapZoneAt,
+  zoneRect,
+} from './windowManager'
 
 const KEY_STEP = 24
 /** How long a minimize, restore, maximize or snap takes. The stylesheet's transitions match. */
 const MOVE_MS = 350
+/** Above every other window while it is dragged over them. */
+const HELD_Z = 10000
 /** Minimize and restore take longer, so the pinch toward the dock can be seen. */
 const FLIGHT_MS = 600
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-type Drag = { px: number; py: number; x: number; y: number; moved: boolean }
+type Drag = { px: number; py: number; x: number; y: number; w: number; h: number; moved: boolean }
 type ResizeDrag = { px: number; py: number; w: number; h: number }
 
 /**
- * One window: title bar, three controls, a body and a corner to resize from.
+ * One window: title bar, three controls, a body and, while it floats, a corner to
+ * resize from.
  * Positions are applied as inline style because they change on every pointer
  * move; everything else is stylesheet.
  */
@@ -33,17 +46,25 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const front = d.frontId === id
   const rect = effectiveRect(win, d.state)
 
-  // Maximize, snap and restore glide between rectangles. Dragging and resizing
-  // must not: the window has to stay under the pointer. So the glide is switched
-  // on by the handlers that ask for a new rectangle and off when a drag starts.
+  // With Tidy on, a dragged window only follows the pointer until it is let go:
+  // the arrangement decides where it lands.
+  const [held, setHeld] = useState<Rect | null>(null)
+
+  // Maximize, snap, restore and rearranging glide between rectangles. Dragging
+  // and resizing must not: the window has to stay under the pointer. So the glide
+  // is switched on by what asks for a new rectangle and off when a drag starts.
+  const [glides, setGlides] = useState(0)
   const [gliding, setGliding] = useState(false)
-  const glideTimer = useRef(0)
   const glide = (on: boolean) => {
-    window.clearTimeout(glideTimer.current)
     setGliding(on)
-    if (on) glideTimer.current = window.setTimeout(() => setGliding(false), MOVE_MS + 60)
+    if (on) setGlides((n) => n + 1)
   }
-  useEffect(() => () => window.clearTimeout(glideTimer.current), [])
+  // Counted, so a second glide starts its own time rather than ending on the first's.
+  useEffect(() => {
+    if (glides === 0) return
+    const timer = window.setTimeout(() => setGliding(false), MOVE_MS + 60)
+    return () => window.clearTimeout(timer)
+  }, [glides])
   const toggleMax = () => {
     glide(true)
     d.toggleMaximize(id)
@@ -57,9 +78,18 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   // only hidden (out of the tab order and the accessibility tree) once it lands.
   const [settled, setSettled] = useState(win.minimized)
   const [wasMinimized, setWasMinimized] = useState(win.minimized)
-  if (wasMinimized !== win.minimized) {
+  const [shuffles, setShuffles] = useState(d.state.shuffles)
+  if (wasMinimized !== win.minimized || shuffles !== d.state.shuffles) {
     setWasMinimized(win.minimized)
-    if (!win.minimized) setSettled(false)
+    setShuffles(d.state.shuffles)
+    // A window on its way to or from the dock is measured where it is drawn, so
+    // that one must be in place already.
+    if (wasMinimized !== win.minimized) {
+      if (!win.minimized) setSettled(false)
+      setGliding(false)
+    } else {
+      glide(true)
+    }
   }
   // No flight where there is nothing to see it, or nothing to run it.
   const instant = reducedMotion() || typeof HTMLElement.prototype.animate !== 'function'
@@ -110,7 +140,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return
     d.focus(id)
     const { px, py } = local(e)
-    drag.current = { px, py, x: rect.x, y: rect.y, moved: false }
+    drag.current = { px, py, x: rect.x, y: rect.y, w: rect.w, h: rect.h, moved: false }
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
 
@@ -121,23 +151,62 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     if (!s.moved && Math.hypot(px - s.px, py - s.py) < 4) return
     if (!s.moved) glide(false)
     if (!s.moved && win.mode !== 'normal') {
-      const restored = restoredRect(win, px, py, d.state)
+      // Arranged, it comes away at the size of its place; floating, at its own.
+      const restored = d.state.tidy
+        ? effectiveRect({ ...win, mode: 'normal' }, d.state)
+        : restoredRect(win, px, py, d.state)
+      const along = rect.w > 0 ? (px - rect.x) / rect.w : 0.5
+      const x = d.state.tidy ? px - restored.w * along : restored.x
+      const y = d.state.tidy ? Math.max(py - 16, 0) : restored.y
       d.restoreAt(id, px, py)
-      Object.assign(s, { x: restored.x, y: restored.y, px, py })
+      Object.assign(s, { x, y, w: restored.w, h: restored.h, px, py })
     }
     s.moved = true
-    d.move(id, s.x + (px - s.px), s.y + (py - s.py))
-    d.setGhost(snapZoneAt(px, py, d.state.bounds))
+    const to = { x: s.x + (px - s.px), y: s.y + (py - s.py) }
+    if (!d.state.tidy) {
+      d.move(id, to.x, to.y)
+      const zone = snapZoneAt(px, py, d.state.bounds)
+      d.setGhost(zone && { rect: zoneRect(zone, d.state.bounds) })
+      return
+    }
+    setHeld({ x: to.x, y: Math.max(to.y, 0), w: s.w, h: s.h })
+    const drop = dropAt(d.state, id, px, py)
+    d.setGhost(
+      drop && {
+        rect: drop.rect,
+        label:
+          drop.kind === 'swap'
+            ? `Swap with ${apps[drop.with].title}`
+            : drop.kind === 'full'
+              ? 'Fill the screen'
+              : 'Back to its place',
+      },
+    )
+  }
+
+  const endDrag = () => {
+    drag.current = null
+    setHeld(null)
+    d.setGhost(null)
   }
 
   const onTitleUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = drag.current
-    drag.current = null
-    if (!s?.moved) return
+    if (!s?.moved) {
+      drag.current = null
+      return
+    }
     const { px, py } = local(e)
-    const zone = snapZoneAt(px, py, d.state.bounds)
-    d.setGhost(null)
-    if (zone) snapTo(zone)
+    endDrag()
+    if (!d.state.tidy) {
+      const zone = snapZoneAt(px, py, d.state.bounds)
+      if (zone) snapTo(zone)
+      return
+    }
+    glide(true)
+    const drop = dropAt(d.state, id, px, py)
+    if (drop?.kind === 'full') snapTo('full')
+    else if (drop?.kind === 'swap') d.swap(id, drop.with)
   }
 
   const onTitleKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -148,11 +217,15 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     e.preventDefault()
     if (e.altKey) {
       if (dy < 0) snapTo('full')
-      else if (dx < 0) snapTo('left')
-      else if (dx > 0) snapTo('right')
-      else {
+      else if (dy > 0) {
         glide(true)
         d.restore(id)
+      } else if (!d.state.tidy) snapTo(dx < 0 ? 'left' : 'right')
+    } else if (d.state.tidy) {
+      if (e.shiftKey) d.grow(id, dx * KEY_STEP, dy * KEY_STEP)
+      else {
+        const other = neighbor(d.state.columns, id, dx, dy)
+        if (other) d.swap(id, other)
       }
     } else if (e.shiftKey) {
       d.resize(id, rect.w + dx * KEY_STEP, rect.h + dy * KEY_STEP)
@@ -181,11 +254,11 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
 
   const maximized = win.mode === 'full'
   const style: React.CSSProperties = {
-    left: rect.x,
-    top: rect.y,
-    width: rect.w,
-    height: rect.h,
-    zIndex: win.z,
+    left: (held ?? rect).x,
+    top: (held ?? rect).y,
+    width: (held ?? rect).w,
+    height: (held ?? rect).h,
+    zIndex: held ? HELD_Z : win.z,
     translate: d.peek ? `${away}px 0` : undefined,
   }
 
@@ -198,6 +271,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
       data-mode={win.mode}
       data-front={front || undefined}
       data-gliding={gliding || undefined}
+      data-held={held ? true : undefined}
       inert={d.peek || undefined}
       hidden={win.minimized && (settled || instant)}
       className="jw-window"
@@ -213,18 +287,16 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
         onPointerDown={onTitleDown}
         onPointerMove={onTitleMove}
         onPointerUp={onTitleUp}
-        onPointerCancel={() => {
-          drag.current = null
-          d.setGhost(null)
-        }}
+        onPointerCancel={endDrag}
         onDoubleClick={(e) => {
           if (!(e.target as HTMLElement).closest('button')) toggleMax()
         }}
         onKeyDown={onTitleKey}
       >
         <span id={hintId} className="sr-only">
-          Arrow keys move the window. Shift with arrows resizes it. Alt with left, right or up snaps
-          it to the left half, right half or full screen.
+          {d.state.tidy
+            ? 'Arrow keys swap the window with the one beside it. Shift with arrows resizes it. Alt with up fills the screen and with down puts it back.'
+            : 'Arrow keys move the window. Shift with arrows resizes it. Alt with left, right or up snaps it to the left half, right half or full screen.'}
         </span>
         <div className="jw-lights">
           <button
@@ -251,13 +323,16 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
         </h2>
       </div>
       <div className="jw-body @container">{children}</div>
-      <div
-        className="jw-resize"
-        aria-hidden="true"
-        onPointerDown={onResizeDown}
-        onPointerMove={onResizeMove}
-        onPointerUp={() => (resizing.current = null)}
-      />
+      {/* Arranged windows are resized by the gaps between them. */}
+      {!d.state.tidy && (
+        <div
+          className="jw-resize"
+          aria-hidden="true"
+          onPointerDown={onResizeDown}
+          onPointerMove={onResizeMove}
+          onPointerUp={() => (resizing.current = null)}
+        />
+      )}
     </section>
   )
 }
