@@ -1,0 +1,378 @@
+/* The Games launcher. */
+/* Registered so that it can animate: how far a drawing has played, 0 to 1. */
+@property --p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.5;
+}
+
+@layer components {
+  .jw-launcher {
+    container: launcher / size;
+    height: 100%;
+  }
+  .jw-launcher-in {
+    display: grid;
+    grid-template-columns: clamp(168px, 24cqw, 240px) minmax(0, 1fr);
+    height: 100%;
+  }
+
+  /* --- the library ------------------------------------------------------- */
+  .jw-library {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 2px solid var(--jw-line);
+    background: var(--jw-win-2);
+  }
+  .jw-library-title {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 14px 6px;
+    color: var(--jw-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .jw-library-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+    padding: 4px 8px 8px;
+    overflow: auto;
+  }
+  .jw-library-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 5px 8px 5px 5px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    color: var(--jw-ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .jw-library-item:hover {
+    background: var(--jw-win);
+  }
+  .jw-library-item[aria-selected='true'] {
+    border-color: var(--jw-line);
+    background: var(--jw-bar);
+  }
+  .jw-library-icon {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    border: 1.5px solid var(--jw-line);
+    border-radius: 8px;
+  }
+  .jw-library-icon .jw-art {
+    width: 180%;
+    height: 126%;
+    margin: -13% 0 0 -40%;
+    background: var(--a1);
+  }
+  .jw-library-text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .jw-library-text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .jw-library-state {
+    color: var(--jw-ok);
+    font-size: 11.5px;
+  }
+
+  /* --- a game's page ----------------------------------------------------- */
+  .jw-game {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    --jw-hero: #e6edf4;
+  }
+  .dark .jw-game {
+    --jw-hero: #1d2546;
+  }
+  .jw-game:focus-visible {
+    outline-offset: -4px;
+  }
+  .jw-game-hero {
+    position: relative;
+    height: clamp(76px, 34cqh, 320px);
+    overflow: hidden;
+    border-bottom: 2px solid var(--jw-line);
+  }
+  .jw-game-hero,
+  .jw-game-hero .jw-art {
+    background: var(--jw-hero);
+  }
+  /* The same drawing twice: large and faint behind, whole in front. */
+  .jw-game-far {
+    position: absolute;
+    inset: 0;
+    opacity: 0.22;
+  }
+  .jw-game-far .jw-art {
+    width: 150%;
+    height: 300%;
+    margin: -28% 0 0 -45%;
+    background: none;
+  }
+  .jw-game-near {
+    position: absolute;
+    top: 0;
+    right: max(4%, calc(50% - 520px));
+    height: 100%;
+    aspect-ratio: 200 / 140;
+  }
+  .jw-game-near .jw-art {
+    background: none;
+  }
+  /* With reduced motion the drawings hold the middle of their movement. */
+  @media (prefers-reduced-motion: no-preference) {
+    .jw-game .jw-game-near .jw-art,
+    .jw-game .jw-game-far .jw-art {
+      animation: jw-play-art 1.4s ease-out;
+      transition: --p 1.2s ease-out;
+    }
+    /* The drawing plays on while Play is pointed at. */
+    .jw-game:has(.jw-play:hover, .jw-play:focus-visible) .jw-game-hero .jw-art {
+      --p: 1;
+    }
+    @keyframes jw-play-art {
+      from {
+        --p: 0;
+      }
+    }
+  }
+  .jw-game-name {
+    position: absolute;
+    left: max(18px, calc(50% - 520px));
+    bottom: clamp(8px, 3cqh, 22px);
+    max-width: 60%;
+  }
+  .jw-game-name h3 {
+    font-size: clamp(22px, 4.6cqw + 1cqh, 46px);
+    font-weight: 700;
+    line-height: 1.05;
+  }
+  .jw-game-name p {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+
+  .jw-game-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 9px max(18px, calc(50% - 520px));
+    border-bottom: 2px solid var(--jw-line);
+    background: var(--jw-bar);
+  }
+  .jw-play {
+    justify-content: center;
+    gap: 7px;
+    min-width: 124px;
+    font-size: 1rem;
+  }
+  .jw-game-state {
+    margin-left: auto;
+    color: var(--jw-muted);
+    font-size: 13px;
+  }
+  .jw-game-state[data-playing] {
+    color: var(--jw-ok);
+    font-weight: 600;
+  }
+  .jw-game-state[data-playing]::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .jw-game-more {
+    display: grid;
+    gap: 16px 32px;
+    padding: 14px max(18px, calc(50% - 520px)) 22px;
+  }
+  .jw-game-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+  }
+  .jw-game-facts dt,
+  .jw-game-more h4 {
+    color: var(--jw-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .jw-game-facts dd {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .jw-game-about p {
+    max-width: 64ch;
+    margin-top: 4px;
+    font-size: 14.5px;
+  }
+  .jw-game-built ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  /* --- a running game ---------------------------------------------------- */
+  .jw-play-screen {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #000;
+    color: var(--jw-ink);
+  }
+  .jw-play-screen[open] {
+    animation: jw-pop 0.22s ease-out;
+  }
+  .jw-play-view {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: #000;
+  }
+  .jw-play-bar {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    border-bottom: 2px solid var(--jw-line);
+    background: var(--jw-bar);
+    user-select: none;
+  }
+  .jw-play-bar [data-tip]:is(:hover, :focus-visible)::before {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    padding: 2px 9px;
+    border: 2px solid var(--jw-line);
+    border-radius: 8px;
+    background: var(--jw-win);
+    color: var(--jw-ink);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  @container launcher (min-width: 960px) {
+    .jw-game-more {
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+    .jw-game-facts {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Too narrow for a list beside the page: the library is a strip along the top. */
+  @container launcher (max-width: 599px) {
+    .jw-launcher-in {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .jw-library {
+      border-right: 0;
+      border-bottom: 2px solid var(--jw-line);
+    }
+    .jw-library-title {
+      display: none;
+    }
+    .jw-library-list {
+      flex-direction: row;
+      padding: 4px 6px;
+    }
+    .jw-library-item {
+      flex: 1 1 0;
+      justify-content: center;
+      gap: 6px;
+      padding: 2px 6px 2px 3px;
+      font-size: 13px;
+    }
+    .jw-library-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+    .jw-library-state {
+      display: none;
+    }
+    .jw-library-item[data-playing]::after {
+      content: '';
+      flex: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--jw-ok);
+    }
+    .jw-game-bar {
+      padding-inline: 12px;
+    }
+    .jw-game-name {
+      left: 14px;
+    }
+    .jw-game-more {
+      padding-inline: 14px;
+    }
+  }
+  /* Too narrow for the words beside the buttons. Still said to a screen reader; Stop and the
+     library's own mark show it. */
+  @container launcher (max-width: 699px) {
+    .jw-game-state {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  @container launcher (max-width: 519px) {
+    .jw-play {
+      min-width: 104px;
+    }
+  }
+  /* The shortest windows: smaller icons and a slimmer bar keep Play in view. */
+  @container launcher (max-height: 260px) {
+    .jw-library-item .jw-library-icon {
+      width: 20px;
+      height: 20px;
+    }
+    .jw-game-bar {
+      padding-block: 7px;
+    }
+  }
+}

@@ -43,6 +43,11 @@ Messages app. Each app opens full screen with a Back button and a home bar, and 
 in `phone/screens/` (grouped lists, a page per project and per job, a small browser) rather than the
 desktop window's page. The Terminal and Trash are left out there.
 
+Games is a launcher: the three games down one side, the picked game's page beside it. Play there does
+not use the Browser window. It covers the whole page with the game under one slim bar, where Back to
+Games keeps the game running and Stop, or closing Games, ends it. Bookmarks and the Terminal still open
+games in the Browser. A game's kind and facts are in `content/games.ts`, and restate its blurb.
+
 The weather widget is the one thing the site asks a third party for: the visitor's browser fetches the
 Atlanta forecast from [Open-Meteo](https://open-meteo.com/) (no key; the widget links to it as credit).
 
