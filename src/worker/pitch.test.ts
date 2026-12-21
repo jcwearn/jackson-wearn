@@ -114,6 +114,18 @@ describe('a message the check is unsure of', () => {
       `Message: ${UNSURE}\n\nThe form flagged this as a possible pitch. The sender says it is not.`,
     )
   })
+
+  // The ask: "I never want to receive emails about SEO". A seller can write the same loose words as a
+  // real person, so they may earn a question but never a delivery on their own.
+  it('is still not mailed unasked when a seller borrows loose wording', async () => {
+    const message =
+      'We help shops that are busy and need a website get your business seen first on Google. Can I show you how?'
+    const { res, sent } = await post({ message })
+
+    expect(res.status).toBe(422)
+    expect(await res.json()).toEqual({ blocked: 'unsure' })
+    expect(sent).toHaveLength(0)
+  })
 })
 
 describe('a real message', () => {
@@ -134,6 +146,9 @@ describe('a real message', () => {
 it.each([
   'Hi Jackson, I came across your site and the first thing I saw was the little desktop. It made me smile. Our team is looking for a front end developer in Boston. Would you be open to a quick chat?',
   'Hi Jackson, I run a plumbing company in Boston and want a new website so we get found online. My budget is around $3,000. Do you have 15 minutes this week to talk?',
+  // The same, with "I" left out after "and".
+  'Hi Jackson, I run a small dental practice in Boston and want a website that shows up on Google. What do you charge per month? Do you have 15 minutes this week?',
+  "Hi Jackson, I run a small agency that helps restaurants get found online, and I came across your site. We're growing and need a front end developer. Would you be open to a quick chat?",
 ])("can always be sent on the sender's word: %s", async (message) => {
   const { res, sent } = await post({ message, notPitch: true })
 
