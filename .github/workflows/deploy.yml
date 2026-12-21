@@ -157,7 +157,7 @@ jobs:
               '',
               '<table>',
               row('Latest commit:', `<code>${SHA.slice(0, 7)}</code>`),
-              row('Status:', deployed ? '✅ Deployed' : '❌ Preview deploy failed'),
+              row('Status:', deployed ? '✅&nbsp; Deployed' : '❌&nbsp; Preview deploy failed'),
               ...(deployed
                 ? [row('Commit URL:', link(COMMIT_URL)), row('Branch URL:', link(BRANCH_URL))]
                 : []),
