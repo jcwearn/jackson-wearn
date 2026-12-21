@@ -20,8 +20,19 @@ export type Mode = 'normal' | 'left' | 'right' | 'full'
 
 export type WindowState = {
   id: AppId
-  /** Where the window sits while mode is normal; also what a snap restores to. */
+  /**
+   * Where the window was put. What is drawn is normalRect: a browser too small
+   * for this rectangle fits the window without forgetting it, so growing the
+   * browser gives it back.
+   */
   rect: Rect
+  /** Set once the visitor has put it there, rather than the site. */
+  placed?: {
+    /** The space it was in at the time. */
+    bounds: Size
+    /** The size it was before a small browser took some, which a move does not give up. */
+    full: Size
+  }
   mode: Mode
   minimized: boolean
   z: number
@@ -41,8 +52,12 @@ export const DOCK_RESERVE = 74
 export const MIN_SIZE: Size = { w: 300, h: 200 }
 /** How close to an edge the pointer must be on release to snap. */
 export const SNAP_EDGE = 10
-/** The part of a window that must stay on screen, so it can always be grabbed. */
+/** The part of a window a drag must leave on screen, so it can always be grabbed. */
 const KEEP_VISIBLE = 96
+/** Space kept beside a window that the browser's edge has reached. */
+const EDGE_GAP = 16
+/** A window gives up size down to this before it moves, so neighbours stay side by side. */
+const SNUG: Size = { w: 320, h: 240 }
 
 export const frame = (bounds: Size): Size => ({
   w: bounds.w,
@@ -73,9 +88,47 @@ export function clampRect(rect: Rect, bounds: Size): Rect {
   return { x, y, w, h }
 }
 
+/** The space a window has to be inside: clear of the browser's edges and the dock. */
+const room = (bounds: Size): Size => ({
+  w: Math.max(bounds.w - EDGE_GAP, MIN_SIZE.w),
+  h: Math.max(bounds.h - DOCK_RESERVE - EDGE_GAP, MIN_SIZE.h),
+})
+
+/** One axis of a fit: shrink to snug, then move, then shrink the rest of the way. */
+function fitSpan(start: number, size: number, limit: number, snug: number): [number, number] {
+  const fitted = Math.min(Math.max(limit - start, Math.min(size, snug)), size, limit)
+  return [Math.min(Math.max(start, 0), limit - fitted), fitted]
+}
+
+/**
+ * The rectangle of a window that is not snapped, wholly visible whatever the
+ * browser's size.
+ *
+ * A window the visitor put somewhere stays exactly there, hanging off an edge if
+ * that is how they left it, until the browser gets smaller than it was then.
+ * From there it first comes wholly on screen at the size it has: shrinking it by
+ * the part that hung over would squash a window there is room for. If it was
+ * moved while a small browser had it narrowed, it widens only by as much as the
+ * browser does, so it never jumps to full size on the first pixel.
+ */
+export function normalRect({ rect, placed }: WindowState, bounds: Size): Rect {
+  const now = room(bounds)
+  const then = placed && room(placed.bounds)
+  const span = (start: number, size: number, axis: keyof Size) => {
+    if (!then) return fitSpan(start, size, now[axis], SNUG[axis])
+    const grown = now[axis] - then[axis]
+    if (grown >= 0) return [start, Math.min(Math.max(placed.full[axis], size), size + grown)]
+    const inside = Math.min(start, Math.max(then[axis] - size, 0))
+    return fitSpan(inside, size, now[axis], SNUG[axis])
+  }
+  const [x, w] = span(rect.x, rect.w, 'w')
+  const [y, h] = span(rect.y, rect.h, 'h')
+  return { x, y, w, h }
+}
+
 /** What a window is actually drawn at, whatever its mode. */
 export function effectiveRect(win: WindowState, bounds: Size): Rect {
-  return win.mode === 'normal' ? win.rect : zoneRect(win.mode, bounds)
+  return win.mode === 'normal' ? normalRect(win, bounds) : zoneRect(win.mode, bounds)
 }
 
 /**
@@ -84,10 +137,11 @@ export function effectiveRect(win: WindowState, bounds: Size): Rect {
  * cursor instead of jumping.
  */
 export function restoredRect(win: WindowState, px: number, py: number, bounds: Size): Rect {
-  if (win.mode === 'normal') return win.rect
+  const rect = normalRect(win, bounds)
+  if (win.mode === 'normal') return rect
   const from = zoneRect(win.mode, bounds)
   const fraction = from.w > 0 ? (px - from.x) / from.w : 0.5
-  return clampRect({ ...win.rect, x: px - win.rect.w * fraction, y: Math.max(py - 16, 0) }, bounds)
+  return clampRect({ ...rect, x: px - rect.w * fraction, y: Math.max(py - 16, 0) }, bounds)
 }
 
 export type Action =
@@ -97,6 +151,8 @@ export type Action =
   | { type: 'minimize'; id: AppId }
   | { type: 'toggleMaximize'; id: AppId }
   | { type: 'snap'; id: AppId; zone: SnapZone }
+  /** Back from a snap or maximize to where the window was put. */
+  | { type: 'restore'; id: AppId }
   | { type: 'move'; id: AppId; x: number; y: number }
   | { type: 'resize'; id: AppId; w: number; h: number }
   /** First movement of a drag on a snapped window: restore its size under the pointer. */
@@ -108,7 +164,7 @@ export function createState(bounds: Size, windows: { id: AppId; rect: Rect }[]):
     bounds,
     windows: windows.map((w, i) => ({
       id: w.id,
-      rect: clampRect(w.rect, bounds),
+      rect: w.rect,
       mode: 'normal' as const,
       minimized: false,
       // The last one listed is in front.
@@ -129,6 +185,13 @@ const update = (state: DesktopState, id: AppId, change: (w: WindowState) => Wind
   windows: state.windows.map((w) => (w.id === id ? change(w) : w)),
 })
 
+/** Puts a window where the visitor asked. Only a resize changes the size it goes back to. */
+const place = (win: WindowState, to: Rect, bounds: Size, resized = false): WindowState => {
+  const rect = clampRect(to, bounds)
+  const full = resized ? rect : (win.placed?.full ?? win.rect)
+  return { ...win, mode: 'normal', rect, placed: { bounds, full: { w: full.w, h: full.h } } }
+}
+
 const raise = (state: DesktopState, id: AppId): DesktopState => {
   const front = frontWindow(state)
   if (front?.id === id) return state
@@ -142,7 +205,7 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
       if (!existing) {
         const win: WindowState = {
           id: action.id,
-          rect: clampRect(action.rect, state.bounds),
+          rect: action.rect,
           mode: 'normal',
           minimized: false,
           z: state.nextZ,
@@ -176,32 +239,28 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
       }))
     case 'snap':
       return update(state, action.id, (w) => ({ ...w, mode: action.zone }))
+    case 'restore':
+      return update(state, action.id, (w) => ({ ...w, mode: 'normal' }))
     case 'move':
-      return update(state, action.id, (w) => ({
-        ...w,
-        mode: 'normal',
-        rect: clampRect({ ...w.rect, x: action.x, y: action.y }, state.bounds),
-      }))
+      return update(state, action.id, (w) =>
+        place(w, { ...normalRect(w, state.bounds), x: action.x, y: action.y }, state.bounds),
+      )
     case 'resize':
-      return update(state, action.id, (w) => ({
-        ...w,
-        mode: 'normal',
-        rect: clampRect(
+      return update(state, action.id, (w) =>
+        place(
+          w,
           { ...effectiveRect(w, state.bounds), w: action.w, h: action.h },
           state.bounds,
+          true,
         ),
-      }))
+      )
     case 'restoreAt':
       return update(state, action.id, (w) =>
         w.mode === 'normal'
           ? w
-          : { ...w, mode: 'normal', rect: restoredRect(w, action.px, action.py, state.bounds) },
+          : place(w, restoredRect(w, action.px, action.py, state.bounds), state.bounds),
       )
     case 'setBounds':
-      return {
-        ...state,
-        bounds: action.bounds,
-        windows: state.windows.map((w) => ({ ...w, rect: clampRect(w.rect, action.bounds) })),
-      }
+      return { ...state, bounds: action.bounds }
   }
 }

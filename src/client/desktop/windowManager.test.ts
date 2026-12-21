@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { startupRect } from './apps'
 import {
+  type Action,
+  type AppId,
   DOCK_RESERVE,
   MIN_SIZE,
   SNAP_EDGE,
+  type Size,
   createState,
+  effectiveRect,
   frontWindow,
   reducer,
   snapZoneAt,
@@ -119,5 +124,127 @@ describe('moving and resizing', () => {
     let state = reducer(start(), { type: 'snap', id: 'about', zone: 'left' })
     state = reducer(state, { type: 'move', id: 'about', x: 200, y: 80 })
     expect(state.windows.find((w) => w.id === 'about')?.mode).toBe('normal')
+  })
+})
+
+// The ask: make the browser smaller and the open windows adjust, rather than
+// running off its edge. The sizes are the reporter's own: a 1470 by 811 browser
+// where About and Selected work both fit, narrowed to 919, where Selected work
+// was cut off. Bounds are 32 less in height, for the menu bar.
+describe('fitting the browser', () => {
+  const wide = { w: 1470, h: 779 }
+  const narrow = { w: 919, h: 779 }
+
+  const load = (size: Size) =>
+    createState(size, [
+      { id: 'work', rect: startupRect('work', 0, size) },
+      { id: 'about', rect: startupRect('about', 1, size) },
+    ])
+  const run = (state: ReturnType<typeof load>, ...actions: Action[]) =>
+    actions.reduce(reducer, state)
+  const browser = (size: Size): Action => ({ type: 'setBounds', bounds: size })
+  const drawn = (state: ReturnType<typeof load>, id: AppId) =>
+    effectiveRect(
+      state.windows.find((w) => w.id === id)!,
+      state.bounds,
+    )
+
+  const about = { x: 250, y: 20, w: 430, h: 400 }
+  const work = { x: 700, y: 20, w: 600, h: 660 }
+
+  it('narrows a window at the edge before moving it over its neighbour', () => {
+    const wideState = load(wide)
+    expect(drawn(wideState, 'work')).toEqual(work)
+
+    const medium = run(wideState, browser({ w: 1200, h: 779 }))
+    expect(drawn(medium, 'work')).toEqual({ ...work, w: 484 })
+    expect(drawn(medium, 'about')).toEqual(about)
+
+    // 320 wide, and 16 short of the 919 edge.
+    const small = run(medium, browser(narrow))
+    expect(drawn(small, 'work')).toEqual({ ...work, x: 583, w: 320 })
+    expect(drawn(small, 'about')).toEqual(about)
+  })
+
+  it('gives every window its place and size back when the browser grows again', () => {
+    const state = run(load(wide), browser(narrow), browser({ w: 640, h: 400 }), browser(wide))
+
+    expect(drawn(state, 'about')).toEqual(about)
+    expect(drawn(state, 'work')).toEqual(work)
+  })
+
+  it('fits the windows a small browser starts with, and widens them as it grows', () => {
+    const state = load(narrow)
+    expect(drawn(state, 'work')).toEqual({ ...work, x: 583, w: 320 })
+
+    expect(drawn(run(state, browser(wide)), 'work')).toEqual(work)
+  })
+
+  it('shortens windows to stay above the dock', () => {
+    const state = run(load(wide), browser({ w: 1470, h: 468 }))
+
+    for (const id of ['about', 'work'] as const) {
+      const { y, h } = drawn(state, id)
+      expect(y).toBe(20)
+      expect(y + h).toBe(468 - DOCK_RESERVE - 16)
+    }
+  })
+
+  it('brings a window left hanging off an edge on screen at its own size, and puts it back', () => {
+    const parked = run(load(wide), { type: 'move', id: 'about', x: 1300, y: 300 })
+    expect(drawn(parked, 'about')).toEqual({ ...about, x: 1300, y: 300 })
+
+    const smaller = run(parked, browser({ w: 1460, h: 779 }))
+    // Ten pixels narrower takes ten pixels, not the 260 that hung over.
+    expect(drawn(smaller, 'about')).toEqual({ x: 1024, y: 300, w: 420, h: 400 })
+
+    const left = run(load(wide), { type: 'move', id: 'about', x: -200, y: 300 }, browser(narrow))
+    expect(drawn(left, 'about')).toEqual({ ...about, x: 0, y: 300 })
+
+    expect(drawn(run(smaller, browser(wide)), 'about')).toEqual({ ...about, x: 1300, y: 300 })
+  })
+
+  it('leaves a window the visitor moved where it is while there is room for it', () => {
+    const state = run(load(wide), { type: 'move', id: 'work', x: 40, y: 30 }, browser(narrow))
+
+    expect(drawn(state, 'work')).toEqual({ ...work, x: 40, y: 30 })
+  })
+
+  // Moving a window the browser had narrowed says nothing about its size, but
+  // jumping to full size on the next pixel of a resize would be startling.
+  it('widens a window moved in a small browser as the browser grows, up to its full size', () => {
+    const moved = run(load(wide), browser(narrow), { type: 'move', id: 'work', x: 260, y: 20 })
+    expect(drawn(moved, 'work')).toEqual({ ...work, x: 260, w: 320 })
+
+    expect(drawn(run(moved, browser({ w: 929, h: 779 })), 'work').w).toBe(330)
+    expect(drawn(run(moved, browser(wide)), 'work')).toEqual({ ...work, x: 260 })
+  })
+
+  it('keeps the size a visitor gave a window in a small browser when it grows', () => {
+    const state = run(
+      load(wide),
+      browser(narrow),
+      { type: 'resize', id: 'work', w: 330, h: 500 },
+      browser(wide),
+    )
+
+    expect(drawn(state, 'work')).toEqual({ x: 583, y: 20, w: 330, h: 500 })
+  })
+
+  it('follows the browser while snapped or maximized, and restores to a place that fits', () => {
+    let state = run(
+      load(wide),
+      { type: 'snap', id: 'about', zone: 'left' },
+      { type: 'toggleMaximize', id: 'work' },
+      browser(narrow),
+    )
+    expect(drawn(state, 'about')).toEqual({ x: 0, y: 0, w: 459, h: 705 })
+    expect(drawn(state, 'work')).toEqual({ x: 0, y: 0, w: 919, h: 705 })
+
+    state = run(state, { type: 'restore', id: 'about' }, { type: 'toggleMaximize', id: 'work' })
+    expect(drawn(state, 'about')).toEqual(about)
+    expect(drawn(state, 'work')).toEqual({ ...work, x: 583, w: 320 })
+
+    expect(drawn(run(state, browser(wide)), 'work')).toEqual(work)
   })
 })

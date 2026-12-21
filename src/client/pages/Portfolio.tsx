@@ -42,7 +42,7 @@ const Portfolio: React.FC = () => (
             </h3>
             <p className="jw-muted mt-2 text-sm">{category.blurb}</p>
 
-            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 @2xl:grid-cols-2">
               {inGroup.map((project) => (
                 <ProjectCard key={project.source} project={project} />
               ))}

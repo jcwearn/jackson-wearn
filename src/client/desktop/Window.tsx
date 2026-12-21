@@ -152,7 +152,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
       else if (dx > 0) snapTo('right')
       else {
         glide(true)
-        d.move(id, win.rect.x, win.rect.y)
+        d.restore(id)
       }
     } else if (e.shiftKey) {
       d.resize(id, rect.w + dx * KEY_STEP, rect.h + dy * KEY_STEP)
@@ -250,7 +250,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
           {app.title}
         </h2>
       </div>
-      <div className="jw-body">{children}</div>
+      <div className="jw-body @container">{children}</div>
       <div
         className="jw-resize"
         aria-hidden="true"

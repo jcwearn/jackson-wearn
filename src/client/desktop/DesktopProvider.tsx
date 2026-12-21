@@ -160,6 +160,7 @@ export const DesktopProvider: React.FC<{
       togglePeek: () => setPeek((on) => !on),
       toggleMaximize: (id) => dispatch({ type: 'toggleMaximize', id }),
       snap: (id, zone) => dispatch({ type: 'snap', id, zone }),
+      restore: (id) => dispatch({ type: 'restore', id }),
       move: (id, x, y) => dispatch({ type: 'move', id, x, y }),
       resize: (id, w, h) => dispatch({ type: 'resize', id, w, h }),
       restoreAt: (id, px, py) => dispatch({ type: 'restoreAt', id, px, py }),

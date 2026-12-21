@@ -37,25 +37,23 @@ export function startupApps(path: string): AppId[] {
   return id === 'about' ? ['work', 'about'] : [id]
 }
 
-/** Where a newly opened window lands: cascaded, and clear of the icon columns. */
+/**
+ * Where a newly opened window lands: cascaded, and clear of the icon columns.
+ * It is the app's full size even in a browser too small for that. normalRect
+ * fits it, and gives it the rest once the browser grows.
+ */
 export function placeWindow(id: AppId, bounds: Size, openCount: number): Rect {
   const { size } = apps[id]
-  const w = Math.min(size.w, bounds.w - 32)
-  const h = Math.min(size.h, bounds.h - 120)
   const left = bounds.w > 900 ? 250 : 24
   const step = (openCount % 6) * 28
-  return { x: Math.min(left + step, Math.max(bounds.w - w - 16, 0)), y: 20 + step, w, h }
+  return { ...size, x: Math.min(left + step, Math.max(bounds.w - size.w - 16, 16)), y: 20 + step }
 }
 
 /** About and Selected work sit side by side on first load, as the plan shows. */
 export function startupRect(id: AppId, index: number, bounds: Size): Rect {
   const base = placeWindow(id, bounds, 0)
   if (bounds.w <= 900) return { ...base, x: base.x + index * 28, y: base.y + index * 28 }
-  if (id === 'work') {
-    const x = 250 + 430 + 20
-    return { ...base, x, w: Math.min(base.w, Math.max(bounds.w - x - 16, 320)) }
-  }
-  return base
+  return id === 'work' ? { ...base, x: 250 + 430 + 20 } : base
 }
 
 export type Shortcut = { id: string; label: string; url: string }
