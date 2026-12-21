@@ -686,9 +686,14 @@ describe('sites', () => {
   const framable = projects.find((p) => p.url)!
   const self = projects.find((p) => p.name === 'Jackson Wearn')!
   const clock = projects.find((p) => p.name === 'World Clock')!
+  // Projects lists files; a file's links show once it is picked.
+  const file = (p: (typeof projects)[number]) =>
+    screen.getByRole('treeitem', { name: p.featured ? `${p.name}, selected work` : p.name })
+  const pick = (p: (typeof projects)[number]) => fireEvent.click(file(p))
 
   it('opens a framable site in the Browser window', () => {
     renderAt('/portfolio')
+    pick(framable)
 
     fireEvent.click(screen.getByRole('link', { name: `Visit ${framable.name}` }))
 
@@ -699,6 +704,7 @@ describe('sites', () => {
   // The ask: World Clock opens inside the Browser window.
   it('frames World Clock in the Browser window', () => {
     renderAt('/portfolio')
+    pick(clock)
 
     fireEvent.click(screen.getByRole('link', { name: `Visit ${clock.name}` }))
 
@@ -709,6 +715,7 @@ describe('sites', () => {
   // The ask: a cheeky alert when opening jacksonwearn.com from within it.
   it('answers opening this site from inside itself with an alert, not a window', () => {
     renderAt('/portfolio')
+    pick(self)
 
     fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
 
@@ -726,10 +733,22 @@ describe('sites', () => {
 
   it('lets a modified click through to the browser', () => {
     renderAt('/portfolio')
+    pick(framable)
 
     fireEvent.click(screen.getByRole('link', { name: `Visit ${framable.name}` }), { metaKey: true })
 
     expect(findWin('Browser')).toBeNull()
+  })
+
+  // The ask: a double click does the file's first button.
+  it('opens a site in the Browser window on a double click of its file', () => {
+    renderAt('/portfolio')
+
+    fireEvent.click(file(clock), { detail: 1 })
+    fireEvent.click(file(clock), { detail: 2 })
+
+    const frame = within(win('Browser')).getByTitle('clock.jacksonwearn.com')
+    expect(frame).toHaveAttribute('src', clock.url)
   })
 
   it('has bookmarks and a New tab button', () => {

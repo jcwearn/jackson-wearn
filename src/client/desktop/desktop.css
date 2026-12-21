@@ -603,32 +603,6 @@
     font-size: 0.8rem;
     box-shadow: 2px 2px 0 var(--jw-line);
   }
-  .jw-subnav {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: -20px -20px 0;
-    padding: 10px 20px;
-    border-bottom: 2px solid var(--jw-line);
-    background: var(--jw-win);
-  }
-  .jw-subnav button {
-    padding: 3px 12px;
-    border: 2px solid var(--jw-line);
-    border-radius: 999px;
-    background: var(--jw-win-2);
-    color: var(--jw-ink);
-    font-size: 0.8rem;
-    font-weight: 600;
-  }
-  .jw-subnav button:hover,
-  .jw-subnav button[aria-current='true'] {
-    background: var(--jw-accent);
-    color: var(--jw-accent-ink);
-  }
   .jw-group-heading {
     padding-bottom: 4px;
     border-bottom: 2px solid var(--jw-line);

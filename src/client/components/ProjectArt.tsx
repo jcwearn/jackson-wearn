@@ -1,12 +1,12 @@
-import React from 'react'
+import React, { useId } from 'react'
 import type { ArtId } from '../content/projects'
 
 /**
  * Drawn art for a project card, in the style of the plan's option A: small
  * line-and-flat-colour drawings that play out as the Selected work window
- * scrolls. useScrollFx writes --p (0 as the card enters, 1 as it leaves) on the
- * svg and the shapes below move with it: the globe turns, the snake grows, the
- * cluster passes packets. With reduced motion --p is never set and every
+ * scrolls, and once when their project is picked in Projects. Either drives --p
+ * (0 to 1) on the svg and the shapes below move with it: the globe turns, the snake
+ * grows, the cluster passes packets. With reduced motion nothing drives --p and every
  * drawing holds the middle of its movement.
  *
  * Colours are --a1..--a4 from desktop.css: card ground, teal accent, orange
@@ -14,36 +14,43 @@ import type { ArtId } from '../content/projects'
  */
 const p = (scale: number) => `calc(var(--p, 0.5) * ${scale}px)`
 
-const globe = (
-  <>
-    <clipPath id="jw-art-globe">
-      <circle cx="100" cy="70" r="54" />
-    </clipPath>
-    <circle className="a1f" cx="100" cy="70" r="54" />
-    <g clipPath="url(#jw-art-globe)">
-      <g style={{ transform: `translateX(${p(-130)})` }}>
-        <path
-          className="a4f"
-          d="M40 40q12-10 26-4t10 16-14 12-22-6zM88 30q14-6 22 4t-2 18-20-2zM120 64q18-6 26 6t-6 22-22-8zM170 90q14-4 20 8t-10 14-12-10zM196 30q14-8 26 0t4 18-18 6-14-10zM236 70q18-4 24 10t-8 20-20-8zM280 36q12-6 20 4t-4 14-14-6z"
-        />
-        <path className="a3f" d="M70 80q16-4 22 8t-6 20-18-6-4-16zM150 34q12-4 18 6t-8 14-12-8z" />
-        <path
-          className="a2s nof"
-          d="M84 92C112 82 132 60 158 44"
-          strokeWidth="2"
-          strokeDasharray="4 4"
-        />
-        <path className="a2f a2s" d="M158 44V26l10 4-10 4" />
+/** Its clip is named per copy: a shared id breaks when the first copy's window is minimized. */
+const Globe: React.FC = () => {
+  const clip = useId()
+  return (
+    <>
+      <clipPath id={clip}>
+        <circle cx="100" cy="70" r="54" />
+      </clipPath>
+      <circle className="a1f" cx="100" cy="70" r="54" />
+      <g clipPath={`url(#${clip})`}>
+        <g style={{ transform: `translateX(${p(-130)})` }}>
+          <path
+            className="a4f"
+            d="M40 40q12-10 26-4t10 16-14 12-22-6zM88 30q14-6 22 4t-2 18-20-2zM120 64q18-6 26 6t-6 22-22-8zM170 90q14-4 20 8t-10 14-12-10zM196 30q14-8 26 0t4 18-18 6-14-10zM236 70q18-4 24 10t-8 20-20-8zM280 36q12-6 20 4t-4 14-14-6z"
+          />
+          <path
+            className="a3f"
+            d="M70 80q16-4 22 8t-6 20-18-6-4-16zM150 34q12-4 18 6t-8 14-12-8z"
+          />
+          <path
+            className="a2s nof"
+            d="M84 92C112 82 132 60 158 44"
+            strokeWidth="2"
+            strokeDasharray="4 4"
+          />
+          <path className="a2f a2s" d="M158 44V26l10 4-10 4" />
+        </g>
       </g>
-    </g>
-    <g className="nof a4s">
-      <ellipse cx="100" cy="70" rx="22" ry="54" />
-      <ellipse cx="100" cy="70" rx="44" ry="54" />
-      <path d="M46 70h108M54 44h92M54 96h92" />
-      <circle cx="100" cy="70" r="54" strokeWidth="1.5" />
-    </g>
-  </>
-)
+      <g className="nof a4s">
+        <ellipse cx="100" cy="70" rx="22" ry="54" />
+        <ellipse cx="100" cy="70" rx="44" ry="54" />
+        <path d="M46 70h108M54 44h92M54 96h92" />
+        <circle cx="100" cy="70" r="54" strokeWidth="1.5" />
+      </g>
+    </>
+  )
+}
 
 const snake = (
   <>
@@ -213,7 +220,14 @@ const wedding = (
   </>
 )
 
-const art: Record<ArtId, React.ReactNode> = { globe, snake, cluster: hub, house, slug, wedding }
+const art: Record<ArtId, React.ReactNode> = {
+  globe: <Globe />,
+  snake,
+  cluster: hub,
+  house,
+  slug,
+  wedding,
+}
 
 /** Decorative: the card's heading and text already name the project. */
 const ProjectArt: React.FC<{ id: ArtId }> = ({ id }) => (
