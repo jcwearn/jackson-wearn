@@ -37,7 +37,7 @@ src/client/
   App.tsx              route table
   main.tsx             BrowserRouter + mount
   components/          Layout, Header, Nav, ThemeToggle, Footer, ContactForm, ProjectCard,
-                       FeaturedProjects, ProjectArt, Stats, Reveal, Parallax
+                       FeaturedProjects, ProjectArt, Stats, Reveal, Parallax, ScrollToTop
   pages/               Home, Portfolio, Resume, NotFound
   content/             projects.ts, resume.json + resume.ts
   hooks/useDarkMode.ts theme state

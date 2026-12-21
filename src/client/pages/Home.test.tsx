@@ -4,26 +4,32 @@ import { describe, expect, it } from 'vitest'
 import { projects } from '../content/projects'
 import Home from './Home'
 
-// Intent: option A puts three featured projects with drawn art on the home page
-// and links on to the full list, which stays at /portfolio.
+// Intent: the home page's Selected work shows the same three projects as the
+// desktop prototype's, in its order, and links on to the full list.
 describe('Home', () => {
-  it('shows each featured project once, linked to its live site', () => {
+  it('shows the three selected projects, each with its source', () => {
     render(
       <MemoryRouter>
         <Home />
       </MemoryRouter>,
     )
 
-    const featured = projects.filter((p) => p.featured)
-    expect(featured).toHaveLength(3)
     const section = screen.getByRole('region', { name: 'Selected work' })
-    for (const project of featured) {
-      expect(within(section).getByRole('link', { name: project.name })).toHaveAttribute(
-        'href',
-        project.url,
-      )
-    }
-    expect(within(section).getAllByRole('article')).toHaveLength(featured.length)
+    const cards = within(section).getAllByRole('article')
+    expect(cards.map((c) => within(c).getByRole('heading').textContent)).toEqual([
+      'k3s-cluster',
+      'Anupama & Jackson',
+      'homeassistant-config',
+    ])
+    expect(
+      within(section)
+        .getAllByRole('link', { name: 'Source' })
+        .map((a) => a.getAttribute('href')),
+    ).toEqual([
+      'https://github.com/jcwearn/k3s-cluster-public',
+      'https://github.com/jcwearn/anupamaandjackson-public',
+      'https://github.com/jcwearn/homeassistant-config-public',
+    ])
   })
 
   it('links to the full project list with the real count', () => {

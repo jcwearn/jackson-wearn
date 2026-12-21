@@ -22,7 +22,7 @@ export type Project = {
   tags: string[]
   /** Shown on the home page with drawn art. Needs `art`. */
   featured?: boolean
-  art?: 'borderline' | 'hivemind' | 'clock'
+  art?: 'cluster' | 'wedding' | 'house'
 }
 
 /**
@@ -55,6 +55,16 @@ export const categories: { id: Category; label: string; blurb: string }[] = [
 
 export const projects: Project[] = [
   {
+    name: 'k3s-cluster',
+    category: 'infrastructure',
+    source: 'https://github.com/jcwearn/k3s-cluster-public',
+    blurb:
+      'A three-node k3s cluster running about 25 self-hosted services, where every change is a pull request FluxCD reconciles into the running system. Secrets are SOPS-encrypted in the repo and the topology is substituted in at reconcile time, so the repo itself is portable.',
+    tags: ['Kubernetes', 'Flux CD', 'Helm', 'SOPS', 'Renovate'],
+    featured: true,
+    art: 'cluster',
+  },
+  {
     name: 'Anupama & Jackson',
     category: 'sites',
     url: 'https://anupamaandjackson.com',
@@ -62,6 +72,8 @@ export const projects: Project[] = [
     blurb:
       'A wedding site giving every guest a different schedule with no accounts, sessions or backend. Each guest’s record is encrypted under a key derived from their own name and they all ship in one static file, so entering your name opens exactly one envelope.',
     tags: ['React', 'TypeScript', 'Web Crypto', 'Vite SSG'],
+    featured: true,
+    art: 'wedding',
   },
   {
     name: 'Jackson Wearn',
@@ -80,8 +92,6 @@ export const projects: Project[] = [
     blurb:
       'Digital clocks for the timezones I care about, where editing any one of them pins a hypothetical moment and converts it across all the others — for questions like “if it’s 7pm Eastern, what time is it in India?”. One build, two deploy targets: a container image served by unprivileged nginx, and Cloudflare Pages.',
     tags: ['React', 'TypeScript', 'Luxon', 'shadcn/ui', 'Docker'],
-    featured: true,
-    art: 'clock',
   },
 
   {
@@ -92,8 +102,6 @@ export const projects: Project[] = [
     blurb:
       'A daily geography puzzle scored like golf: cross from one country to another in as few as possible, on an unlabelled globe where a country’s name costs you. Each day’s puzzle is derived from the date and a server-side salt, so none of it exists before its day.',
     tags: ['TypeScript', 'React', 'three.js', 'Cloudflare Pages'],
-    featured: true,
-    art: 'borderline',
   },
   {
     name: 'Hivemind',
@@ -103,18 +111,8 @@ export const projects: Project[] = [
     blurb:
       'A Jackbox-style party game where one snake is steered by the whole room: the board goes on a television, phones join by QR code, and every tick the server tallies the votes and the plurality direction wins. Go, htmx and server-sent events — no WebSocket, no database, and a room’s entire state owned by a single goroutine rather than a mutex.',
     tags: ['Go', 'htmx', 'SSE', 'templ', 'Cloudflare Containers'],
-    featured: true,
-    art: 'hivemind',
   },
 
-  {
-    name: 'k3s-cluster',
-    category: 'infrastructure',
-    source: 'https://github.com/jcwearn/k3s-cluster-public',
-    blurb:
-      'A three-node k3s cluster running about 25 self-hosted services, where every change is a pull request FluxCD reconciles into the running system. Secrets are SOPS-encrypted in the repo and the topology is substituted in at reconcile time, so the repo itself is portable.',
-    tags: ['Kubernetes', 'Flux CD', 'Helm', 'SOPS', 'Renovate'],
-  },
   {
     name: 'homeassistant-config',
     category: 'infrastructure',
@@ -122,6 +120,8 @@ export const projects: Project[] = [
     blurb:
       'A house run from a git repo: every automation and dashboard is declarative YAML with no UI-editor state. CI runs a real Home Assistant config check in Docker before anything reaches the house.',
     tags: ['Home Assistant', 'SOPS', 'GitHub Actions', 'Zigbee2MQTT'],
+    featured: true,
+    art: 'house',
   },
   {
     name: 'alert-agent',

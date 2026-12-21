@@ -4,6 +4,7 @@ import { useDarkMode } from '../hooks/useDarkMode'
 import Footer from './Footer'
 import Header from './Header'
 import Nav from './Nav'
+import ScrollToTop from './ScrollToTop'
 import ThemeToggle from './ThemeToggle'
 
 /**
@@ -16,10 +17,12 @@ import ThemeToggle from './ThemeToggle'
  */
 const Layout: React.FC = () => {
   const { dark, toggle } = useDarkMode()
-  const home = useLocation().pathname === '/'
+  const { pathname } = useLocation()
+  const home = pathname === '/'
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-gray-800 text-black dark:text-white">
+      <ScrollToTop key={pathname} />
       <div className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-300/60 bg-white/80 px-6 py-3 backdrop-blur dark:border-gray-700/60 dark:bg-gray-900/80">
         <Nav />
         <ThemeToggle darkMode={dark} onToggle={toggle} />

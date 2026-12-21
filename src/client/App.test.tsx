@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 const renderAt = (path: string) =>
@@ -75,5 +75,20 @@ describe('nav', () => {
 
     const home = screen.getByRole('link', { name: 'Home' })
     expect(home).not.toHaveAttribute('aria-current')
+  })
+})
+
+// The captain's report: scrolling down one page and choosing another left the
+// new page scrolled down too.
+describe('scroll position', () => {
+  it('returns to the top on moving to another page', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    renderAt('/portfolio')
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Resume' }))
+
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    scrollTo.mockRestore()
   })
 })

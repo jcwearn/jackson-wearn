@@ -80,3 +80,48 @@
   opacity: 0;
   transform: translateY(28px);
 }
+
+/* Project card drawings; see ProjectArt. */
+@layer components {
+  .art {
+    --a1: #e6edf4;
+    --a2: #2f7d6d;
+    --a3: #ff8a3d;
+    --a4: rgba(29, 34, 51, 0.25);
+    fill: none;
+    stroke: none;
+  }
+  .dark .art {
+    --a1: #1d2546;
+    --a2: #7fd1b9;
+    --a3: #ffb547;
+    --a4: rgba(255, 255, 255, 0.22);
+  }
+  .art .a1f {
+    fill: var(--a1);
+  }
+  .art .a2f {
+    fill: var(--a2);
+  }
+  .art .a3f {
+    fill: var(--a3);
+  }
+  .art .a4f {
+    fill: var(--a4);
+  }
+  .art .a1s {
+    stroke: var(--a1);
+  }
+  .art .a2s {
+    stroke: var(--a2);
+  }
+  .art .a3s {
+    stroke: var(--a3);
+  }
+  .art .a4s {
+    stroke: var(--a4);
+  }
+  .art .nof {
+    fill: none;
+  }
+}

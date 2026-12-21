@@ -1,7 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router'
 import { projects } from '../content/projects'
-import Parallax from './Parallax'
 import ProjectArt from './ProjectArt'
 import Reveal from './Reveal'
 
@@ -17,10 +16,8 @@ const FeaturedProjects: React.FC = () => (
         {featured.map((project, i) => (
           <Reveal key={project.name} delay={i * 120}>
             <article className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-300 bg-white text-left shadow-sm transition-transform duration-300 hover:-translate-y-1 dark:border-gray-700 dark:bg-gray-900">
-              <div className="h-44 overflow-hidden bg-gray-100 dark:bg-gray-950">
-                <Parallax speed={0.08} className="h-[130%] -mt-[10%]">
-                  <ProjectArt art={project.art!} />
-                </Parallax>
+              <div className="h-44 bg-[#e6edf4] dark:bg-[#1d2546]">
+                <ProjectArt art={project.art!} />
               </div>
               <div className="flex flex-1 flex-col p-5">
                 <h3 className="font-display text-xl font-bold">
@@ -50,6 +47,16 @@ const FeaturedProjects: React.FC = () => (
                     </li>
                   ))}
                 </ul>
+                <p className="mt-auto pt-4">
+                  <a
+                    href={project.source}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm underline underline-offset-4 hover:text-blue-600 dark:hover:text-blue-400"
+                  >
+                    Source
+                  </a>
+                </p>
               </div>
             </article>
           </Reveal>
