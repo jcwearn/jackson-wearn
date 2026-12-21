@@ -695,23 +695,6 @@
     opacity: 0;
     transform: translateY(32px);
   }
-  .jw-games {
-    height: 100%;
-    overflow-y: auto;
-    padding: 16px;
-  }
-  .jw-games > p {
-    max-width: 1000px;
-    margin-inline: auto;
-  }
-  .jw-games-grid {
-    max-width: 1000px;
-    margin-inline: auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 16px;
-  }
-
   .jw-terminal {
     height: 100%;
     overflow: auto;
