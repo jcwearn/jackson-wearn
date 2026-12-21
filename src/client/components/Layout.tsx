@@ -10,11 +10,12 @@ import Seams from '../desktop/Seams'
 import Wallpaper from '../desktop/Wallpaper'
 import Window from '../desktop/Window'
 import type { AppId } from '../desktop/windowManager'
+import { MailProvider } from '../mail/MailProvider'
+import MailWindow from '../mail/MailWindow'
 import PhoneShell from '../phone/PhoneShell'
 import Portfolio from '../pages/Portfolio'
 import Resume from '../pages/Resume'
 import NotFound from '../pages/NotFound'
-import ContactForm from './ContactForm'
 import AboutWindow from '../windows/AboutWindow'
 import GamesWindow from '../windows/GamesWindow'
 import BrowserWindow from '../windows/BrowserWindow'
@@ -27,7 +28,7 @@ const contents: Record<AppId, React.ReactNode> = {
   work: <WorkWindow />,
   projects: <Portfolio />,
   resume: <Resume />,
-  contact: <ContactForm />,
+  contact: <MailWindow />,
   terminal: <TerminalWindow />,
   browser: <BrowserWindow />,
   games: <GamesWindow />,
@@ -128,7 +129,9 @@ const Layout: React.FC = () => {
 
   return (
     <DesktopProvider dark={dark} setDark={setDark} toggleTheme={toggle}>
-      <Workspace />
+      <MailProvider>
+        <Workspace />
+      </MailProvider>
       <AlreadyHere />
     </DesktopProvider>
   )

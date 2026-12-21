@@ -13,7 +13,7 @@ export const apps: Record<AppId, App> = {
   work: { id: 'work', title: 'Selected work', size: { w: 600, h: 660 } },
   projects: { id: 'projects', title: 'Projects', route: '/portfolio', size: { w: 720, h: 560 } },
   resume: { id: 'resume', title: 'Resume', route: '/resume', size: { w: 640, h: 560 } },
-  contact: { id: 'contact', title: 'Contact', size: { w: 460, h: 596 } },
+  contact: { id: 'contact', title: 'Contact', size: { w: 640, h: 560 } },
   terminal: { id: 'terminal', title: 'Terminal', size: { w: 560, h: 380 } },
   browser: { id: 'browser', title: 'Browser', size: { w: 800, h: 560 } },
   games: { id: 'games', title: 'Games', size: { w: 840, h: 630 } },

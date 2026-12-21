@@ -1,0 +1,404 @@
+/* The Contact window's mail client. In @layer components like desktop.css, so
+   the base layer's rules yield to it and utilities can still override it.
+   Sizes follow the window, not the browser. */
+@layer components {
+  .jw-mail {
+    --jw-soft: #d9d3c3;
+  }
+  .dark .jw-mail {
+    --jw-soft: #262b52;
+  }
+  .jw-mail {
+    height: 100%;
+    container: mail/size;
+    font-size: 14px;
+    text-align: left;
+  }
+  .jw-mail-app {
+    display: grid;
+    height: 100%;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .jw-mail-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    border-bottom: 2px solid var(--jw-line);
+    background: var(--jw-win-2);
+  }
+  .jw-mail-nav button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 2px 10px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .jw-mail-nav button:hover {
+    background: color-mix(in srgb, var(--jw-ink) 8%, transparent);
+  }
+  .jw-mail-nav button[aria-current] {
+    border-color: var(--jw-line);
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
+  }
+  .jw-mail-nav svg {
+    flex: none;
+  }
+  .jw-mail-nav small {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.75;
+  }
+  .jw-mail-nav p {
+    margin-left: auto;
+    color: var(--jw-muted);
+    font-size: 12px;
+  }
+  .jw-mail-compose,
+  .jw-mail-sent {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .jw-mail-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 34px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--jw-soft);
+  }
+  .jw-mail-row > span:first-child {
+    flex: none;
+    width: 54px;
+    color: var(--jw-muted);
+    font-size: 13px;
+  }
+  .jw-mail-row input {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    outline-color: transparent;
+  }
+  .jw-mail-row:focus-within,
+  .jw-mail-text:focus {
+    background: color-mix(in srgb, var(--jw-ink) 5%, transparent);
+  }
+  .jw-mail-row:focus-within > span:first-child {
+    color: var(--jw-ink);
+  }
+  .jw-mail-subject input {
+    font-weight: 600;
+  }
+  .jw-mail-to {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 10px 1px 2px;
+    border: 1.5px solid var(--jw-line);
+    border-radius: 999px;
+    background: var(--jw-win-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .jw-mail-to img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .jw-mail-text {
+    flex: 1;
+    min-height: 0;
+    padding: 12px max(14px, 100% - 48rem) 8px 14px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 14.5px;
+    line-height: 1.5;
+    resize: none;
+    outline-color: transparent;
+  }
+  .jw-mail ::placeholder {
+    color: var(--jw-muted);
+    opacity: 1;
+    font-weight: 400;
+  }
+  .jw-mail-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px 10px;
+    color: var(--jw-muted);
+    font-size: 12px;
+  }
+  .jw-mail-bar svg {
+    margin-right: 7px;
+  }
+  .jw-mail-list {
+    flex: none;
+    max-height: 40%;
+    overflow: auto;
+    border-bottom: 2px solid var(--jw-line);
+    background: var(--jw-win-2);
+  }
+  .jw-mail-list button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 10px;
+    width: 100%;
+    padding: 7px 12px 7px 11px;
+    border-left: 3px solid transparent;
+    border-bottom: 1px solid var(--jw-soft);
+    font-size: 13px;
+    text-align: left;
+  }
+  .jw-mail-list button:hover {
+    background: color-mix(in srgb, var(--jw-ink) 5%, transparent);
+  }
+  .jw-mail-list button[aria-current] {
+    border-left-color: var(--jw-accent);
+    background: color-mix(in srgb, var(--jw-accent) 20%, transparent);
+  }
+  .jw-mail-list b,
+  .jw-mail-list em {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-style: normal;
+  }
+  .jw-mail-list em,
+  .jw-mail-list time {
+    color: var(--jw-muted);
+    font-size: 12px;
+  }
+  .jw-mail-list :is(time, .jw-mail-state) {
+    justify-self: end;
+  }
+  .jw-mail-list button:focus-visible {
+    outline-offset: -2px;
+  }
+  .jw-mail-list li:last-child button {
+    border-bottom: 0;
+  }
+  .jw-mail-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--jw-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .jw-mail-state[data-state='delivered'] {
+    color: var(--jw-ok);
+  }
+  .jw-mail-state[data-state='failed'] {
+    color: var(--jw-err);
+  }
+  .jw-mail-read {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px 16px;
+  }
+  .jw-mail-read:focus-visible {
+    outline: 2px solid var(--jw-link);
+    outline-offset: -2px;
+  }
+  .jw-mail-read h3 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .jw-mail-meta {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 10px;
+    margin-top: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--jw-soft);
+    font-size: 13px;
+  }
+  .jw-mail-meta i {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid var(--jw-line);
+    border-radius: 50%;
+    background: var(--jw-bar);
+    font-style: normal;
+    font-weight: 700;
+  }
+  .jw-mail-meta div {
+    min-width: 0;
+  }
+  .jw-mail-meta p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .jw-mail-meta p span,
+  .jw-mail-meta p + p,
+  .jw-mail-meta time {
+    color: var(--jw-muted);
+  }
+  .jw-mail-when {
+    display: grid;
+    justify-items: end;
+    font-size: 12px;
+  }
+  .jw-mail-fail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 6px 8px 6px 12px;
+    border: 2px solid var(--jw-err);
+    border-radius: 10px;
+    color: var(--jw-err);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .jw-mail-copy {
+    max-width: 48rem;
+    margin-top: 12px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .jw-mail-none {
+    margin: auto;
+    padding: 16px;
+    color: var(--jw-muted);
+    text-align: center;
+  }
+  .jw-mail-none svg {
+    margin: 0 auto 6px;
+  }
+  @container mail (width >= 500px) {
+    .jw-mail-app {
+      grid-template: minmax(0, 1fr) / 156px minmax(0, 1fr);
+    }
+    .jw-mail-nav {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 10px 8px;
+      border-right: 2px solid var(--jw-line);
+      border-bottom: 0;
+    }
+    .jw-mail-nav button {
+      padding: 4px 9px;
+    }
+    .jw-mail-nav small {
+      margin-left: auto;
+    }
+    /* The column is too narrow for the tag beside "New message", so it sits under it. */
+    .jw-mail-nav button:has(.jw-mail-draft) {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+    .jw-mail-nav .jw-mail-draft {
+      flex-basis: 100%;
+      margin-left: 0;
+      padding-left: 23px;
+      text-align: left;
+    }
+    .jw-mail-nav p {
+      margin: auto 4px 0;
+    }
+  }
+  @container mail (width >= 820px) {
+    .jw-mail-app {
+      grid-template-columns: 172px minmax(0, 1fr);
+    }
+    .jw-mail-sent {
+      flex-direction: row;
+    }
+    .jw-mail-list {
+      width: 260px;
+      max-height: none;
+      border-right: 2px solid var(--jw-line);
+      border-bottom: 0;
+    }
+  }
+  @container mail (width >= 720px) or (height < 340px) {
+    .jw-mail-from {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .jw-mail-from label + label {
+      /* Tighter than a full row, or a short address is cut off in the smallest window. */
+      gap: 8px;
+      padding: 0 6px 0 10px;
+      border-left: 1px solid var(--jw-soft);
+    }
+    .jw-mail-from label + label > span:first-child {
+      width: auto;
+    }
+  }
+  /* A short window: tighter lines, so the message keeps some room. */
+  @container mail (height < 340px) {
+    .jw-mail-nav {
+      padding: 3px 8px;
+    }
+    .jw-mail-nav button {
+      padding: 0 9px;
+    }
+    .jw-mail-row {
+      min-height: 27px;
+    }
+    .jw-mail-row input {
+      height: 25px;
+    }
+    .jw-mail-to {
+      padding-block: 0;
+    }
+    .jw-mail-text {
+      padding-top: 5px;
+      padding-bottom: 0;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .jw-mail-bar {
+      padding: 3px 14px 6px;
+    }
+    .jw-mail-bar .jw-button {
+      padding-block: 0.1rem;
+    }
+    .jw-mail-read {
+      padding: 8px 14px;
+    }
+    .jw-mail-read h3 {
+      font-size: 17px;
+    }
+    .jw-mail-meta {
+      margin-top: 4px;
+      padding-bottom: 6px;
+    }
+    .jw-mail-fail {
+      margin-bottom: 7px;
+      padding-block: 3px;
+    }
+    .jw-mail-copy {
+      margin-top: 7px;
+    }
+    .jw-mail-list:has(> li:only-child) {
+      display: none;
+    }
+  }
+}

@@ -1,20 +1,9 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { IoArrowUp } from 'react-icons/io5'
-import isEmail from 'validator/lib/isEmail'
+import { problem } from '../../components/contact'
 import type { useThread } from '../thread'
 
 const empty = { name: '', email: '', message: '' }
-
-/**
- * What the Worker would refuse that `required` and `type="email"` let through:
- * blank text, and an address such as `ada@example`. Caught here because the
- * message is shown as sent before the Worker sees it.
- */
-const problem = (field: string, value: string) => {
-  if (field === 'email')
-    return isEmail(value.trim()) ? '' : 'Enter a full email address, such as name@example.com.'
-  return value.trim() ? '' : `Enter your ${field}.`
-}
 
 /** The contact form as a text thread: an invitation, then a compose box at the bottom. */
 const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({

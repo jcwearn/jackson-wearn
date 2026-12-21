@@ -443,7 +443,7 @@ describe('Tidy', () => {
   })
 
   it('arranges a new window beside the others, and floats it over them when off', () => {
-    resizeTo(1920, 1080)
+    resizeTo(2560, 1440)
     renderAt('/')
     fireEvent.click(menubar().getByRole('button', { name: 'Contact' }))
     const [about, contact] = [at('About'), at('Contact')]
@@ -788,14 +788,14 @@ describe('games launcher', () => {
 })
 
 describe('contact', () => {
-  it('opens the labelled form from About', () => {
+  it('opens a new message from About', () => {
     renderAt('/')
 
     fireEvent.click(screen.getByRole('button', { name: 'Say hi' }))
 
     const contact = within(win('Contact'))
-    expect(contact.getByLabelText('Name')).toBeRequired()
-    expect(contact.getByLabelText('Email')).toBeRequired()
+    expect(contact.getByLabelText('From')).toBeRequired()
+    expect(contact.getByLabelText('Reply to')).toBeRequired()
     expect(contact.getByLabelText('Message')).toBeRequired()
   })
 })

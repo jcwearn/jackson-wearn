@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { type ContactFields, submitContact } from '../components/useContactForm'
+import { type ContactFields, submitContact } from '../components/contact'
 
 export interface SentMessage extends ContactFields {
   id: number
   status: 'sent' | 'delivered' | 'failed'
+  sentAt: Date
 }
 
 // Browsers refuse a keepalive request over 64KB, and a character can take three
@@ -31,7 +32,12 @@ export function useThread() {
   }
 
   const send = (fields: ContactFields) => {
-    const message: SentMessage = { ...fields, id: messages.length, status: 'sent' }
+    const message: SentMessage = {
+      ...fields,
+      id: messages.length,
+      status: 'sent',
+      sentAt: new Date(),
+    }
     setMessages((all) => [...all, message])
     void deliver(message)
   }

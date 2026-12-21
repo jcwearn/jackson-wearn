@@ -376,3 +376,33 @@ describe('delivery', () => {
     expect(denied.headers.get('Access-Control-Allow-Origin')).toBeNull()
   })
 })
+
+// The ask: the visitor's subject becomes the email's, line breaks turned to
+// spaces, trimmed, cut at 100 characters, and the usual subject when blank.
+describe('subject', () => {
+  const subjectOf = async (subject?: unknown) => {
+    const { env, sent } = makeEnv()
+    await call(env, '/form-submit', { body: { ...valid, subject } })
+    return decodeHeaders(sent[0].raw).match(/^Subject: (.*?)\r?$/m)![1]
+  }
+
+  it.each([
+    ['as written, not HTML-escaped', "Ada's <Hivemind> & you", "Ada's <Hivemind> & you"],
+    [
+      'on one line, trimmed',
+      '  Hivemind\r\nBcc: ada@example.com\n ',
+      'Hivemind Bcc: ada@example.com',
+    ],
+    ['cut at 100 characters', 'a'.repeat(99) + '\u{1F41D}tail', 'a'.repeat(99) + '\u{1F41D}'],
+  ])("uses the visitor's subject %s", async (_, subject, expected) => {
+    expect(await subjectOf(subject)).toBe(expected)
+  })
+
+  it.each([
+    ['none', undefined],
+    ['a blank one', ' \n '],
+    ['one that is not text', 42],
+  ])('keeps the usual subject given %s', async (_, subject) => {
+    expect(await subjectOf(subject)).toBe('Jackson Wearn Form Submission')
+  })
+})

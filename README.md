@@ -79,9 +79,10 @@ src/client/
   desktop/             window manager (a pure reducer), menu bar, dock, icons, wallpaper,
                        terminal commands, desktop.css
   phone/               the phone home screen, its widgets and full-screen apps;
-                       thread.ts sends what is written in Messages
+                       thread.ts sends what is written in Messages and Contact
+  mail/                the desktop's Contact window, a small mail client
   windows/             About, Selected work, Games, Terminal, Browser, Trash
-  components/          Layout, ThemeToggle, ContactForm, ProjectCard, VisitLink
+  components/          Layout, ThemeToggle, ProjectCard, VisitLink
   pages/               Portfolio, Resume, NotFound (the bodies of their windows)
   content/             projects.ts, resume.json + resume.ts
   hooks/useDarkMode.ts theme state
@@ -211,10 +212,10 @@ under a JavaScript filename for a year.
 
 ### The contact form
 
-`ContactForm.tsx` posts JSON to `/form-submit`. The Worker checks the hostname, then the `Origin`,
-then a per-IP rate limit (50 a minute), validates the fields, and sends the message through the
-`send_email` binding to one verified destination. A bare `curl` with no body gets a 400: that is the
-validation working.
+The desktop's Contact window posts JSON to `/form-submit`. The Worker checks the hostname, then the
+`Origin`, then a per-IP rate limit (50 a minute), validates the fields, and sends the message through
+the `send_email` binding to one verified destination. A bare `curl` with no body gets a 400: that is
+the validation working.
 
 The mail is plain text only and carries the name and message as they were typed. Nothing is escaped,
 because plain text renders no markup; an HTML part would have to escape them.
@@ -234,6 +235,13 @@ before the server has answered, as Delivered only on a `200`, and otherwise as N
 Try again button that posts the same fields once more. Nothing on the server recognises a repeat, so
 if the connection drops after the mail went out but before the answer arrives, trying again sends a
 second copy.
+
+On the desktop, Contact is a small mail client (`mail/`) with two folders, New message and Sent. It
+sends with the same code and shows the same statuses as Messages, and Command and Return or Control
+and Enter sends. The draft and sent messages live above the windows, so they survive closing one and
+last until the page reloads; nothing is stored in the browser. A visitor can add a subject, which the
+Worker uses as the email's subject (on one line, at most 100 characters) in place
+of its usual one.
 
 A missing `Origin` header is allowed, since same-origin posts do not always send one. That check is a
 courtesy against casual reuse, not a security boundary; the rate limit is what protects the endpoint.
