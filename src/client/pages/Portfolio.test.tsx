@@ -251,6 +251,39 @@ describe('Projects toolbar and places', () => {
     click('Projects')
     expect(rows()).toHaveLength(categories.length + projects.length)
   })
+
+  // The ask: a control that disables or removes itself hands the keyboard to the file list.
+  it('keeps the keyboard in the list when Back, Forward or the breadcrumb goes away', () => {
+    render(<Portfolio />)
+    // A click in jsdom does not focus, so the control is focused first, as a keyboard press leaves it.
+    const activate = (name: string) => {
+      const button = screen.getByRole('button', { name })
+      button.focus()
+      fireEvent.click(button)
+      return button
+    }
+    const onPicked = () => {
+      expect(document.activeElement).toHaveAttribute('role', 'treeitem')
+      expect(document.activeElement).toHaveAttribute('aria-selected', 'true')
+    }
+    click(/^Selected work/)
+    click(/^Go/)
+
+    const back = activate('Back')
+    expect(document.activeElement).toBe(back)
+    activate('Back')
+    onPicked()
+
+    const forward = activate('Forward')
+    expect(document.activeElement).toBe(forward)
+    activate('Forward')
+    onPicked()
+
+    activate('Projects')
+    onPicked()
+    press('End')
+    expect(picked()).toBe('renovate-config')
+  })
 })
 
 describe('Projects search', () => {

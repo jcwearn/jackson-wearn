@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
   IoChevronBack,
   IoChevronForward,
@@ -41,6 +41,7 @@ const Portfolio: React.FC = () => {
   const list = useRef<HTMLDivElement>(null)
   const refocus = useRef(false)
   const pressed = useRef<string | undefined>(undefined)
+  const leaving = useRef<HTMLButtonElement | null>(null)
 
   const place = trail.places[trail.at]
   const searching = query.trim() !== ''
@@ -98,6 +99,15 @@ const Portfolio: React.FC = () => {
     if (row.bottom > area.bottom) box.scrollTop += row.bottom - area.bottom + 6
     else if (row.top < area.top) box.scrollTop -= area.top - row.top + 6
   }, [])
+
+  // Back, Forward and the breadcrumb can disable or remove themselves when pressed, which would
+  // leave the keyboard outside the window. The list's tab stop takes over.
+  useLayoutEffect(() => {
+    const button = leaving.current
+    leaving.current = null
+    if (!button || (button.isConnected && !button.disabled)) return
+    list.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true })
+  })
 
   const pick = (row: Row) => {
     refocus.current = true
@@ -173,7 +183,10 @@ const Portfolio: React.FC = () => {
             type="button"
             aria-label="Back"
             disabled={trail.at === 0}
-            onClick={() => travel(trail.at - 1)}
+            onClick={(e) => {
+              leaving.current = e.currentTarget
+              travel(trail.at - 1)
+            }}
           >
             <IoChevronBack aria-hidden="true" />
           </button>
@@ -181,14 +194,23 @@ const Portfolio: React.FC = () => {
             type="button"
             aria-label="Forward"
             disabled={trail.at === trail.places.length - 1}
-            onClick={() => travel(trail.at + 1)}
+            onClick={(e) => {
+              leaving.current = e.currentTarget
+              travel(trail.at + 1)
+            }}
           >
             <IoChevronForward aria-hidden="true" />
           </button>
           <p className="jw-files-crumbs">
             {(place !== 'root' || searching) && (
               <>
-                <button type="button" onClick={() => visit('root')}>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    leaving.current = e.currentTarget
+                    visit('root')
+                  }}
+                >
                   Projects
                 </button>
                 <span aria-hidden="true">›</span>
