@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { projects } from '../content/projects'
 import { resume } from '../content/resume'
@@ -14,6 +14,9 @@ const renderAt = (path = '/') =>
       <App />
     </MemoryRouter>,
   )
+
+// For the tests of what floating windows do.
+const floating = () => localStorage.setItem('tidy', 'off')
 
 // By title rather than by role: a minimized window is hidden from the
 // accessibility tree, which is the thing under test.
@@ -275,6 +278,8 @@ describe('show desktop', () => {
 })
 
 describe('keyboard', () => {
+  beforeEach(floating)
+
   const press = (name: string, init: KeyboardEventInit) => {
     const bar = titlebar(name)
     bar.focus()
@@ -318,6 +323,8 @@ describe('keyboard', () => {
 // The ask: open windows adjust when the browser is made smaller, and come back
 // when it is made larger. The sizes are the reporter's.
 describe('resizing the browser', () => {
+  beforeEach(floating)
+
   const resizeTo = (w: number, h: number) => {
     vi.stubGlobal('innerWidth', w)
     vi.stubGlobal('innerHeight', h)
@@ -356,6 +363,8 @@ describe('resizing the browser', () => {
 })
 
 describe('dragging', () => {
+  beforeEach(floating)
+
   // jsdom has no layout, so pointer coordinates are the workspace's own.
   it('snaps to the left half when released at the left edge, and restores when dragged away', () => {
     renderAt('/')
@@ -385,6 +394,141 @@ describe('dragging', () => {
     fireEvent.pointerUp(corner, { clientX: 580, clientY: 440, pointerId: 1 })
 
     expect(parseFloat(win('About').style.width)).toBe(width + 80)
+  })
+})
+
+// Windows are arranged so none covers another, and a switch lets them float.
+describe('Tidy', () => {
+  const resizeTo = (w: number, h: number) => {
+    vi.stubGlobal('innerWidth', w)
+    vi.stubGlobal('innerHeight', h)
+    fireEvent(window, new Event('resize'))
+  }
+  const at = (name: string) => {
+    const { left, top, width, height } = win(name).style
+    return [left, top, width, height].map((n) => parseFloat(n))
+  }
+  const menubar = () => within(screen.getByRole('navigation', { name: 'Main' }))
+  const tidy = () => screen.getByRole('button', { name: 'Tidy' })
+  const icons = () => document.querySelector('.jw-workspace')!
+
+  it('is on for a new visitor, and remembers being turned off', () => {
+    const { unmount } = renderAt('/')
+    expect(tidy()).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(tidy())
+    unmount()
+    renderAt('/')
+
+    expect(tidy()).toHaveAttribute('aria-pressed', 'false')
+    expect(win('About').querySelector('.jw-resize')).not.toBeNull()
+  })
+
+  it('arranges a new window beside the others, and floats it over them when off', () => {
+    resizeTo(1920, 1080)
+    renderAt('/')
+    fireEvent.click(menubar().getByRole('button', { name: 'Contact' }))
+    const [about, contact] = [at('About'), at('Contact')]
+    expect(contact[0]).toBeGreaterThan(at('Selected work')[0] + at('Selected work')[2])
+
+    fireEvent.click(tidy())
+
+    expect(at('Contact')[0]).toBeLessThan(contact[0])
+    expect(at('About')[0]).toBe(about[0])
+  })
+
+  it('swaps a window with the one it is dropped on, and says so first', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    const bar = titlebar('About')
+
+    fireEvent.pointerDown(bar, { clientX: 400, clientY: 40, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientX: 900, clientY: 200, pointerId: 1 })
+    expect(screen.getByRole('status')).toHaveTextContent('Swap with Selected work')
+    fireEvent.pointerUp(bar, { clientX: 900, clientY: 200, pointerId: 1 })
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(at('Selected work')[0]).toBe(250)
+    expect(at('About')[0]).toBe(870)
+  })
+
+  it('swaps neighbours with the arrow keys on a title bar, and resizes with Shift', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    expect(titlebar('About')).toHaveAccessibleDescription(/arrow keys swap the window/i)
+
+    fireEvent.keyDown(titlebar('About'), { key: 'ArrowRight' })
+    expect(at('Selected work')[0]).toBe(250)
+    expect(at('About')[0]).toBe(870)
+
+    // About is 430 wide and gives up no more than the 10 above the smallest width.
+    fireEvent.keyDown(titlebar('Selected work'), { key: 'ArrowRight', shiftKey: true })
+    expect(at('Selected work')[2]).toBe(610)
+    expect(at('About')[2]).toBe(420)
+  })
+
+  it('swaps and resizes up and down a column with the arrow keys', () => {
+    resizeTo(919, 811)
+    renderAt('/')
+    for (const name of ['Projects', 'Games']) {
+      fireEvent.click(dock().getByRole('button', { name }))
+    }
+    const [, top, , height] = at('About')
+    expect([top, height]).toEqual([12, 340])
+
+    fireEvent.keyDown(titlebar('About'), { key: 'ArrowDown' })
+    expect([at('About')[1], at('About')[3]]).toEqual([364, 340])
+
+    // At the bottom of its column, About grows by taking from the one above.
+    fireEvent.keyDown(titlebar('About'), { key: 'ArrowDown', shiftKey: true })
+    expect([at('About')[1], at('About')[3]]).toEqual([340, 364])
+  })
+
+  it('leaves full screen on an arrow key before rearranging anything', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    for (const shiftKey of [false, true]) {
+      fireEvent.doubleClick(titlebar('About'))
+      expect(win('About')).toHaveAttribute('data-mode', 'full')
+
+      fireEvent.keyDown(titlebar('About'), { key: 'ArrowRight', shiftKey })
+
+      expect(win('About')).toHaveAttribute('data-mode', 'normal')
+      expect([at('About')[0], at('About')[2]]).toEqual([250, 430])
+    }
+  })
+
+  it('resizes both neighbours when the gap between them is dragged', () => {
+    resizeTo(919, 811)
+    renderAt('/')
+    const before = [at('About')[2], at('Selected work')[2]]
+    const gap = document.querySelector('[data-seam="col"]')!
+
+    fireEvent.pointerDown(gap, { clientX: 500, clientY: 300, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(gap, { clientX: 520, clientY: 300, pointerId: 1 })
+    fireEvent.pointerUp(gap, { clientX: 520, clientY: 300, pointerId: 1 })
+
+    expect([at('About')[2], at('Selected work')[2]]).toEqual([before[0] + 20, before[1] - 20])
+  })
+
+  it('hides the desktop icons while windows cover them, and Show desktop brings them back', () => {
+    resizeTo(919, 811)
+    renderAt('/')
+    expect(icons()).toHaveAttribute('data-icons-covered')
+
+    fireEvent.click(dock().getByRole('button', { name: 'Show desktop' }))
+
+    expect(icons()).not.toHaveAttribute('data-icons-covered')
+  })
+
+  it('arranges nothing while the browser is small enough for the phone version', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    resizeTo(500, 811)
+    resizeTo(1470, 811)
+
+    expect(at('About')[0]).toBe(250)
+    expect(tidy()).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

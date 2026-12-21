@@ -9,17 +9,12 @@ import React, {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { apps, appForPath, isThisSite, placeWindow, startupApps, startupRect } from './apps'
-import { type DesktopApi, Context } from './desktopContext'
-import {
-  type AppId,
-  type Size,
-  type SnapZone,
-  createState,
-  frontWindow,
-  reducer,
-} from './windowManager'
+import { type DesktopApi, type Ghost, Context } from './desktopContext'
+import { type AppId, type Size, createState, frontWindow, reducer } from './windowManager'
 
 const MENU_BAR_HEIGHT = 32
+/** Holds "off" for a visitor who turned Tidy off. */
+const TIDY_KEY = 'tidy'
 /** Below this width, or wherever touch is the main input, the site is the mobile version. */
 const PHONE_MAX_WIDTH = 639
 
@@ -43,18 +38,21 @@ export const DesktopProvider: React.FC<{
   const location = useLocation()
   const navigate = useNavigate()
 
+  const [phone, setPhone] = useState(isPhone)
+  const [tidy, setTidy] = useState(() => localStorage.getItem(TIDY_KEY) !== 'off')
+
   const [state, dispatch] = useReducer(reducer, undefined, () => {
     const bounds = measure()
     const ids = startupApps(location.pathname)
     return createState(
       bounds,
       ids.map((id, i) => ({ id, rect: startupRect(id, i, bounds) })),
+      tidy && !phone,
     )
   })
-  const [phone, setPhone] = useState(isPhone)
   const [browserUrl, setBrowserUrl] = useState<string | null>(null)
   const [alreadyHere, setAlreadyHere] = useState(false)
-  const [ghost, setGhost] = useState<SnapZone | null>(null)
+  const [ghost, setGhost] = useState<Ghost | null>(null)
   // Show desktop: every window slides off screen until the next click.
   const [peek, setPeek] = useState(false)
 
@@ -71,6 +69,11 @@ export const DesktopProvider: React.FC<{
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
+
+  // The phone version has one app at a time, so nothing there is arranged.
+  useEffect(() => {
+    dispatch({ type: 'setTidy', tidy: tidy && !phone })
+  }, [tidy, phone])
 
   const front = frontWindow(state)
   const frontId = front?.id
@@ -158,6 +161,15 @@ export const DesktopProvider: React.FC<{
       },
       peek,
       togglePeek: () => setPeek((on) => !on),
+      tidy,
+      toggleTidy: () => {
+        setPeek(false)
+        localStorage.setItem(TIDY_KEY, tidy ? 'off' : 'on')
+        setTidy(!tidy)
+      },
+      swap: (id, other) => dispatch({ type: 'swap', id, with: other }),
+      dragSeam: (from, seam, delta) => dispatch({ type: 'dragSeam', from, seam, delta }),
+      grow: (id, w, h) => dispatch({ type: 'grow', id, w, h }),
       toggleMaximize: (id) => dispatch({ type: 'toggleMaximize', id }),
       snap: (id, zone) => dispatch({ type: 'snap', id, zone }),
       restore: (id) => dispatch({ type: 'restore', id }),
@@ -185,6 +197,7 @@ export const DesktopProvider: React.FC<{
       browserUrl,
       ghost,
       peek,
+      tidy,
     ],
   )
 

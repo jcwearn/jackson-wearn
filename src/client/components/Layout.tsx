@@ -6,9 +6,11 @@ import { DesktopProvider } from '../desktop/DesktopProvider'
 import Dock from '../desktop/Dock'
 import { DesktopIcons } from '../desktop/Icons'
 import MenuBar from '../desktop/MenuBar'
+import Seams from '../desktop/Seams'
+import { ICONS_RIGHT } from '../desktop/tiling'
 import Wallpaper from '../desktop/Wallpaper'
 import Window from '../desktop/Window'
-import { type AppId, zoneRect } from '../desktop/windowManager'
+import { type AppId, effectiveRect } from '../desktop/windowManager'
 import PhoneShell from '../phone/PhoneShell'
 import Portfolio from '../pages/Portfolio'
 import Resume from '../pages/Resume'
@@ -63,7 +65,13 @@ const Workspace: React.FC = () => {
   const root = useRef<HTMLDivElement>(null)
   usePointerParallax(root)
 
-  const ghost = d.ghost && zoneRect(d.ghost, d.state.bounds)
+  const { ghost } = d
+  // Arranged windows use the icons' space, and an icon showing through a gap
+  // between two of them would look like part of one.
+  const iconsCovered =
+    d.state.tidy &&
+    !d.peek &&
+    d.state.windows.some((w) => !w.minimized && effectiveRect(w, d.state).x < ICONS_RIGHT)
 
   if (d.phone) return <PhoneShell contents={contents} />
 
@@ -76,6 +84,7 @@ const Workspace: React.FC = () => {
       {/* Clicking bare desktop toggles show desktop. Keyboard users have the dock button. */}
       <div
         className="jw-workspace"
+        data-icons-covered={iconsCovered || undefined}
         onClick={(e) => {
           if (e.target === e.currentTarget) d.togglePeek()
         }}
@@ -86,9 +95,24 @@ const Workspace: React.FC = () => {
           <div
             className="jw-ghost"
             aria-hidden="true"
-            style={{ left: ghost.x, top: ghost.y, width: ghost.w, height: ghost.h }}
+            style={{
+              left: ghost.rect.x,
+              top: ghost.rect.y,
+              width: ghost.rect.w,
+              height: ghost.rect.h,
+            }}
           />
         )}
+        {ghost?.label && (
+          <div
+            className="jw-drop-label"
+            role="status"
+            style={{ left: ghost.rect.x + ghost.rect.w / 2, top: ghost.rect.y + 14 }}
+          >
+            {ghost.label}
+          </div>
+        )}
+        <Seams />
         {d.state.windows.map((w) => (
           <Window key={w.id} id={w.id}>
             {contents[w.id]}

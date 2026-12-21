@@ -116,6 +116,9 @@
     border: 0;
     font: inherit;
   }
+  .jw-tidy {
+    white-space: nowrap;
+  }
   .jw-menu a:hover,
   .jw-menu-button:hover {
     background: var(--jw-bar);
@@ -127,9 +130,18 @@
   }
   .jw-status {
     margin-left: auto;
+    padding-left: 8px;
     display: flex;
     align-items: center;
     gap: 10px;
+  }
+  /* The narrowest desktop has no room for the links, the Tidy switch and the date
+     at their usual spacing. */
+  @media (max-width: 720px) {
+    .jw-menu a,
+    .jw-menu-button {
+      padding-inline: 4px;
+    }
   }
   .jw-clock {
     font-variant-numeric: tabular-nums;
@@ -199,6 +211,13 @@
     grid-template-columns: repeat(2, 88px);
     grid-auto-rows: 94px;
     gap: 4px;
+    transition:
+      opacity 0.2s,
+      visibility 0.2s;
+  }
+  .jw-workspace[data-icons-covered] .jw-icons {
+    opacity: 0;
+    visibility: hidden;
   }
   .jw-trash {
     position: absolute;
@@ -361,7 +380,7 @@
     animation: jw-pop 0.22s ease-out;
     transition: translate 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
-  /* Maximize, snap and restore. Switched on by Window only for those, never
+  /* Maximize, snap, restore and rearranging. Switched on by Window only for those, never
      while a drag or resize is under way. */
   .jw-window[data-gliding] {
     transition:
@@ -462,6 +481,59 @@
   }
   .jw-window[data-mode='full'] .jw-resize {
     display: none;
+  }
+  .jw-window[data-held] {
+    opacity: 0.96;
+    box-shadow: var(--jw-shadow);
+  }
+  /* The gaps between arranged windows, which resize them when dragged. */
+  .jw-seam {
+    position: absolute;
+    z-index: 1;
+    touch-action: none;
+  }
+  .jw-seam::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: 3px;
+    background: var(--jw-accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .jw-seam:hover::after,
+  .jw-seam:active::after {
+    opacity: 1;
+  }
+  .jw-seam-col {
+    cursor: col-resize;
+  }
+  .jw-seam-col::after {
+    width: 4px;
+    height: 64px;
+    max-height: 100%;
+  }
+  .jw-seam-row {
+    cursor: row-resize;
+  }
+  .jw-seam-row::after {
+    width: 64px;
+    height: 4px;
+  }
+  .jw-drop-label {
+    position: absolute;
+    z-index: 10001;
+    translate: -50% 0;
+    padding: 5px 14px;
+    border-radius: 9px;
+    background: var(--jw-accent);
+    color: var(--jw-accent-ink);
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   }
   .jw-ghost {
     position: absolute;

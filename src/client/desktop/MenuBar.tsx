@@ -50,6 +50,16 @@ const MenuBar: React.FC = () => {
         ))}
       </nav>
       <div className="jw-status">
+        <button
+          type="button"
+          className="jw-menu-button jw-tidy"
+          aria-label="Tidy"
+          aria-pressed={d.tidy}
+          title={d.tidy ? 'Let windows float' : 'Arrange windows so none is covered'}
+          onClick={d.toggleTidy}
+        >
+          Tidy: {d.tidy ? 'on' : 'off'}
+        </button>
         <ThemeToggle darkMode={d.dark} onToggle={d.toggleTheme} />
         <Clock />
       </div>

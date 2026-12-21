@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 const Path: React.FC = () => <output aria-label="path">{useLocation().pathname}</output>
@@ -66,6 +66,23 @@ describe('routing', () => {
 
     expect(windowNamed('Resume')).toBeInTheDocument()
     expect(path()).toBe('/resume')
+  })
+
+  // A window Tidy sends to the dock to make room is not a page the visitor left.
+  it('keeps the address of the front window when Tidy sends one to the dock', () => {
+    vi.stubGlobal('innerWidth', 919)
+    vi.stubGlobal('innerHeight', 500)
+    renderAt('/resume')
+    const menubar = () => menu().getByRole('button', { name: 'Terminal' })
+
+    // One row of two fits, so the third window sends Resume away.
+    fireEvent.click(menubar())
+    fireEvent.click(menu().getByRole('button', { name: 'Contact' }))
+
+    expect(windowNamed('Resume')).not.toBeInTheDocument()
+    expect(windowNamed('Contact')).toBeInTheDocument()
+    expect(path()).toBe('/resume')
+    vi.unstubAllGlobals()
   })
 
   it('leaves the address alone when a window has no page of its own', () => {
