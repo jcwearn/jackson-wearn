@@ -46,6 +46,9 @@
     background: var(--jw-accent);
     color: var(--jw-accent-ink);
   }
+  .jw-mail-nav svg {
+    flex: none;
+  }
   .jw-mail-nav small {
     font-size: 12px;
     font-weight: 600;
@@ -303,6 +306,17 @@
     }
     .jw-mail-nav small {
       margin-left: auto;
+    }
+    /* The column is too narrow for the tag beside "New message", so it sits under it. */
+    .jw-mail-nav button:has(.jw-mail-draft) {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+    .jw-mail-nav .jw-mail-draft {
+      flex-basis: 100%;
+      margin-left: 0;
+      padding-left: 23px;
+      text-align: left;
     }
     .jw-mail-nav p {
       margin: auto 4px 0;
