@@ -334,7 +334,7 @@ describe('resizing the browser', () => {
     expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
 
     resizeTo(919, 811)
-    expect(box('Selected work')).toEqual({ left: '583px', width: '320px' })
+    expect(box('Selected work')).toEqual({ left: '466px', width: '437px' })
 
     resizeTo(1470, 811)
     expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
@@ -348,7 +348,7 @@ describe('resizing the browser', () => {
 
     resizeTo(919, 811)
     fireEvent.keyDown(bar, { key: 'ArrowDown', altKey: true })
-    expect(box('Selected work')).toEqual({ left: '583px', width: '320px' })
+    expect(box('Selected work')).toEqual({ left: '466px', width: '437px' })
 
     resizeTo(1470, 811)
     expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })

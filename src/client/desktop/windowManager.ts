@@ -26,6 +26,8 @@ export type WindowState = {
    * browser gives it back.
    */
   rect: Rect
+  /** How far the desktop had slid when it was put there. */
+  slid: number
   /** Set once the visitor has put it there, rather than the site. */
   placed?: {
     /** The space it was in at the time. */
@@ -42,10 +44,15 @@ export type DesktopState = {
   windows: WindowState[]
   /** The space windows live in: the viewport below the menu bar. */
   bounds: Size
+  /** How far left the windows have slid together, over the desktop icons, to stay full size. */
+  slide: number
   nextZ: number
   /** Bumps whenever something is opened, so the opened window can take focus. */
   openCount: number
 }
+
+/** What a window's drawn place depends on besides the window. */
+type Space = Pick<DesktopState, 'bounds' | 'slide'>
 
 /** Room left at the bottom so a maximized window never sits under the dock. */
 export const DOCK_RESERVE = 74
@@ -54,9 +61,9 @@ export const MIN_SIZE: Size = { w: 300, h: 200 }
 export const SNAP_EDGE = 10
 /** The part of a window a drag must leave on screen, so it can always be grabbed. */
 const KEEP_VISIBLE = 96
-/** Space kept beside a window that the browser's edge has reached. */
+/** Space kept between a window and a browser edge that moved it. */
 const EDGE_GAP = 16
-/** A window gives up size down to this before it moves, so neighbours stay side by side. */
+/** A window gives up size down to this before it moves over its neighbour. */
 const SNUG: Size = { w: 320, h: 240 }
 
 export const frame = (bounds: Size): Size => ({
@@ -101,34 +108,74 @@ function fitSpan(start: number, size: number, limit: number, snug: number): [num
 }
 
 /**
+ * Where a window starts from as the browser shrinks. One the visitor left hanging
+ * off an edge first comes wholly on screen at the size it has: shrinking it by the
+ * part that hung over would squash a window there is room for.
+ */
+const inside = ({ rect, placed }: WindowState, axis: keyof Size): number => {
+  const start = axis === 'w' ? rect.x : rect.y
+  return placed ? Math.min(start, Math.max(room(placed.bounds)[axis] - rect[axis], 0)) : start
+}
+
+/**
+ * The slide that keeps every window at full size, or as much of it as there is
+ * room for: the free space left of the leftmost window. They slide together, so
+ * the ones side by side stay so. Minimized and snapped windows count as well,
+ * or bringing one back would move the others.
+ */
+function slideFor(windows: WindowState[], bounds: Size): number {
+  if (windows.length === 0) return 0
+  const free = Math.min(...windows.map((w) => w.rect.x + w.slid)) - EDGE_GAP
+  const right = Math.max(
+    ...windows.map((w) => w.slid + inside(w, 'w') + Math.max(w.placed?.full.w ?? 0, w.rect.w)),
+  )
+  return Math.max(Math.min(right - room(bounds).w, free), 0)
+}
+
+/**
+ * The slide after a resize. It goes only the way the browser's edge went, and no
+ * further than it, because what the visitor did since the last resize (closing a
+ * window, dragging one) can change slideFor by any amount, and the windows would
+ * jump by that on the first pixel.
+ */
+function nextSlide({ windows, bounds, slide }: DesktopState, to: Size): number {
+  const target = slideFor(windows, to)
+  const grown = to.w - bounds.w
+  return grown < 0
+    ? Math.min(Math.max(target, slide), slide - grown)
+    : Math.max(Math.min(target, slide), slide - grown)
+}
+
+/**
  * The rectangle of a window that is not snapped, wholly visible whatever the
  * browser's size.
  *
  * A window the visitor put somewhere stays exactly there, hanging off an edge if
- * that is how they left it, until the browser gets smaller than it was then.
- * From there it first comes wholly on screen at the size it has: shrinking it by
- * the part that hung over would squash a window there is room for. If it was
- * moved while a small browser had it narrowed, it widens only by as much as the
- * browser does, so it never jumps to full size on the first pixel.
+ * that is how they left it, until the browser is resized. If it was moved while a
+ * small browser had it narrowed, it widens only by as much as the browser does, so
+ * it never jumps to full size on the first pixel.
  */
-export function normalRect({ rect, placed }: WindowState, bounds: Size): Rect {
+export function normalRect(win: WindowState, { bounds, slide }: Space): Rect {
+  const { rect, slid, placed } = win
   const now = room(bounds)
   const then = placed && room(placed.bounds)
-  const span = (start: number, size: number, axis: keyof Size) => {
-    if (!then) return fitSpan(start, size, now[axis], SNUG[axis])
-    const grown = now[axis] - then[axis]
-    if (grown >= 0) return [start, Math.min(Math.max(placed.full[axis], size), size + grown)]
-    const inside = Math.min(start, Math.max(then[axis] - size, 0))
-    return fitSpan(inside, size, now[axis], SNUG[axis])
+  // Never past the gap at the left edge, nor on from where it was put beyond that.
+  const slideFrom = (x: number) => Math.max(x + slid - slide, Math.min(x, EDGE_GAP))
+  const span = (axis: keyof Size, from: (start: number) => number) => {
+    const size = rect[axis]
+    const grown = then ? now[axis] - then[axis] : -1
+    if (!placed || grown < 0) return fitSpan(from(inside(win, axis)), size, now[axis], SNUG[axis])
+    const start = from(axis === 'w' ? rect.x : rect.y)
+    return [start, Math.min(Math.max(placed.full[axis], size), size + grown)]
   }
-  const [x, w] = span(rect.x, rect.w, 'w')
-  const [y, h] = span(rect.y, rect.h, 'h')
+  const [x, w] = span('w', slideFrom)
+  const [y, h] = span('h', (start) => start)
   return { x, y, w, h }
 }
 
 /** What a window is actually drawn at, whatever its mode. */
-export function effectiveRect(win: WindowState, bounds: Size): Rect {
-  return win.mode === 'normal' ? normalRect(win, bounds) : zoneRect(win.mode, bounds)
+export function effectiveRect(win: WindowState, space: Space): Rect {
+  return win.mode === 'normal' ? normalRect(win, space) : zoneRect(win.mode, space.bounds)
 }
 
 /**
@@ -136,12 +183,12 @@ export function effectiveRect(win: WindowState, bounds: Size): Rect {
  * pointer at the same fraction along the title bar, so it comes away under the
  * cursor instead of jumping.
  */
-export function restoredRect(win: WindowState, px: number, py: number, bounds: Size): Rect {
-  const rect = normalRect(win, bounds)
+export function restoredRect(win: WindowState, px: number, py: number, space: Space): Rect {
+  const rect = normalRect(win, space)
   if (win.mode === 'normal') return rect
-  const from = zoneRect(win.mode, bounds)
+  const from = zoneRect(win.mode, space.bounds)
   const fraction = from.w > 0 ? (px - from.x) / from.w : 0.5
-  return clampRect({ ...rect, x: px - rect.w * fraction, y: Math.max(py - 16, 0) }, bounds)
+  return clampRect({ ...rect, x: px - rect.w * fraction, y: Math.max(py - 16, 0) }, space.bounds)
 }
 
 export type Action =
@@ -159,17 +206,20 @@ export type Action =
   | { type: 'restoreAt'; id: AppId; px: number; py: number }
   | { type: 'setBounds'; bounds: Size }
 
-export function createState(bounds: Size, windows: { id: AppId; rect: Rect }[]): DesktopState {
+export function createState(bounds: Size, opened: { id: AppId; rect: Rect }[]): DesktopState {
+  const windows = opened.map((w, i) => ({
+    id: w.id,
+    rect: w.rect,
+    slid: 0,
+    mode: 'normal' as const,
+    minimized: false,
+    // The last one listed is in front.
+    z: i + 1,
+  }))
   return {
     bounds,
-    windows: windows.map((w, i) => ({
-      id: w.id,
-      rect: w.rect,
-      mode: 'normal' as const,
-      minimized: false,
-      // The last one listed is in front.
-      z: i + 1,
-    })),
+    slide: slideFor(windows, bounds),
+    windows,
     nextZ: windows.length + 1,
     openCount: 0,
   }
@@ -186,10 +236,21 @@ const update = (state: DesktopState, id: AppId, change: (w: WindowState) => Wind
 })
 
 /** Puts a window where the visitor asked. Only a resize changes the size it goes back to. */
-const place = (win: WindowState, to: Rect, bounds: Size, resized = false): WindowState => {
+const place = (
+  win: WindowState,
+  to: Rect,
+  { bounds, slide }: Space,
+  resized = false,
+): WindowState => {
   const rect = clampRect(to, bounds)
   const full = resized ? rect : (win.placed?.full ?? win.rect)
-  return { ...win, mode: 'normal', rect, placed: { bounds, full: { w: full.w, h: full.h } } }
+  return {
+    ...win,
+    mode: 'normal',
+    rect,
+    slid: slide,
+    placed: { bounds, full: { w: full.w, h: full.h } },
+  }
 }
 
 const raise = (state: DesktopState, id: AppId): DesktopState => {
@@ -206,6 +267,7 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
         const win: WindowState = {
           id: action.id,
           rect: action.rect,
+          slid: state.slide,
           mode: 'normal',
           minimized: false,
           z: state.nextZ,
@@ -243,24 +305,17 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
       return update(state, action.id, (w) => ({ ...w, mode: 'normal' }))
     case 'move':
       return update(state, action.id, (w) =>
-        place(w, { ...normalRect(w, state.bounds), x: action.x, y: action.y }, state.bounds),
+        place(w, { ...normalRect(w, state), x: action.x, y: action.y }, state),
       )
     case 'resize':
       return update(state, action.id, (w) =>
-        place(
-          w,
-          { ...effectiveRect(w, state.bounds), w: action.w, h: action.h },
-          state.bounds,
-          true,
-        ),
+        place(w, { ...effectiveRect(w, state), w: action.w, h: action.h }, state, true),
       )
     case 'restoreAt':
       return update(state, action.id, (w) =>
-        w.mode === 'normal'
-          ? w
-          : place(w, restoredRect(w, action.px, action.py, state.bounds), state.bounds),
+        w.mode === 'normal' ? w : place(w, restoredRect(w, action.px, action.py, state), state),
       )
     case 'setBounds':
-      return { ...state, bounds: action.bounds }
+      return { ...state, bounds: action.bounds, slide: nextSlide(state, action.bounds) }
   }
 }

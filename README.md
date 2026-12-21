@@ -5,9 +5,10 @@ that also handles the contact form.
 
 The site is a desktop: a menu bar, desktop icons, a dock and windows you can drag, resize, minimize,
 maximize and snap to a half or the whole screen, and a click on the bare desktop (or the dock's Show
-desktop button) slides them all aside until the next click. When the browser is resized the windows
-narrow, shorten and then move to stay wholly visible, and go back to where they were put when it
-grows again. About, Selected work, Projects, Games,
+desktop button) slides them all aside until the next click. In a smaller browser the
+windows stay wholly visible: they slide left over the desktop icons first, which the dock and the menu
+bar repeat, then narrow or shorten, then overlap. They go back to where they were put when it grows
+again. About, Selected work, Projects, Games,
 Resume, Contact, a Terminal, a Browser for the live sites and a Trash are windows. The Terminal is a
 small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game`). Three of them have real URLs: `/`
 (About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link

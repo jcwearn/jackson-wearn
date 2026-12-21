@@ -31,7 +31,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const resizing = useRef<ResizeDrag | null>(null)
 
   const front = d.frontId === id
-  const rect = effectiveRect(win, d.state.bounds)
+  const rect = effectiveRect(win, d.state)
 
   // Maximize, snap and restore glide between rectangles. Dragging and resizing
   // must not: the window has to stay under the pointer. So the glide is switched
@@ -121,7 +121,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
     if (!s.moved && Math.hypot(px - s.px, py - s.py) < 4) return
     if (!s.moved) glide(false)
     if (!s.moved && win.mode !== 'normal') {
-      const restored = restoredRect(win, px, py, d.state.bounds)
+      const restored = restoredRect(win, px, py, d.state)
       d.restoreAt(id, px, py)
       Object.assign(s, { x: restored.x, y: restored.y, px, py })
     }
