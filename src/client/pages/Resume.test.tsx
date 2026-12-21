@@ -41,6 +41,20 @@ describe('Resume', () => {
     }
   })
 
+  // The captain found the page too dense to read: a long role shows its first
+  // three bullets and folds the rest.
+  it('folds the later bullets of a long role until asked', () => {
+    render(<Resume />)
+
+    const long = resume.experience.find((r) => r.bullets.length > 4)!
+    const [first, , third, fourth] = long.bullets.map((b) => screen.getByText(b.text))
+
+    expect(first!.closest('details')).toBeNull()
+    expect(third!.closest('details')).toBeNull()
+    expect(fourth!.closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByText(`Show ${long.bullets.length - 3} more`)).toBeInTheDocument()
+  })
+
   it('renders the summary, skills and education', () => {
     render(<Resume />)
 
