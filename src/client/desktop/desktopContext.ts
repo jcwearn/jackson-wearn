@@ -32,6 +32,8 @@ export type DesktopApi = {
   swap: (id: AppId, other: AppId) => void
   dragSeam: (from: Column[], seam: Seam, delta: number) => void
   grow: (id: AppId, w: number, h: number) => void
+  resizeTile: (from: Column[], id: AppId, w: number, h: number) => void
+  settle: () => void
   /** Show a live site in the Browser window. This site gets the AlreadyHere alert instead. */
   openSite: (url: string) => void
   alreadyHere: boolean

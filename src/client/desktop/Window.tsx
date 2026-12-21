@@ -2,7 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { apps } from './apps'
 import { playGenie } from './genie'
 import { useDesktop } from './desktopContext'
-import { neighbor } from './tiling'
+import { type Column, neighbor } from './tiling'
 import {
   type AppId,
   type Rect,
@@ -25,11 +25,10 @@ const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 type Drag = { px: number; py: number; x: number; y: number; w: number; h: number; moved: boolean }
-type ResizeDrag = { px: number; py: number; w: number; h: number }
+type ResizeDrag = { px: number; py: number; w: number; h: number; from: Column[]; moved: boolean }
 
 /**
- * One window: title bar, three controls, a body and, while it floats, a corner to
- * resize from.
+ * One window: title bar, three controls, a body and a corner to resize from.
  * Positions are applied as inline style because they change on every pointer
  * move; everything else is stylesheet.
  */
@@ -147,6 +146,8 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const onTitleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = drag.current
     if (!s) return
+    // A release can go missing, and the window must not follow a pointer nobody holds.
+    if (e.buttons === 0) return endDrag()
     const { px, py } = local(e)
     if (!s.moved && Math.hypot(px - s.px, py - s.py) < 4) return
     if (!s.moved) glide(false)
@@ -241,19 +242,39 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const onResizeDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     e.stopPropagation()
+    // Safari would otherwise select the windows' text as the pointer crosses it.
+    e.preventDefault()
     glide(false)
     d.focus(id)
-    resizing.current = { px: e.clientX, py: e.clientY, w: rect.w, h: rect.h }
+    resizing.current = {
+      px: e.clientX,
+      py: e.clientY,
+      w: rect.w,
+      h: rect.h,
+      from: d.state.columns,
+      moved: false,
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
   const onResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = resizing.current
     if (!s) return
+    if (e.buttons === 0) return endResize()
+    s.moved = true
+    if (d.state.tidy) {
+      d.resizeTile(s.from, id, e.clientX - s.px, e.clientY - s.py)
+      return
+    }
     d.resize(
       id,
       Math.max(s.w + e.clientX - s.px, MIN_SIZE.w),
       Math.max(s.h + e.clientY - s.py, MIN_SIZE.h),
     )
+  }
+
+  const endResize = () => {
+    if (d.state.tidy && resizing.current?.moved) d.settle()
+    resizing.current = null
   }
 
   const maximized = win.mode === 'full'
@@ -327,16 +348,14 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
         </h2>
       </div>
       <div className="jw-body @container">{children}</div>
-      {/* Arranged windows are resized by the gaps between them. */}
-      {!d.state.tidy && (
-        <div
-          className="jw-resize"
-          aria-hidden="true"
-          onPointerDown={onResizeDown}
-          onPointerMove={onResizeMove}
-          onPointerUp={() => (resizing.current = null)}
-        />
-      )}
+      <div
+        className="jw-resize"
+        aria-hidden="true"
+        onPointerDown={onResizeDown}
+        onPointerMove={onResizeMove}
+        onPointerUp={endResize}
+        onPointerCancel={endResize}
+      />
     </section>
   )
 }

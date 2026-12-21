@@ -170,6 +170,8 @@ export const DesktopProvider: React.FC<{
       swap: (id, other) => dispatch({ type: 'swap', id, with: other }),
       dragSeam: (from, seam, delta) => dispatch({ type: 'dragSeam', from, seam, delta }),
       grow: (id, w, h) => dispatch({ type: 'grow', id, w, h }),
+      resizeTile: (from, id, w, h) => dispatch({ type: 'resizeTile', from, id, w, h }),
+      settle: () => dispatch({ type: 'settle' }),
       toggleMaximize: (id) => dispatch({ type: 'toggleMaximize', id }),
       snap: (id, zone) => dispatch({ type: 'snap', id, zone }),
       restore: (id) => dispatch({ type: 'restore', id }),

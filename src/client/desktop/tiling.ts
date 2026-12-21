@@ -5,7 +5,13 @@
 import { apps } from './apps'
 import type { AppId, Rect, Size } from './windowManager'
 
-export type Item = { id: AppId; h?: number }
+export type Item = {
+  id: AppId
+  /** Its share of the height of a column it shares, set by dragging a gap. */
+  h?: number
+  /** The size the visitor gave it with its corner or a free edge. It asks for this from then on. */
+  size?: Partial<Size>
+}
 
 export type Column = {
   items: Item[]
@@ -13,6 +19,12 @@ export type Column = {
   w?: number
   /** The width a visitor gave it while the windows stand side by side. */
   row?: number
+  /** The height a visitor gave a column of several windows. The rest stays free. */
+  h?: number
+  /** On the last column: the width in pixels the columns use after a free side gave some up. */
+  used?: number
+  /** On the first column: where the windows start while one of them is being resized. */
+  left?: number
 }
 
 export type Rects = Partial<Record<AppId, Rect>>
@@ -25,6 +37,9 @@ export type Seam = {
   item: number
   rect: Rect
 }
+
+/** A side of a window with no other window beyond it. */
+export type Edge = { kind: 'right' | 'bottom'; id: AppId; rect: Rect }
 
 export const GAP = 12
 const TOP = 12
@@ -47,6 +62,13 @@ const clamp = (n: number, min: number, max: number) =>
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
 
 const own = (id: AppId) => apps[id].size
+/** The size a window asks for: its app's, or the one the visitor gave it. */
+const want = (it: Item): Size => ({ ...own(it.id), ...it.size })
+/** The smallest a visitor can make it. Trash and the not-found window start smaller. */
+const least = ({ id }: Item): Size => ({
+  w: Math.min(TILE_MIN.w, own(id).w),
+  h: Math.min(TILE_MIN.h, own(id).h),
+})
 
 const area = (bounds: Size, x: number): Rect => ({
   x,
@@ -71,7 +93,7 @@ const fitsRow = (widths: number[], bounds: Size) => rowWidth(widths) <= bounds.w
 export const sideBySide = (cols: Column[], bounds: Size): boolean =>
   cols.every((c) => c.items.length === 1 && !c.w) &&
   fitsRow(
-    cols.map((c) => c.row ?? own(c.items[0].id).w),
+    cols.map((c) => c.row ?? want(c.items[0]).w),
     bounds,
   )
 
@@ -97,21 +119,26 @@ function share(total: number, weights: number[], min: number): number[] {
   }
 }
 
-const columnWant = (c: Column) => sum(c.items.map((i) => own(i.id).w)) / c.items.length
+const columnWant = (c: Column) => sum(c.items.map((i) => want(i).w)) / c.items.length
+/** The height a visitor gave a column, whether it holds one window or several. */
+const columnHeight = (c: Column) =>
+  (c.items.length === 1 ? c.items[0].size?.h : c.h) ?? Number.POSITIVE_INFINITY
 
 function grid(cols: Column[], a: Rect): Rects {
   const out: Rects = {}
+  const narrowest = Math.min(a.w, cols.length * (TILE_MIN.w + GAP) - GAP)
   const widths = share(
-    a.w,
+    Math.max(Math.min(cols[cols.length - 1].used ?? a.w, a.w), narrowest),
     cols.map((c) => c.w ?? columnWant(c)),
     Math.min(TILE_MIN.w, (a.w - GAP * (cols.length - 1)) / cols.length),
   )
   let x = a.x
   cols.forEach((c, i) => {
+    const tall = Math.min(columnHeight(c), a.h)
     const heights = share(
-      a.h,
+      tall,
       c.items.map((it) => it.h ?? 1),
-      Math.min(TILE_MIN.h, (a.h - GAP * (c.items.length - 1)) / c.items.length),
+      Math.min(TILE_MIN.h, (tall - GAP * (c.items.length - 1)) / c.items.length),
     )
     let y = a.y
     c.items.forEach((it, j) => {
@@ -126,27 +153,32 @@ function grid(cols: Column[], a: Rect): Rects {
 export function arrange(cols: Column[], bounds: Size): Rects {
   if (cols.length === 0) return {}
   if (sideBySide(cols, bounds)) {
-    const widths = cols.map((c) => c.row ?? own(c.items[0].id).w)
-    let x = clamp(bounds.w - RIGHT - rowWidth(widths), LEFT, ROW_LEFT)
+    const widths = cols.map((c) => c.row ?? want(c.items[0]).w)
+    let x = cols[0].left ?? clamp(bounds.w - RIGHT - rowWidth(widths), LEFT, ROW_LEFT)
     const out: Rects = {}
     cols.forEach((c, i) => {
-      const { id } = c.items[0]
-      const h = Math.min(own(id).h, area(bounds, LEFT).h - 8)
-      out[id] = { x, y: ROW_TOP, w: widths[i], h }
+      const h = Math.min(want(c.items[0]).h, area(bounds, LEFT).h - 8)
+      out[c.items[0].id] = { x, y: ROW_TOP, w: widths[i], h }
       x += widths[i] + ROW_GAP
     })
     return out
   }
-  // The icons stay clear only if every window can have its own size beside them.
+  // The icons stay clear only if every window can have its own size beside them,
+  // and no width a visitor left in use would have to shrink for it.
   const near = area(bounds, CLEAR_LEFT)
   const plain = grid(
-    cols.map((c) => ({ items: c.items.map(({ id }) => ({ id })) })),
+    cols.map((c) => ({
+      items: c.items.map(({ id, size }) => ({ id, size: { w: size?.w ?? own(id).w } })),
+    })),
     near,
   )
-  const roomy = cols.every((c) =>
-    c.items.every(({ id }) => plain[id]!.w >= own(id).w && plain[id]!.h >= own(id).h),
-  )
-  return grid(cols, roomy ? near : area(bounds, LEFT))
+  const roomy =
+    (cols[cols.length - 1].used ?? 0) <= near.w &&
+    cols.every((c) =>
+      c.items.every((it) => plain[it.id]!.w >= want(it).w && plain[it.id]!.h >= own(it.id).h),
+    )
+  const held = cols[0].left
+  return grid(cols, held !== undefined ? area(bounds, held) : roomy ? near : area(bounds, LEFT))
 }
 
 /** How far the windows end up from the sizes they were designed for. */
@@ -154,19 +186,28 @@ function cost(cols: Column[], bounds: Size): number {
   const rects = arrange(cols, bounds)
   return sum(
     cols.flatMap((c) =>
-      c.items.map(({ id }) => {
-        const want = own(id)
-        const got = rects[id]!
+      c.items.map((it) => {
+        const { w, h } = want(it)
+        const got = rects[it.id]!
         return (
-          1.5 * Math.max(0, 1 - got.w / want.w) +
-          Math.max(0, 1 - got.h / want.h) +
-          0.12 * Math.max(0, got.w / want.w - 1) +
-          0.08 * Math.max(0, got.h / want.h - 1)
+          1.5 * Math.max(0, 1 - got.w / w) +
+          Math.max(0, 1 - got.h / h) +
+          0.12 * Math.max(0, got.w / w - 1) +
+          0.08 * Math.max(0, got.h / h - 1)
         )
       }),
     ),
   )
 }
+
+/** A window without its share of a column whose windows are changing. */
+const unshared = ({ id, size }: Item): Item => ({ id, size })
+
+/**
+ * A column without the widths traded or given up in it, which last only until a
+ * window opens or closes.
+ */
+const untraded = ({ items, h }: Column): Column => ({ items, h })
 
 const copy = (cols: Column[]): Column[] =>
   cols.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i })) }))
@@ -176,21 +217,21 @@ const copy = (cols: Column[]): Column[] =>
  * column, or in a new one on the right. Open windows keep their column. Null when
  * there is no place for it.
  */
-export function insert(cols: Column[], id: AppId, bounds: Size): Column[] | null {
+export function insert(cols: Column[], item: Item, bounds: Size): Column[] | null {
   const cap = capacity(bounds)
   // Narrow windows can stand side by side in more columns than the smallest size allows.
   const wide =
     cols.every((c) => c.items.length === 1) &&
-    fitsRow([...cols.map((c) => own(c.items[0].id).w), own(id).w], bounds)
+    fitsRow([...cols.map((c) => want(c.items[0]).w), want(item).w], bounds)
   let best: { cost: number; cols: Column[] } | null = null
   for (let i = 0; i <= cols.length; i++) {
-    let next = copy(cols)
+    let next = copy(cols).map(untraded)
     if (i === cols.length) {
       if (cols.length >= cap.cols && !wide) continue
-      next = [...next.map((c) => ({ items: c.items })), { items: [{ id }] }]
+      next = [...next, { items: [item] }]
     } else {
       if (next[i].items.length >= cap.rows) continue
-      next[i].items = [...next[i].items.map((it) => ({ id: it.id })), { id }]
+      next[i] = { ...next[i], h: undefined, items: [...next[i].items.map(unshared), item] }
     }
     const c = cost(next, bounds)
     if (!best || c < best.cost - 1e-6) best = { cost: c, cols: next }
@@ -203,24 +244,25 @@ export function remove(cols: Column[], id: AppId, bounds: Size): Column[] {
   let left = cols
     .map((c) =>
       c.items.some((it) => it.id === id)
-        ? { ...c, items: c.items.filter((it) => it.id !== id).map((it) => ({ id: it.id })) }
-        : c,
+        ? { items: c.items.filter((it) => it.id !== id).map(unshared) }
+        : untraded(c),
     )
     .filter((c) => c.items.length > 0)
-  if (left.length !== cols.length) left = left.map((c) => ({ items: c.items }))
   if (left.length === 1 && left[0].items.length > 1 && capacity(bounds).cols > 1) {
-    const items = left[0].items.map((it) => ({ id: it.id }))
+    const items = left[0].items.map(unshared)
     left = [{ items: items.slice(0, -1) }, { items: items.slice(-1) }]
   }
   return left
 }
 
 /** Gives one window's place to another. Side by side, the newcomer keeps its own width. */
-export function replace(cols: Column[], old: AppId, id: AppId, bounds: Size): Column[] {
+export function replace(cols: Column[], old: AppId, { id, size }: Item, bounds: Size): Column[] {
   // Shared widths follow the windows in each column, so they are held as they were.
+  const row = sideBySide(cols, bounds)
   return pinned(cols, bounds).map((c) => ({
     ...c,
-    items: c.items.map((it) => (it.id === old ? { ...it, id } : it)),
+    row: row ? undefined : c.row,
+    items: c.items.map((it) => (it.id === old ? { ...it, id, size } : it)),
   }))
 }
 
@@ -233,7 +275,11 @@ function pinned(cols: Column[], bounds: Size): Column[] {
 
 /** Two windows trade places. Shared space keeps every gap where it is. */
 export function swap(cols: Column[], a: AppId, b: AppId, bounds: Size): Column[] {
-  const trade = (id: AppId) => (id === a ? b : id === b ? a : id)
+  const items = cols.flatMap((c) => c.items)
+  const trade = (it: Item): Item => {
+    const id = it.id === a ? b : it.id === b ? a : it.id
+    return { ...it, id, size: items.find((other) => other.id === id)?.size }
+  }
   const next = copy(cols)
   const find = (id: AppId) => next.findIndex((c) => c.items.some((it) => it.id === id))
   const [i, j] = [find(a), find(b)]
@@ -245,7 +291,7 @@ export function swap(cols: Column[], a: AppId, b: AppId, bounds: Size): Column[]
   }
   return pinned(cols, bounds).map((c) => ({
     ...c,
-    items: c.items.map((it) => ({ ...it, id: trade(it.id) })),
+    items: c.items.map(trade),
   }))
 }
 
@@ -319,22 +365,142 @@ export function dragSeam(
   return next
 }
 
-/** Resizes a window from the keyboard, by moving the gap on one side of it. */
+/** The free edges, which resize the one window they belong to. */
+export function edges(cols: Column[], bounds: Size): Edge[] {
+  const rects = arrange(cols, bounds)
+  return cols.flatMap((c, i) => {
+    const last = c.items[c.items.length - 1].id
+    const b = rects[last]!
+    const bottom: Edge = {
+      kind: 'bottom',
+      id: last,
+      rect: { x: b.x, y: b.y + b.h, w: b.w, h: GAP },
+    }
+    if (i < cols.length - 1) return [bottom]
+    return [
+      bottom,
+      ...c.items.map(({ id }): Edge => {
+        const r = rects[id]!
+        return { kind: 'right', id, rect: { x: r.x + r.w, y: r.y, w: GAP, h: r.h } }
+      }),
+    ]
+  })
+}
+
+/** How near another window's bottom edge a dragged one comes to rest level with it. */
+const LEVEL = 8
+
+/**
+ * Resizes one window by its corner or a free edge.
+ *
+ * Side by side, the others keep their size and move along. Once the row reaches the
+ * browser's edge, those to the right give up width, nearest first. Where the space is
+ * shared, a side with a window beyond it moves the gap between them.
+ */
+export function resize(
+  cols: Column[],
+  id: AppId,
+  dw: number,
+  dh: number,
+  bounds: Size,
+  level = LEVEL,
+): Column[] {
+  const col = cols.findIndex((c) => c.items.some((it) => it.id === id))
+  if (col < 0) return cols
+  const rects = arrange(cols, bounds)
+  const { x, y, w, h } = rects[id]!
+  const rectOf = (c: Column) => rects[c.items[0].id]!
+  const row = sideBySide(cols, bounds)
+  const n = cols[col].items.length
+  const item = cols[col].items.findIndex((it) => it.id === id)
+  const small = least(cols[col].items[item])
+  // Shared space has the same smallest size for every window.
+  const min = { w: row ? small.w : TILE_MIN.w, h: n === 1 ? small.h : TILE_MIN.h }
+  const end = rectOf(cols[cols.length - 1])
+  const free = Math.max(bounds.w - RIGHT - end.x - end.w, 0)
+  let next = copy(cols)
+
+  if (row) {
+    let give = Math.max(dw - free, 0)
+    let given = 0
+    next.slice(col + 1).forEach((c) => {
+      const now = rectOf(c).w
+      const part = clamp(give, 0, now - least(c.items[0]).w)
+      if (part <= 0) return
+      c.row = now - part
+      give -= part
+      given += part
+    })
+    // The row's start is held, so that the edge stays under the pointer.
+    next[0].left = rectOf(cols[0]).x
+    if (dw) {
+      delete next[col].row
+      next[col].items[0].size = {
+        ...next[col].items[0].size,
+        w: clamp(w + Math.min(dw, free + given), Math.min(min.w, w), Infinity),
+      }
+    }
+  } else if (dw && col < cols.length - 1) {
+    next = dragSeam(next, { kind: 'col', col, item: 0 }, dw, bounds)
+  } else if (dw) {
+    const wide = clamp(w + dw, Math.min(min.w, w), w + free)
+    const left = rectOf(cols[0]).x
+    next.forEach((c, i) => (c.w = rectOf(cols[i]).w))
+    next[col].w = wide
+    next[cols.length - 1].used = x + wide - left
+    next[col].items.forEach((it) => (it.size = { ...it.size, w: wide }))
+    // A new size can change whether the icons stay clear, which must not move the drag.
+    next[0].left = left
+  }
+
+  if (dh && item < n - 1) return dragSeam(next, { kind: 'row', col, item }, dh, bounds)
+  if (dh) {
+    const most = area(bounds, LEFT).h - (row ? 8 : y - TOP)
+    let tall = clamp(h + dh, Math.min(min.h, h), most)
+    for (const c of cols) {
+      const other = rects[c.items[c.items.length - 1].id]!
+      const to = other.y + other.h - y
+      if (c !== cols[col] && Math.abs(to - tall) <= level && to >= min.h) tall = to
+    }
+    const { items } = next[col]
+    items[item].size = { ...items[item].size, h: tall }
+    if (n > 1) {
+      items.forEach((it) => (it.h = rects[it.id]!.h))
+      items[item].h = tall
+      next[col].h = y + tall - TOP
+    }
+  }
+  return next
+}
+
+/** Lets windows that were held for a resize go back to where they belong. */
+export const settle = (cols: Column[]): Column[] => cols.map((c) => ({ ...c, left: undefined }))
+
+/** share() rounds down, which can leave a few pixels that are not space to grow into. */
+const SLACK = 4
+
+/**
+ * Resizes a window from the keyboard: as its corner does, and takes what there is no
+ * free space for from the window before it, or above it.
+ */
 export function grow(cols: Column[], id: AppId, dw: number, dh: number, bounds: Size): Column[] {
   const col = cols.findIndex((c) => c.items.some((it) => it.id === id))
   if (col < 0) return cols
   const item = cols[col].items.findIndex((it) => it.id === id)
-  if (dw) {
-    if (col < cols.length - 1) return dragSeam(cols, { kind: 'col', col, item: 0 }, dw, bounds)
-    if (col > 0) return dragSeam(cols, { kind: 'col', col: col - 1, item: 0 }, -dw, bounds)
+  const before = arrange(cols, bounds)[id]!
+  const next = settle(resize(cols, id, dw, dh, bounds, 0))
+  const after = arrange(next, bounds)[id]!
+  const trade = (seam: Pick<Seam, 'kind' | 'col' | 'item'>, delta: number, got: number) =>
+    got > SLACK ? dragSeam(next, seam, got - delta, bounds) : dragSeam(cols, seam, -delta, bounds)
+  const wider = after.w - before.w
+  if (col > 0 && dw - wider > SLACK) {
+    return trade({ kind: 'col', col: col - 1, item: 0 }, dw, wider)
   }
-  if (dh) {
-    if (item < cols[col].items.length - 1) {
-      return dragSeam(cols, { kind: 'row', col, item }, dh, bounds)
-    }
-    if (item > 0) return dragSeam(cols, { kind: 'row', col, item: item - 1 }, -dh, bounds)
+  const taller = after.h - before.h
+  if (item > 0 && item === cols[col].items.length - 1 && dh - taller > SLACK) {
+    return trade({ kind: 'row', col, item: item - 1 }, dh, taller)
   }
-  return cols
+  return next
 }
 
 /** Whether a new size of browser calls for placing every window afresh. */

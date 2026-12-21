@@ -176,7 +176,7 @@ describe('animation', () => {
 
     const bar = titlebar('About')
     fireEvent.pointerDown(bar, { button: 0, clientX: 300, clientY: 100, pointerId: 1 })
-    fireEvent.pointerMove(bar, { clientX: 340, clientY: 140, pointerId: 1 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 340, clientY: 140, pointerId: 1 })
     expect(win('About')).not.toHaveAttribute('data-gliding')
   })
 })
@@ -372,13 +372,13 @@ describe('dragging', () => {
     const size = parseFloat(win('About').style.width)
 
     fireEvent.pointerDown(bar, { clientX: 400, clientY: 50, button: 0, pointerId: 1 })
-    fireEvent.pointerMove(bar, { clientX: 200, clientY: 120, pointerId: 1 })
-    fireEvent.pointerMove(bar, { clientX: 2, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 200, clientY: 120, pointerId: 1 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 2, clientY: 200, pointerId: 1 })
     fireEvent.pointerUp(bar, { clientX: 2, clientY: 200, pointerId: 1 })
     expect(win('About')).toHaveAttribute('data-mode', 'left')
 
     fireEvent.pointerDown(bar, { clientX: 100, clientY: 20, button: 0, pointerId: 1 })
-    fireEvent.pointerMove(bar, { clientX: 300, clientY: 150, pointerId: 1 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 300, clientY: 150, pointerId: 1 })
     fireEvent.pointerUp(bar, { clientX: 300, clientY: 150, pointerId: 1 })
     expect(win('About')).toHaveAttribute('data-mode', 'normal')
     expect(parseFloat(win('About').style.width)).toBe(size)
@@ -390,7 +390,7 @@ describe('dragging', () => {
     const width = parseFloat(win('About').style.width)
 
     fireEvent.pointerDown(corner, { clientX: 500, clientY: 400, button: 0, pointerId: 1 })
-    fireEvent.pointerMove(corner, { clientX: 580, clientY: 440, pointerId: 1 })
+    fireEvent.pointerMove(corner, { buttons: 1, clientX: 580, clientY: 440, pointerId: 1 })
     fireEvent.pointerUp(corner, { clientX: 580, clientY: 440, pointerId: 1 })
 
     expect(parseFloat(win('About').style.width)).toBe(width + 80)
@@ -461,7 +461,7 @@ describe('Tidy', () => {
     const bar = titlebar('About')
 
     fireEvent.pointerDown(bar, { clientX: 400, clientY: 40, button: 0, pointerId: 1 })
-    fireEvent.pointerMove(bar, { clientX: 900, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 900, clientY: 200, pointerId: 1 })
     expect(screen.getByRole('status')).toHaveTextContent('Swap with Selected work')
     fireEvent.pointerUp(bar, { clientX: 900, clientY: 200, pointerId: 1 })
 
@@ -479,10 +479,66 @@ describe('Tidy', () => {
     expect(at('Selected work')[0]).toBe(250)
     expect(at('About')[0]).toBe(870)
 
-    // About is 430 wide and gives up no more than the 10 above the smallest width.
+    // Selected work has free space beyond About, so About keeps its width.
     fireEvent.keyDown(titlebar('Selected work'), { key: 'ArrowRight', shiftKey: true })
-    expect(at('Selected work')[2]).toBe(610)
-    expect(at('About')[2]).toBe(420)
+    expect(at('Selected work')[2]).toBe(624)
+    expect(at('About')[2]).toBe(430)
+  })
+
+  // The approved handles: a corner on every window, and each free edge and gap.
+  it('gives a lone window a corner and two edges, and drags them', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Close Selected work' }))
+    const handles = () => [...document.querySelectorAll<HTMLElement>('[data-seam]')]
+    expect(handles().map((h) => h.dataset.seam)).toEqual(['bottom', 'right'])
+    const pull = (handle: Element, x: number, y: number) => {
+      fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 0, clientY: 0 })
+      fireEvent.pointerMove(handle, { buttons: 1, pointerId: 1, clientX: x, clientY: y })
+      fireEvent.pointerUp(handle, { pointerId: 1 })
+    }
+
+    pull(handles()[0], 50, -40)
+    expect([at('About')[2], at('About')[3]]).toEqual([430, 600])
+    pull(handles()[1], 50, -40)
+    expect([at('About')[2], at('About')[3]]).toEqual([480, 600])
+    pull(win('About').querySelector('.jw-resize')!, 20, 20)
+    expect([at('About')[2], at('About')[3]]).toEqual([500, 620])
+  })
+
+  // A release can go missing, as when a browser loses the pointer at its edge.
+  it('ends a drag once a move comes with no button held', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    const size = () => [at('About')[2], at('About')[3]]
+    const corner = win('About').querySelector('.jw-resize')!
+    const bottom = document.querySelector('[data-seam="bottom"]')!
+
+    for (const [handle, x, y] of [
+      [corner, 20, -20],
+      [bottom, 0, -20],
+    ] as const) {
+      fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 0, clientY: 0 })
+      fireEvent.pointerMove(handle, { buttons: 1, pointerId: 1, clientX: x, clientY: y })
+      const left = size()
+      fireEvent.pointerMove(handle, { buttons: 0, pointerId: 1, clientX: -500, clientY: -500 })
+      fireEvent.pointerMove(handle, { buttons: 1, pointerId: 1, clientX: 90, clientY: 90 })
+      expect(size()).toEqual(left)
+    }
+
+    const bar = titlebar('About')
+    fireEvent.pointerDown(bar, { button: 0, pointerId: 1, clientX: 400, clientY: 40 })
+    fireEvent.pointerMove(bar, { buttons: 0, pointerId: 1, clientX: 900, clientY: 200 })
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('takes the edge handles away while a window fills the screen', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+
+    fireEvent.doubleClick(titlebar('About'))
+
+    expect(document.querySelectorAll('[data-seam]')).toHaveLength(0)
   })
 
   it('swaps and resizes up and down a column with the arrow keys', () => {
@@ -523,7 +579,7 @@ describe('Tidy', () => {
     const gap = document.querySelector('[data-seam="col"]')!
 
     fireEvent.pointerDown(gap, { clientX: 500, clientY: 300, button: 0, pointerId: 1 })
-    fireEvent.pointerMove(gap, { clientX: 520, clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(gap, { buttons: 1, clientX: 520, clientY: 300, pointerId: 1 })
     fireEvent.pointerUp(gap, { clientX: 520, clientY: 300, pointerId: 1 })
 
     expect([at('About')[2], at('Selected work')[2]]).toEqual([before[0] + 20, before[1] - 20])

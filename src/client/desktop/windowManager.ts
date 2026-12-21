@@ -13,6 +13,8 @@ import {
   needsRegroup,
   remove,
   replace,
+  resize,
+  settle,
   swap,
 } from './tiling'
 
@@ -59,6 +61,8 @@ export type WindowState = {
   apart?: boolean
   /** Sent to the dock by the arrangement, so it comes back when the browser grows. */
   auto?: boolean
+  /** The size the visitor gave it while Tidy is on, kept until it is closed. */
+  size?: Partial<Size>
   /** Where the arrangement last drew it, which is where it flies to the dock from. */
   last?: Rect
   mode: Mode
@@ -274,6 +278,10 @@ export type Action =
   | { type: 'swap'; id: AppId; with: AppId }
   /** A gap dragged by `delta` from where the arrangement was when it was picked up. */
   | { type: 'dragSeam'; from: Column[]; seam: Seam; delta: number }
+  /** One window resized by its corner or a free edge, from where the arrangement was. */
+  | { type: 'resizeTile'; from: Column[]; id: AppId; w: number; h: number }
+  /** The end of such a resize. */
+  | { type: 'settle' }
   /** Resize from the keyboard while Tidy is on. */
   | { type: 'grow'; id: AppId; w: number; h: number }
 
@@ -361,13 +369,24 @@ const tuck = (state: DesktopState, id: AppId, auto: boolean): DesktopState => ({
  * the dock and the new one takes its place.
  */
 function admit(state: DesktopState, id: AppId): DesktopState {
-  const next = insert(state.columns, id, state.bounds)
+  const item = { id, size: state.windows.find((w) => w.id === id)?.size }
+  const next = insert(state.columns, item, state.bounds)
   if (next) return { ...state, columns: next }
   const placed = new Set(state.columns.flatMap((c) => c.items.map((i) => i.id)))
   const oldest = state.windows.filter((w) => placed.has(w.id)).sort((a, b) => a.z - b.z)[0]
   return {
     ...tuck(state, oldest.id, true),
-    columns: replace(state.columns, oldest.id, id, state.bounds),
+    columns: replace(state.columns, oldest.id, item, state.bounds),
+  }
+}
+
+/** Takes a resize, and remembers the sizes it gave. A shared column's width is all of theirs. */
+const resized = (state: DesktopState, columns: Column[]): DesktopState => {
+  const sizes = new Map(columns.flatMap((c) => c.items).map((it) => [it.id, it.size]))
+  return {
+    ...state,
+    windows: state.windows.map((w) => (sizes.has(w.id) ? { ...w, size: sizes.get(w.id) } : w)),
+    columns,
   }
 }
 
@@ -535,6 +554,10 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
     case 'dragSeam':
       return { ...state, columns: dragSeam(action.from, action.seam, action.delta, state.bounds) }
     case 'grow':
-      return { ...state, columns: grow(state.columns, action.id, action.w, action.h, state.bounds) }
+      return resized(state, grow(state.columns, action.id, action.w, action.h, state.bounds))
+    case 'resizeTile':
+      return resized(state, resize(action.from, action.id, action.w, action.h, state.bounds))
+    case 'settle':
+      return { ...state, columns: settle(state.columns), shuffles: state.shuffles + 1 }
   }
 }
