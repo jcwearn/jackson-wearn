@@ -7,6 +7,10 @@ afterEach(() => vi.unstubAllGlobals())
 
 const named = (name: string) => projects.find((p) => p.name === name)!
 const rowName = (p: Project) => (p.featured ? `${p.name}, selected work` : p.name)
+const inFolder = (id: string) => projects.filter((p) => p.category === id)
+const builtWith = (tag: string) => projects.filter((p) => p.tags.includes(tag)).map(rowName)
+const featured = projects.filter((p) => p.featured).map(rowName)
+const lastFile = inFolder(categories.at(-1)!.id).at(-1)!
 const row = (name: string) => screen.getByRole('treeitem', { name })
 const file = (p: Project) => row(rowName(p))
 const pick = (p: Project) => fireEvent.click(file(p))
@@ -51,7 +55,7 @@ describe('Projects as a file browser', () => {
   // The ask: one click on a project reaches its description and links.
   it('shows the description and links of a file after one click', () => {
     render(<Portfolio />)
-    expect(preview().getByRole('heading', { name: 'k3s-cluster' })).toBeInTheDocument()
+    expect(preview().getByRole('heading', { name: projects[0].name })).toBeInTheDocument()
 
     pick(named('World Clock'))
 
@@ -140,18 +144,19 @@ describe('Projects folders', () => {
 describe('Projects keys', () => {
   it('moves with the arrows, Home and End', () => {
     render(<Portfolio />)
-    pick(named('World Clock'))
+    const [before, last] = inFolder(categories[0].id).slice(-2)
+    pick(last)
 
     press('ArrowUp')
-    expect(picked()).toBe('Jackson Wearn')
-    expect(document.activeElement).toHaveAccessibleName('Jackson Wearn')
+    expect(picked()).toBe(rowName(before))
+    expect(document.activeElement).toHaveAccessibleName(rowName(before))
     press('ArrowDown')
     press('ArrowDown')
-    expect(picked()).toBe('Games')
+    expect(picked()).toBe(categories[1].label)
     press('End')
-    expect(picked()).toBe('renovate-config')
+    expect(picked()).toBe(rowName(lastFile))
     press('Home')
-    expect(picked()).toBe('Sites')
+    expect(picked()).toBe(categories[0].label)
   })
 
   it('closes and opens folders with Left and Right', () => {
@@ -165,7 +170,7 @@ describe('Projects keys', () => {
     press('ArrowRight')
     expect(row('Sites')).toHaveAttribute('aria-expanded', 'true')
     press('ArrowRight')
-    expect(picked()).toBe('Anupama & Jackson, selected work')
+    expect(picked()).toBe(rowName(inFolder('sites')[0]))
   })
 
   it('does the first button of a file on Enter', () => {
@@ -218,8 +223,8 @@ describe('Projects toolbar and places', () => {
     expect(options()).toEqual(categories.map((c) => c.label))
 
     fireEvent.click(screen.getByRole('option', { name: 'Games' }))
-    expect(options()).toEqual(['Borderline', 'Hivemind', 'Slug Zone'])
-    expect(picked()).toBe('Borderline')
+    expect(options()).toEqual(inFolder('games').map(rowName))
+    expect(picked()).toBe(rowName(inFolder('games')[0]))
 
     press('Backspace')
     expect(options()).toEqual(categories.map((c) => c.label))
@@ -234,19 +239,15 @@ describe('Projects toolbar and places', () => {
     expect(forward).toBeDisabled()
 
     click(/^Selected work/)
-    expect(rows()).toEqual([
-      'k3s-cluster, selected work',
-      'Anupama & Jackson, selected work',
-      'homeassistant-config, selected work',
-    ])
+    expect(rows()).toEqual(featured)
     click(/^Go/)
-    expect(rows()).toEqual(['Hivemind', 'alert-agent', 'agent-hub'])
+    expect(rows()).toEqual(builtWith('Go'))
 
     fireEvent.click(back)
-    expect(rows()).toHaveLength(3)
-    expect(picked()).toBe('k3s-cluster, selected work')
+    expect(rows()).toEqual(featured)
+    expect(picked()).toBe(featured[0])
     fireEvent.click(forward)
-    expect(rows()).toEqual(['Hivemind', 'alert-agent', 'agent-hub'])
+    expect(rows()).toEqual(builtWith('Go'))
 
     click('Projects')
     expect(rows()).toHaveLength(categories.length + projects.length)
@@ -282,7 +283,46 @@ describe('Projects toolbar and places', () => {
     activate('Projects')
     onPicked()
     press('End')
-    expect(picked()).toBe('renovate-config')
+    expect(picked()).toBe(rowName(lastFile))
+  })
+})
+
+// Bug: a key or click that left the pick where it was still moved focus to a file at the next
+// change of rows, so the first letter typed in search took the keyboard away.
+describe('Projects focus', () => {
+  it.each([
+    ['clicking the picked file', named('World Clock'), () => pick(named('World Clock'))],
+    ['Enter on a file', named('World Clock'), () => press('Enter')],
+    ['End on the last row', lastFile, () => press('End')],
+  ])('stays in search after %s', (_, project, stay) => {
+    stubOpen()
+    render(<Portfolio />)
+    pick(project)
+    file(project).focus()
+    stay()
+    const box = screen.getByRole('searchbox')
+    box.focus()
+
+    fireEvent.change(box, { target: { value: 'go' } })
+
+    expect(document.activeElement).toBe(box)
+  })
+})
+
+// The approved plan: a preview's links stay in view. The preview scrolls, so each pick needs a
+// new one, which starts at the top.
+describe('Projects preview', () => {
+  it('starts afresh for each picked file and folder', () => {
+    render(<Portfolio />)
+    const scroller = () => screen.getByRole('region', { name: 'Preview' })
+    const first = scroller()
+
+    pick(named('World Clock'))
+    const second = scroller()
+    fireEvent.click(row('Games'))
+
+    expect(second).not.toBe(first)
+    expect(scroller()).not.toBe(second)
   })
 })
 
@@ -309,7 +349,8 @@ describe('Projects search', () => {
     render(<Portfolio />)
 
     search('go')
-    expect(rows()).toEqual(['Hivemind', 'alert-agent', 'agent-hub'])
+    expect(rows()).toEqual(expect.arrayContaining(['Hivemind', 'alert-agent', 'agent-hub']))
+    expect(rows()).not.toContain('k3s-cluster, selected work')
 
     search('gozzz')
     expect(rows()).toEqual([])

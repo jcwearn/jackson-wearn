@@ -2,7 +2,7 @@ import { type Category, type Project, categories, projects } from '../../content
 import { HOME, display, repoName } from '../../desktop/terminalFs'
 
 // What the Projects window lists, as pure functions of the content module. The
-// folders and file names are the terminal's: `cd projects` there finds the same.
+// paths in its bottom bar are the terminal's: `cat` there reads the same project.
 
 /** A folder, the featured projects, or everything built with one technology. */
 export type Place = 'root' | 'featured' | Category | `tag:${string}`

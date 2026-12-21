@@ -81,8 +81,10 @@ const Portfolio: React.FC = () => {
   /** What a double click or Enter does: a file's first button, a folder's contents. */
   const openRow = (row: Row) => {
     if (row.kind === 'folder') {
-      if (view === 'icons') visit(row.id)
-      else toggle(row.id, closed.has(row.id))
+      if (view === 'icons') {
+        refocus.current = true
+        visit(row.id)
+      } else toggle(row.id, closed.has(row.id))
       return
     }
     const { url, source } = bySource.get(row.id)!
@@ -95,7 +97,6 @@ const Portfolio: React.FC = () => {
     const box = el?.parentElement
     if (!el || !box) return
     if (refocus.current) el.focus({ preventScroll: true })
-    refocus.current = false
     const row = el.getBoundingClientRect()
     const area = box.getBoundingClientRect()
     if (row.bottom > area.bottom) box.scrollTop += row.bottom - area.bottom + 6
@@ -105,6 +106,8 @@ const Portfolio: React.FC = () => {
   // Back, Forward and the breadcrumb can disable or remove themselves when pressed, which would
   // leave the keyboard outside the window. The list's tab stop takes over.
   useLayoutEffect(() => {
+    // The rows' refs have run by now. A wish left over would take focus from search later.
+    refocus.current = false
     const button = leaving.current
     leaving.current = null
     if (!button || (button.isConnected && !button.disabled)) return
@@ -112,7 +115,8 @@ const Portfolio: React.FC = () => {
   })
 
   const pick = (row: Row) => {
-    refocus.current = true
+    // Only a change of row renders anything that could answer the wish.
+    if (row.id !== current?.id) refocus.current = true
     setPicked(row.id)
   }
 
@@ -124,10 +128,7 @@ const Portfolio: React.FC = () => {
     const keys: Record<string, () => void> = {
       Home: () => step(-rows.length),
       End: () => step(rows.length),
-      Enter: () => {
-        refocus.current = true
-        openRow(row ?? rows[0])
-      },
+      Enter: () => openRow(row ?? rows[0]),
       Backspace: () => {
         if (place === 'root') return
         refocus.current = true
@@ -331,9 +332,15 @@ const Portfolio: React.FC = () => {
           </div>
         </div>
 
-        <div className="jw-files-preview" role="region" aria-label="Preview">
+        {/* Keyed here, where it scrolls, so that each pick starts at the top. */}
+        <div
+          key={project ? `${project.source} ${plays}` : `folder ${current?.id}`}
+          className="jw-files-preview"
+          role="region"
+          aria-label="Preview"
+        >
           {project ? (
-            <ProjectPreview key={`${project.source} ${plays}`} project={project} />
+            <ProjectPreview project={project} />
           ) : (
             <FolderPreview id={current?.kind === 'folder' ? current.id : undefined} />
           )}

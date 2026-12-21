@@ -36,11 +36,12 @@ small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game
 (About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link
 opens that window in front. The resume renders as HTML from the same source that produces the PDF.
 
-Projects is a file browser. The four sections are folders and each project is a file, named as the
-Terminal names it; picking one shows its links and description beside the list. A double click or
-Enter visits the site, or opens the source where there is none. The sidebar lists Selected work and
-every technology that three or more projects use. Picking a project plays its drawing, and search
-matches names, technologies and sections. It all comes from `content/projects.ts` (`windows/files/tree.ts`).
+Projects is a file browser. The four sections are folders and each project is a file under its own
+name; the bottom bar shows the path the Terminal reads it by. Picking one shows its links and
+description beside the list. A double click or Enter visits the site, or opens the source where there
+is none. The sidebar lists Selected work and every technology that three or more projects use.
+Picking a project plays its drawing, and search matches names, technologies and sections. It all
+comes from `content/projects.ts` (`windows/files/tree.ts`).
 
 Under 640px wide, or wherever touch is the main input (phones and tablets, an iPad included), it is
 a separate mobile version instead: a phone-style system in the desktop's colours and wallpaper, with

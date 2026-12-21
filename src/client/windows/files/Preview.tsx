@@ -5,7 +5,7 @@ import { type Category, type Project, projects } from '../../content/projects'
 import { FolderIcon } from './FileIcon'
 import { filesIn, folderOf, folders, plural } from './tree'
 
-/** What is selected: a project's links and description, links first so they never scroll away. */
+/** What is selected: a project's links and description, links first so they show without scrolling. */
 export const ProjectPreview: React.FC<{ project: Project }> = ({ project }) => (
   <article className="jw-files-about">
     {project.art && (

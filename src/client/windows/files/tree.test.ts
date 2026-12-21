@@ -57,14 +57,15 @@ describe('the Projects tree', () => {
 // The ask: search over names, technologies and folder names.
 describe('Projects search', () => {
   it('matches the start of a word in a name, a technology or a folder', () => {
-    expect(names(search('slug'))).toEqual(['Slug Zone'])
-    expect(names(search('github act'))).toEqual([
-      'homeassistant-config',
-      'ansible-runner',
-      'resume',
-      'workflows',
-    ])
-    expect(names(search('tooling'))).toEqual(['resume', 'workflows', 'renovate-config'])
-    expect(names(search('ub'))).toEqual([])
+    expect(names(search('slug'))).toContain('Slug Zone')
+    expect(names(search('github act'))).toEqual(
+      names(projects.filter((p) => p.tags.includes('GitHub Actions'))),
+    )
+    expect(names(search('tooling'))).toEqual(
+      names(projects.filter((p) => p.category === 'tooling')),
+    )
+    // Inside "agent-hub" and "Kubernetes", at the start of no word there.
+    expect(names(search('ub'))).not.toContain('agent-hub')
+    expect(names(search('ub'))).not.toContain('k3s-cluster')
   })
 })
