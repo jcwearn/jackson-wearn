@@ -620,6 +620,16 @@
     color: var(--jw-ink);
   }
 
+  .jw-work {
+    height: 100%;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .jw-work > ul,
+  .jw-work > p {
+    max-width: 760px;
+    margin-inline: auto;
+  }
   .jw-work-art {
     aspect-ratio: 200 / 100;
     overflow: hidden;

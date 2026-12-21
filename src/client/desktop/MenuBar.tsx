@@ -37,7 +37,7 @@ const MenuBar: React.FC = () => {
                 // navigate as well would push it twice and break Back.
                 if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
                 e.preventDefault()
-                d.launch(id)
+                d.open(id)
               }}
             >
               {title}

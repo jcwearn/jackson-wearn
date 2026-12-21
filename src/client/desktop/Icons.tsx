@@ -44,7 +44,7 @@ const IconButton: React.FC<{
       type="button"
       tabIndex={covered ? -1 : undefined}
       className={`jw-icon jw-icon-${entry.glyph} ${className ?? ''}`}
-      onClick={() => d.launch(entry.id)}
+      onClick={() => d.open(entry.id)}
       {...(labelOnHover ? { 'aria-label': entry.label, 'data-tip': entry.label } : {})}
     >
       <span className="jw-icon-tile">

@@ -8,15 +8,7 @@ import React, {
   useState,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import {
-  apps,
-  appForPath,
-  isThisSite,
-  placeWindow,
-  startupApps,
-  startupRect,
-  windowFor,
-} from './apps'
+import { apps, appForPath, isThisSite, placeWindow, startupApps, startupRect } from './apps'
 import { type DesktopApi, type Ghost, Context } from './desktopContext'
 import { type AppId, type Size, createState, frontWindow, reducer } from './windowManager'
 
@@ -54,19 +46,10 @@ export const DesktopProvider: React.FC<{
     const ids = startupApps(location.pathname)
     return createState(
       bounds,
-      // Projects standing in for Selected work arrives at its size, which leaves the icons clear.
-      ids.map((id, i) => ({
-        id: windowFor(id),
-        rect: startupRect(id, i, bounds),
-        size: id === 'work' ? apps.work.size : undefined,
-      })),
+      ids.map((id, i) => ({ id, rect: startupRect(id, i, bounds) })),
       tidy && !phone,
     )
   })
-  const [projectsAsk, setProjectsAsk] = useState<DesktopApi['projectsAsk']>(() =>
-    startupApps(location.pathname).includes('work') ? { place: 'featured' } : null,
-  )
-  const projectsAsked = useCallback(() => setProjectsAsk(null), [])
   const [browserUrl, setBrowserUrl] = useState<string | null>(null)
   const [alreadyHere, setAlreadyHere] = useState(false)
   const [ghost, setGhost] = useState<Ghost | null>(null)
@@ -99,9 +82,7 @@ export const DesktopProvider: React.FC<{
   // are already open rewrites the current one, so Back is not buried in clicks.
   const pushNext = useRef(false)
 
-  const open = useCallback((asked: AppId) => {
-    const id = windowFor(asked)
-    if (asked === 'work') setProjectsAsk({ place: 'featured' })
+  const open = useCallback((id: AppId) => {
     pushNext.current = true
     setPeek(false)
     const current = stateRef.current
@@ -166,12 +147,6 @@ export const DesktopProvider: React.FC<{
       setDark,
       toggleTheme,
       open,
-      launch: (id) => {
-        if (id === 'projects') setProjectsAsk({ place: 'root' })
-        open(id)
-      },
-      projectsAsk,
-      projectsAsked,
       close: (id) => {
         setPeek(false)
         dispatch({ type: 'close', id })
@@ -220,8 +195,6 @@ export const DesktopProvider: React.FC<{
       toggleTheme,
       open,
       openSite,
-      projectsAsk,
-      projectsAsked,
       alreadyHere,
       browserUrl,
       ghost,

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import { categories, projects } from '../content/projects'
+import { projects } from '../content/projects'
 import { resume } from '../content/resume'
 import reading from '../phone/open-meteo.reading.json'
 
@@ -83,9 +83,9 @@ describe('window controls', () => {
     renderAt('/')
     expect(win('About')).toHaveAttribute('data-front')
 
-    fireEvent.pointerDown(win('Projects'))
+    fireEvent.pointerDown(win('Selected work'))
 
-    expect(win('Projects')).toHaveAttribute('data-front')
+    expect(win('Selected work')).toHaveAttribute('data-front')
     expect(win('About')).not.toHaveAttribute('data-front')
   })
 })
@@ -182,69 +182,15 @@ describe('animation', () => {
 })
 
 describe('the About window', () => {
-  // The ask: a button that only focuses a window already showing three projects
-  // feels like nothing is happening.
-  it('takes the Projects window from selected work to every project', () => {
+  // The ask: a button that only focuses the already open Selected
+  // work window feels like nothing is happening.
+  it('opens the Projects window, which is not open on arrival', () => {
     renderAt('/')
-    const shown = () => within(win('Projects')).getAllByRole('treeitem').length
-    expect(shown()).toBe(projects.filter((p) => p.featured).length)
+    expect(screen.queryByRole('region', { name: 'Projects' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'See all projects' }))
 
-    expect(shown()).toBe(categories.length + projects.length)
-    expect(win('Projects')).toHaveAttribute('data-front')
-  })
-})
-
-// The ask: Selected work opens the Projects window narrowed to selected work.
-describe('Selected work', () => {
-  const places = () => within(screen.getByRole('navigation', { name: 'Places' }))
-  const current = () => places().getByRole('button', { current: true }).textContent
-  const all = () => fireEvent.click(places().getByRole('button', { name: /^Projects/ }))
-  const icons = () => within(document.querySelector<HTMLElement>('.jw-icons')!)
-
-  it.each([
-    ['desktop icon', () => icons().getByRole('button', { name: 'Selected work' })],
-    ['dock item', () => dock().getByRole('button', { name: 'Selected work' })],
-  ])('narrows the one Projects window from its %s, every time', (_, entry) => {
-    renderAt('/portfolio')
-    expect(current()).toMatch(/^Projects/)
-
-    for (let time = 0; time < 2; time++) {
-      fireEvent.click(entry())
-      expect(current()).toMatch(/^Selected work/)
-      expect(wins()).toHaveLength(1)
-      all()
-    }
-  })
-
-  it('opens a closed window already narrowed, and the Projects icon shows everything', () => {
-    renderAt('/')
-    fireEvent.click(screen.getByRole('button', { name: 'Close Projects' }))
-
-    fireEvent.click(icons().getByRole('button', { name: 'Selected work' }))
-    expect(current()).toMatch(/^Selected work/)
-
-    fireEvent.click(icons().getByRole('button', { name: 'Projects' }))
-    expect(current()).toMatch(/^Projects/)
-  })
-
-  it('leaves the place alone when the dock brings the window back', () => {
-    renderAt('/')
-    fireEvent.click(screen.getByRole('button', { name: 'Minimize Projects' }))
-
-    fireEvent.click(dock().getByRole('button', { name: 'Projects' }))
-
-    expect(current()).toMatch(/^Selected work/)
-  })
-
-  it('does not narrow a window that was closed and opened again', () => {
-    renderAt('/')
-    fireEvent.click(screen.getByRole('button', { name: 'Close Projects' }))
-
-    fireEvent.click(dock().getByRole('button', { name: 'Projects' }))
-
-    expect(current()).toMatch(/^Projects/)
+    expect(screen.getByRole('region', { name: 'Projects' })).toBeInTheDocument()
   })
 })
 
@@ -310,7 +256,7 @@ describe('show desktop', () => {
     fireEvent.click(desktop())
 
     expect(parseFloat(win('About').style.translate)).toBeLessThan(0)
-    expect(parseFloat(win('Projects').style.translate)).toBeGreaterThan(0)
+    expect(parseFloat(win('Selected work').style.translate)).toBeGreaterThan(0)
   })
 
   it('brings the windows back when something is opened', () => {
@@ -389,30 +335,30 @@ describe('resizing the browser', () => {
     return { left, width }
   }
 
-  it('draws Projects inside a narrower browser, and where it was in a wider one', () => {
+  it('draws Selected work inside a narrower browser, and where it was in a wider one', () => {
     resizeTo(1470, 811)
     renderAt('/')
-    expect(box('Projects')).toEqual({ left: '700px', width: '600px' })
+    expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
 
     resizeTo(919, 811)
-    expect(box('Projects')).toEqual({ left: '466px', width: '437px' })
+    expect(box('Selected work')).toEqual({ left: '466px', width: '437px' })
 
     resizeTo(1470, 811)
-    expect(box('Projects')).toEqual({ left: '700px', width: '600px' })
+    expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
   })
 
   it('un-snaps from the keyboard to the place the window had, not to one a small browser gave', () => {
     resizeTo(1470, 811)
     renderAt('/')
-    const bar = titlebar('Projects')
+    const bar = titlebar('Selected work')
     fireEvent.keyDown(bar, { key: 'ArrowRight', altKey: true })
 
     resizeTo(919, 811)
     fireEvent.keyDown(bar, { key: 'ArrowDown', altKey: true })
-    expect(box('Projects')).toEqual({ left: '466px', width: '437px' })
+    expect(box('Selected work')).toEqual({ left: '466px', width: '437px' })
 
     resizeTo(1470, 811)
-    expect(box('Projects')).toEqual({ left: '700px', width: '600px' })
+    expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
   })
 })
 
@@ -501,7 +447,7 @@ describe('Tidy', () => {
     renderAt('/')
     fireEvent.click(menubar().getByRole('button', { name: 'Contact' }))
     const [about, contact] = [at('About'), at('Contact')]
-    expect(contact[0]).toBeGreaterThan(at('Projects')[0] + at('Projects')[2])
+    expect(contact[0]).toBeGreaterThan(at('Selected work')[0] + at('Selected work')[2])
 
     fireEvent.click(tidy())
 
@@ -516,11 +462,11 @@ describe('Tidy', () => {
 
     fireEvent.pointerDown(bar, { clientX: 400, clientY: 40, button: 0, pointerId: 1 })
     fireEvent.pointerMove(bar, { buttons: 1, clientX: 900, clientY: 200, pointerId: 1 })
-    expect(screen.getByRole('status')).toHaveTextContent('Swap with Projects')
+    expect(screen.getByRole('status')).toHaveTextContent('Swap with Selected work')
     fireEvent.pointerUp(bar, { clientX: 900, clientY: 200, pointerId: 1 })
 
     expect(screen.queryByRole('status')).toBeNull()
-    expect(at('Projects')[0]).toBe(250)
+    expect(at('Selected work')[0]).toBe(250)
     expect(at('About')[0]).toBe(870)
   })
 
@@ -530,12 +476,12 @@ describe('Tidy', () => {
     expect(titlebar('About')).toHaveAccessibleDescription(/arrow keys swap the window/i)
 
     fireEvent.keyDown(titlebar('About'), { key: 'ArrowRight' })
-    expect(at('Projects')[0]).toBe(250)
+    expect(at('Selected work')[0]).toBe(250)
     expect(at('About')[0]).toBe(870)
 
-    // Projects has free space beyond About, so About keeps its width.
-    fireEvent.keyDown(titlebar('Projects'), { key: 'ArrowRight', shiftKey: true })
-    expect(at('Projects')[2]).toBe(624)
+    // Selected work has free space beyond About, so About keeps its width.
+    fireEvent.keyDown(titlebar('Selected work'), { key: 'ArrowRight', shiftKey: true })
+    expect(at('Selected work')[2]).toBe(624)
     expect(at('About')[2]).toBe(430)
   })
 
@@ -543,7 +489,7 @@ describe('Tidy', () => {
   it('gives a lone window a corner and two edges, and drags them', () => {
     resizeTo(1470, 811)
     renderAt('/')
-    fireEvent.click(screen.getByRole('button', { name: 'Close Projects' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close Selected work' }))
     const handles = () => [...document.querySelectorAll<HTMLElement>('[data-seam]')]
     expect(handles().map((h) => h.dataset.seam)).toEqual(['bottom', 'right'])
     const pull = (handle: Element, x: number, y: number) => {
@@ -598,7 +544,7 @@ describe('Tidy', () => {
   it('swaps and resizes up and down a column with the arrow keys', () => {
     resizeTo(919, 811)
     renderAt('/')
-    for (const name of ['Terminal', 'Games']) {
+    for (const name of ['Projects', 'Games']) {
       fireEvent.click(dock().getByRole('button', { name }))
     }
     const [, top, , height] = at('About')
@@ -629,14 +575,14 @@ describe('Tidy', () => {
   it('resizes both neighbours when the gap between them is dragged', () => {
     resizeTo(919, 811)
     renderAt('/')
-    const before = [at('About')[2], at('Projects')[2]]
+    const before = [at('About')[2], at('Selected work')[2]]
     const gap = document.querySelector('[data-seam="col"]')!
 
     fireEvent.pointerDown(gap, { clientX: 500, clientY: 300, button: 0, pointerId: 1 })
     fireEvent.pointerMove(gap, { buttons: 1, clientX: 520, clientY: 300, pointerId: 1 })
     fireEvent.pointerUp(gap, { clientX: 520, clientY: 300, pointerId: 1 })
 
-    expect([at('About')[2], at('Projects')[2]]).toEqual([before[0] + 20, before[1] - 20])
+    expect([at('About')[2], at('Selected work')[2]]).toEqual([before[0] + 20, before[1] - 20])
   })
 
   // Covered icons stay in the page, so focus must not land on one nobody can see.

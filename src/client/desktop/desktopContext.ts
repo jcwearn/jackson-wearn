@@ -14,14 +14,6 @@ export type DesktopApi = {
   setDark: (dark: boolean) => void
   toggleTheme: () => void
   open: (id: AppId) => void
-  /**
-   * What choosing an app by name or icon does: `open`, except that Projects also goes back to
-   * every project. The dock uses `open`, so switching windows keeps the place you were in.
-   */
-  launch: (id: AppId) => void
-  /** Where the Projects window has been asked to go, until it has gone there. */
-  projectsAsk: { place: 'root' | 'featured' } | null
-  projectsAsked: () => void
   close: (id: AppId) => void
   focus: (id: AppId) => void
   minimize: (id: AppId) => void

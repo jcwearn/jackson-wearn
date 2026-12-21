@@ -3,10 +3,10 @@ import type { ArtId } from '../content/projects'
 
 /**
  * Drawn art for a project card, in the style of the plan's option A: small
- * line-and-flat-colour drawings that play out when their project is picked in
- * Projects, and as a phone's Selected work screen scrolls. Either drives --p (0 to 1)
- * on the svg and the shapes below move with it: the globe turns, the snake grows, the
- * cluster passes packets. With reduced motion nothing drives --p and every
+ * line-and-flat-colour drawings that play out as the Selected work window
+ * scrolls, and once when their project is picked in Projects. Either drives --p
+ * (0 to 1) on the svg and the shapes below move with it: the globe turns, the snake
+ * grows, the cluster passes packets. With reduced motion nothing drives --p and every
  * drawing holds the middle of its movement.
  *
  * Colours are --a1..--a4 from desktop.css: card ground, teal accent, orange

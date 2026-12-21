@@ -49,9 +49,6 @@ export function placeWindow(id: AppId, bounds: Size, openCount: number): Rect {
   return { ...size, x: Math.min(left + step, Math.max(bounds.w - size.w - 16, 16)), y: 20 + step }
 }
 
-/** Selected work has no window of its own on the desktop: it is Projects, narrowed. */
-export const windowFor = (id: AppId): AppId => (id === 'work' ? 'projects' : id)
-
 /** About and Selected work sit side by side on first load, as the plan shows. */
 export function startupRect(id: AppId, index: number, bounds: Size): Rect {
   const base = placeWindow(id, bounds, 0)

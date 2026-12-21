@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
   IoChevronBack,
   IoChevronForward,
@@ -44,7 +44,6 @@ const Portfolio: React.FC = () => {
   const leaving = useRef<HTMLButtonElement | null>(null)
   // Counts clicks on files, so that clicking the picked one plays its preview again.
   const [plays, setPlays] = useState(0)
-  const [heard, setHeard] = useState<object | null>(null)
 
   const place = trail.places[trail.at]
   const searching = query.trim() !== ''
@@ -70,18 +69,6 @@ const Portfolio: React.FC = () => {
           : { places: [...t.places.slice(0, t.at + 1), to], at: t.at + 1 },
     )
   }
-  const ask = desktop?.projectsAsk
-  const asked = desktop?.projectsAsked
-  if (ask && ask !== heard) {
-    setHeard(ask)
-    // Asked for where it already is, the window keeps what is picked.
-    if (ask.place !== place || searching) visit(ask.place)
-  }
-  // Answered once, or a window closed and opened again would still go there.
-  useEffect(() => {
-    if (ask) asked?.()
-  }, [ask, asked])
-
   /** Back and Forward: moves along the places already visited. */
   const travel = (at: number) => visit(trail.places[at], at)
   const toggle = (id: Category, open: boolean) =>

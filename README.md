@@ -30,10 +30,9 @@ narrow, then overlap, and they shorten to stay above the dock. They go back as i
 minimized window gives up its space and comes back over the others. A window left hanging off a side
 or lying under the dock stays that way until the browser is narrower, or shorter, than it was then.
 
-About, Projects, Games, Resume, Contact,
-a Terminal, a Browser for the live sites and a Trash are windows. Selected work is not one of its
-own: opening it narrows Projects to the featured projects, which is also how `/` arrives. The
-Terminal is a small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game`). Three of them have real URLs: `/`
+About, Selected work, Projects, Games,
+Resume, Contact, a Terminal, a Browser for the live sites and a Trash are windows. The Terminal is a
+small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game`). Three of them have real URLs: `/`
 (About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link
 opens that window in front. The resume renders as HTML from the same source that produces the PDF.
 
@@ -88,7 +87,7 @@ src/client/
   phone/               the phone home screen, its widgets and full-screen apps;
                        thread.ts sends what is written in Messages and Contact
   mail/                the desktop's Contact window, a small mail client
-  windows/             About, Games, Terminal, Browser, Trash, and Projects' parts in files/
+  windows/             About, Selected work, Games, Terminal, Browser, Trash
   components/          Layout, ThemeToggle, VisitLink
   pages/               Portfolio, Resume, NotFound (the bodies of their windows)
   content/             projects.ts, resume.json + resume.ts
@@ -104,7 +103,7 @@ scripts/build-og.ts    share card
 ```
 
 Page content lives in `src/client/content/`, not in components. Adding a portfolio project is an edit to
-`projects.ts` and nothing else: `featured: true` puts it under Selected work, `art` picks a
+`projects.ts` and nothing else: `featured: true` puts it in the Selected work window, `art` picks a
 drawing from `ProjectArt.tsx` (a card without one is a text card), and a project in the `games`
 category appears in the Games window and as a program in the terminal's `games` folder. A project's
 `url` opens in the Browser window, so that site has to allow `jacksonwearn.com` to frame it: one that
