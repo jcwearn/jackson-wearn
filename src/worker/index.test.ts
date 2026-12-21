@@ -77,13 +77,18 @@ const valid = { name: 'Ada', email: 'ada@example.com', message: 'Hello' }
  * `Subject: =?utf-8?B?SmFja3Nvbi4uLg==?=` rather than readable text. Decoding
  * keeps the assertions legible instead of comparing base64 blobs -- and records
  * that the encoding happens at all, which is not obvious from the Worker source.
- *
- * The body is a separate matter: it is 7bit text/plain and needs no decoding.
  */
 function decodeHeaders(raw: string): string {
   return raw.replace(/=\?utf-8\?B\?([^?]*)\?=/gi, (_, b64) =>
     Buffer.from(b64, 'base64').toString('utf8'),
   )
+}
+
+/** The body as a mail reader shows it: decoded, with LF line breaks. */
+function readBody(raw: string): string {
+  const [headers, body] = raw.split('\r\n\r\n')
+  expect(headers).toContain('Content-Transfer-Encoding: base64')
+  return Buffer.from(body, 'base64').toString('utf8').replaceAll('\r\n', '\n')
 }
 
 describe('routing and gating', () => {
@@ -228,15 +233,58 @@ describe('request validation', () => {
   })
 })
 
-describe('sanitisation and email handling', () => {
-  it('escapes HTML in the name before it reaches the message', async () => {
+describe('visitor text and email handling', () => {
+  it('mails the name and message with the characters the visitor typed', async () => {
+    // Bug: the Worker HTML-escaped both, so "I'm" arrived as "I&#x27;m" and a
+    // link arrived broken.
+    const { env, sent } = makeEnv()
+    await call(env, '/form-submit', {
+      body: {
+        ...valid,
+        name: "Zoë O'Brien",
+        message:
+          'I\'m building a and/or thing & it\'s "great".\n\nIt’s at https://example.com/a?b=1&c=2 👋',
+      },
+    })
+
+    expect(readBody(sent[0].raw)).toBe(
+      `Contact Form Submission
+
+Name: Zoë O'Brien
+Email: ada@example.com
+Message: I'm building a and/or thing & it's "great".
+
+It’s at https://example.com/a?b=1&c=2 👋`,
+    )
+  })
+
+  it('mails markup as plain text, with no HTML part to render it', async () => {
+    // Nothing escapes the visitor's text, so text/plain is what keeps a tag from
+    // rendering. An HTML part has to escape the text before this may change.
     const { env, sent } = makeEnv()
     await call(env, '/form-submit', {
       body: { ...valid, name: '<script>alert(1)</script>' },
     })
 
-    expect(sent[0].raw).toContain('&lt;script&gt;')
-    expect(sent[0].raw).not.toContain('<script>')
+    expect(sent[0].raw.match(/^Content-Type:.*$/gim)).toEqual([
+      'Content-Type: text/plain; charset=UTF-8',
+    ])
+    expect(readBody(sent[0].raw)).toContain('Name: <script>alert(1)</script>\n')
+  })
+
+  it('mails a long paragraph with curly quotes as short ASCII lines', async () => {
+    // RFC 5322 caps a line at 998 bytes, and a server may break up a longer one.
+    // The curly quotes are what a phone keyboard types.
+    const paragraph = 'We’re hiring for a platform team, and “k3s-cluster” caught my eye. '
+      .repeat(20)
+      .trim()
+    const { env, sent } = makeEnv()
+    await call(env, '/form-submit', { body: { ...valid, message: paragraph } })
+
+    const lines = sent[0].raw.split('\r\n')
+    expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(998)
+    expect(sent[0].raw).toMatch(/^[\r\n\x20-\x7e]*$/)
+    expect(readBody(sent[0].raw)).toContain(`Message: ${paragraph}`)
   })
 
   it('normalises the email, which changes where replies go', async () => {
@@ -247,7 +295,7 @@ describe('sanitisation and email handling', () => {
       body: { ...valid, email: 'Foo.Bar+spam@Gmail.com' },
     })
 
-    expect(sent[0].raw).toContain('foobar@gmail.com')
+    expect(readBody(sent[0].raw)).toContain('Email: foobar@gmail.com')
   })
 
   it('rejects an unparseable email as invalid', async () => {
@@ -295,9 +343,11 @@ describe('delivery', () => {
     expect(mime).toContain('jacksonwearn.com')
     expect(mime).toContain(`<${SENDER}>`)
     expect(mime).toContain(`<${RECIPIENT}>`)
-    expect(mime).toContain('Name: Ada')
-    expect(mime).toContain('Email: ada@example.com')
-    expect(mime).toContain('Message: Hello there')
+
+    const body = readBody(sent[0].raw)
+    expect(body).toContain('Name: Ada')
+    expect(body).toContain('Email: ada@example.com')
+    expect(body).toContain('Message: Hello there')
   })
 
   it('returns 500 with the internal error message when send fails', async () => {
