@@ -1474,6 +1474,7 @@
   }
   .jwm-receipt {
     align-self: flex-end;
+    scroll-margin-bottom: 8px;
     color: var(--jw-muted);
     font-size: 12px;
   }
