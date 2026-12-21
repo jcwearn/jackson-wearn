@@ -4,6 +4,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import { apps } from './apps'
 import Clock from './Clock'
 import { useDesktop } from './desktopContext'
+import TidyIcon from './TidyIcon'
 import type { AppId } from './windowManager'
 
 const pageLinks: AppId[] = ['about', 'projects', 'resume']
@@ -52,13 +53,14 @@ const MenuBar: React.FC = () => {
       <div className="jw-status">
         <button
           type="button"
-          className="jw-menu-button jw-tidy"
+          className="jw-bar-toggle"
           aria-label="Tidy"
+          aria-description={d.tidy ? 'Let windows float' : 'Arrange windows so none is covered'}
           aria-pressed={d.tidy}
-          title={d.tidy ? 'Let windows float' : 'Arrange windows so none is covered'}
+          data-tip={`Tidy windows: ${d.tidy ? 'on' : 'off'}`}
           onClick={d.toggleTidy}
         >
-          Tidy: {d.tidy ? 'on' : 'off'}
+          <TidyIcon on={d.tidy} />
         </button>
         <ThemeToggle darkMode={d.dark} onToggle={d.toggleTheme} />
         <Clock />

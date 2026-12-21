@@ -424,6 +424,21 @@ describe('Tidy', () => {
     expect(win('About').querySelector('.jw-resize')).not.toBeNull()
   })
 
+  // The ask: an icon in place of the words "Tidy: on", with the state in a
+  // hover label like the dock's, and told by the icon's shape, not its colour.
+  it('says whether it is on in a hover label and in the shape of its icon', () => {
+    renderAt('/')
+    const shape = () => tidy().querySelector('path')!.getAttribute('d')
+    const onShape = shape()
+    expect(tidy()).toHaveAttribute('data-tip', 'Tidy windows: on')
+    expect(tidy().textContent).toBe('')
+
+    fireEvent.click(tidy())
+
+    expect(tidy()).toHaveAttribute('data-tip', 'Tidy windows: off')
+    expect(shape()).not.toBe(onShape)
+  })
+
   it('arranges a new window beside the others, and floats it over them when off', () => {
     resizeTo(1920, 1080)
     renderAt('/')
