@@ -14,7 +14,7 @@ import {
   effectiveRect,
   reducer,
 } from './windowManager'
-import { TILE_MIN, arrange, edges, seams } from './tiling'
+import { type Column, TILE_MIN, arrange, edges, insert, remove, seams } from './tiling'
 
 // Browser sizes, less the 32px menu bar.
 const sizes = [
@@ -435,6 +435,60 @@ describe('resizing an arranged window', () => {
     expect(size(shorter, 'about')).toEqual([420, 493])
     expect(size(shorter, 'work')).toEqual([461, 693])
   })
+
+  // Letting go must not change what the drag showed, whether or not the icons come clear.
+  it('keeps what a free side of shared space showed once it is let go', () => {
+    const two = run(open('games')(load(1470)), { type: 'close', id: 'about' })
+    const [gap] = seams(two.columns, two.bounds)
+    // Selected work takes 300 from Games, so the two no longer fit clear of the icons.
+    const traded = run(two, { type: 'dragSeam', from: two.columns, seam: gap, delta: 300 })
+    const w = 420 - drawn(traded, 'games').w
+    const held = run(traded, { type: 'resizeTile', from: traded.columns, id: 'games', w, h: 0 })
+    const released = run(held, { type: 'settle' })
+
+    expect([size(held, 'work')[0], size(held, 'games')[0]]).toEqual([896, 420])
+    expect([size(released, 'work')[0], size(released, 'games')[0]]).toEqual([896, 420])
+  })
+
+  it('takes from a neighbour by keyboard only when no free space lies beside it', () => {
+    // Selected work, the last of two sharing 919, is first narrowed to leave room beside it.
+    const narrowed = drag('work', -30, 0)(load(919))
+
+    const grown = run(narrowed, { type: 'grow', id: 'work', w: 24, h: 0 })
+    expect([size(grown, 'about')[0], size(grown, 'work')[0]]).toEqual([420, 455])
+
+    const past = run(narrowed, { type: 'grow', id: 'work', w: 54, h: 0 })
+    expect([size(past, 'about')[0], size(past, 'work')[0]]).toEqual([420, 461])
+  })
+
+  it('gives a window taking another place its own share of the width', () => {
+    // About widened until Selected work is down to 420, which Projects then replaces.
+    const traded = drag('about', 900, 0)(load(1280, 640))
+    expect(drawn(traded, 'work').w).toBe(420)
+
+    expect(drawn(open('projects')(traded), 'projects').w).toBe(672)
+  })
+
+  it('forgets traded and given up widths once a window joins or leaves a column', () => {
+    const bounds = { w: 919, h: 779 }
+    const traded = [
+      { items: [{ id: 'about' as const }, { id: 'projects' as const }], w: 460 },
+      { items: [{ id: 'work' as const }, { id: 'games' as const }], w: 420, used: 892 },
+    ]
+    const widths = (cols: Column[]) => cols.map((c) => [c.w, c.used])
+    const none = [
+      [undefined, undefined],
+      [undefined, undefined],
+    ]
+
+    expect(widths(remove(traded, 'about', bounds))).toEqual(none)
+    const room = remove(traded, 'about', bounds).map((c, i) => ({
+      ...c,
+      ...traded[i],
+      items: c.items,
+    }))
+    expect(widths(insert(room, { id: 'resume' }, bounds)!)).toEqual(none)
+  })
 })
 
 describe('a chosen size', () => {
@@ -538,6 +592,10 @@ describe('random drags of corners, edges and gaps', () => {
           expect([drawn(held, id).x, drawn(held, id).y]).toEqual([before.x, before.y])
           expectTidy(held, `dragging ${id} by ${w}, ${h} in journey ${n}`)
           state = run(held, { type: 'settle' })
+          for (const other of showing(state)) {
+            const at = `${other} let go in journey ${n}`
+            expect(size(state, other), at).toEqual(size(held, other))
+          }
         }
         expectTidy(state, `after step ${k} of journey ${n}`)
       }

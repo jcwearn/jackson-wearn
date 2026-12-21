@@ -19,6 +19,8 @@ dragged too; its bar shows under the pointer. A corner or free edge changes one 
 right move along, and give up width only once the free space is used. A gap trades between the two
 windows beside it, and that trade lasts until a window opens or closes. A size given by a corner or
 edge lasts until the window is closed or the page reloads, giving way while there is no room for it.
+Where the windows share the space, a side with another window beyond it moves the gap between them,
+as a trade, and only a free side gives its window a size of its own.
 Shift with arrows on a title bar does what the corner does. The rules are in `desktop/tiling.ts`.
 
 The Tidy switch in the menu bar, on by default and remembered by the browser, turns that off. Windows

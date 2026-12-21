@@ -40,6 +40,8 @@ const Seams: React.FC = () => {
     onPointerMove: (e: React.PointerEvent) => {
       const s = drag.current
       if (!s) return
+      // A release can go missing.
+      if (e.buttons === 0) return end()
       s.moved = true
       move(s.from, e.clientX - s.x, e.clientY - s.y)
     },

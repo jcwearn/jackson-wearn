@@ -146,6 +146,8 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const onTitleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = drag.current
     if (!s) return
+    // A release can go missing, and the window must not follow a pointer nobody holds.
+    if (e.buttons === 0) return endDrag()
     const { px, py } = local(e)
     if (!s.moved && Math.hypot(px - s.px, py - s.py) < 4) return
     if (!s.moved) glide(false)
@@ -257,6 +259,7 @@ const Window: React.FC<{ id: AppId; children: React.ReactNode }> = ({ id, childr
   const onResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = resizing.current
     if (!s) return
+    if (e.buttons === 0) return endResize()
     s.moved = true
     if (d.state.tidy) {
       d.resizeTile(s.from, id, e.clientX - s.px, e.clientY - s.py)
