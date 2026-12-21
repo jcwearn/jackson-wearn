@@ -176,6 +176,19 @@ describe('animation', () => {
   })
 })
 
+describe('the About window', () => {
+  // The captain's words: a button that only focuses the already open Selected
+  // work window feels like nothing is happening.
+  it('opens the Projects window, which is not open on arrival', () => {
+    renderAt('/')
+    expect(screen.queryByRole('region', { name: 'Projects' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'See all projects' }))
+
+    expect(screen.getByRole('region', { name: 'Projects' })).toBeInTheDocument()
+  })
+})
+
 describe('dock labels', () => {
   it('names every dock icon for a hover label', () => {
     renderAt('/')
