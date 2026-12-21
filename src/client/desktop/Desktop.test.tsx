@@ -645,11 +645,14 @@ describe('phone', () => {
     },
   )
 
-  // The ask: a "messages" looking app for the contact form.
-  it('sends the contact form from Messages and shows the message as sent', async () => {
+  // The ask: a "messages" looking app for the contact form, where a message
+  // shows above at once as sent, and as delivered only once it has got through.
+  it('shows a message as sent at once, then as delivered when the server says so', async () => {
     phone()
+    let answer!: (response: Response) => void
+    const answered = new Promise<Response>((resolve) => (answer = resolve))
     forecast.mockImplementation(async (url) =>
-      url === '/form-submit' ? new Response('ok') : new Response(JSON.stringify(reading)),
+      url === '/form-submit' ? answered : new Response(JSON.stringify(reading)),
     )
     renderAt('/')
 
@@ -661,9 +664,15 @@ describe('phone', () => {
     type('Message', 'Hello there')
     tap('Send')
 
-    expect(await screen.findByText('Thanks, your message was sent.')).toBeInTheDocument()
-    expect(screen.getByText('Hello there', { selector: 'p' })).toBeInTheDocument()
+    // A live region, so each status is also read out.
+    const thread = within(screen.getByRole('log'))
+    expect(thread.getByText('Hello there')).toBeInTheDocument()
+    expect(thread.getByText('Sent')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('')
+
+    await act(async () => answer(new Response('Email sent successfully!')))
+    expect(thread.getByText('Delivered')).toBeInTheDocument()
+    expect(thread.queryByText('Sent')).toBeNull()
   })
 
   // The ask: the pages inside feel like mobile apps: lists that

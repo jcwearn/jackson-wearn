@@ -19,6 +19,7 @@ import ProjectScreen from './screens/ProjectScreen'
 import ProjectsScreen from './screens/ProjectsScreen'
 import ResumeScreen, { RoleScreen } from './screens/ResumeScreen'
 import WorkScreen from './screens/WorkScreen'
+import { useThread } from './thread'
 import { useWeather } from './weather'
 
 /** `item` is a page inside an app: a project's source URL or a resume role. */
@@ -36,6 +37,9 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
   const state = location.state as PhoneState
   // Held here, so coming back to the home screen does not ask again.
   const weather = useWeather()
+  // Held here too: a message still on its way when the visitor leaves Messages
+  // can fail, and must be there to try again when they come back.
+  const thread = useThread()
   const [category, setCategory] = useState<Category>(categories[0].id)
 
   // A deep link such as /resume has no state, and still opens its app.
@@ -88,7 +92,7 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
       case 'resume':
         return <ResumeScreen show={show} />
       case 'contact':
-        return <MessagesScreen />
+        return <MessagesScreen thread={thread} />
       case 'browser':
         return <BrowserScreen />
       default:

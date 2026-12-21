@@ -11,6 +11,9 @@ HTMLDialogElement.prototype.close = function () {
   this.dispatchEvent(new Event('close'))
 }
 
+// jsdom lays nothing out, so it has no scrollIntoView for the app to call.
+Element.prototype.scrollIntoView ??= () => {}
+
 // jsdom shares one document and one localStorage across every test in a file,
 // and useDarkMode writes to both. Without this reset a test inherits whatever
 // theme the previous one left behind, which makes failures depend on order.
