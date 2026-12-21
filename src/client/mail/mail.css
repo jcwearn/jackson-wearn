@@ -207,7 +207,10 @@
     min-height: 0;
     overflow: auto;
     padding: 14px 16px;
-    outline: none;
+  }
+  .jw-mail-read:focus-visible {
+    outline: 2px solid var(--jw-link);
+    outline-offset: -2px;
   }
   .jw-mail-read h3 {
     font-size: 20px;

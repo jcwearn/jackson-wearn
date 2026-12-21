@@ -57,7 +57,7 @@ const answerLater = () => {
 }
 
 describe('Contact as an email client', () => {
-  it('gives every field a visible label, and needs all but the subject', () => {
+  it('names every field, and needs all but the subject', () => {
     expect(field('From')).toBeRequired()
     expect(field('Reply to')).toBeRequired()
     expect(field('Subject')).not.toBeRequired()
@@ -65,7 +65,7 @@ describe('Contact as an email client', () => {
     expect(contact().getByRole('button', { name: 'Send' })).toBeEnabled()
   })
 
-  // The approved plan: the phone's feedback, on the message itself.
+  // The ask: the phone's feedback, on the message itself.
   it('opens the message in Sent, as sent at once and delivered when the server says so', async () => {
     const answer = answerLater()
     write()
@@ -89,7 +89,7 @@ describe('Contact as an email client', () => {
     expect(field('Message')).toHaveValue('')
   })
 
-  // The ask: a blank subject keeps today's, and the post says nothing about it.
+  // The ask: a blank subject keeps the usual one, and the post says nothing about it.
   it('leaves a blank subject out of the post', () => {
     submit.mockResolvedValue(delivered())
     write({ subject: '  ' })
@@ -178,7 +178,7 @@ describe('Contact as an email client', () => {
     expect(submit.mock.calls).toEqual([[ada]])
   })
 
-  // The approved plan: a missing field is caught by either way of sending.
+  // The ask: a missing field is caught by either way of sending.
   it('does not send a half-written message by key', () => {
     write({ name: '' })
 
@@ -187,7 +187,7 @@ describe('Contact as an email client', () => {
     expect(submit).not.toHaveBeenCalled()
   })
 
-  // The approved plan: Enter in a header line cannot send by accident.
+  // Enter in a one-line header field moves on, so it cannot send by accident.
   it('moves to the next line on Enter in a header line, without sending', () => {
     write()
 

@@ -71,7 +71,8 @@ src/client/
   desktop/             window manager (a pure reducer), menu bar, dock, icons, wallpaper,
                        terminal commands, desktop.css
   phone/               the phone home screen, its widgets and full-screen apps;
-                       thread.ts sends what is written in Messages
+                       thread.ts sends what is written in Messages and Contact
+  mail/                the desktop's Contact window, a small mail client
   windows/             About, Selected work, Games, Terminal, Browser, Trash
   components/          Layout, ThemeToggle, ProjectCard, VisitLink
   pages/               Portfolio, Resume, NotFound (the bodies of their windows)

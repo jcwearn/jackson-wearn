@@ -10,10 +10,6 @@ export interface Draft {
   message: string
 }
 
-export interface MailMessage extends SentMessage {
-  sentAt: Date
-}
-
 /** What outlives the Contact window: the draft, what was sent and where the visitor was. */
 export interface Mail {
   draft: Draft
@@ -21,11 +17,11 @@ export interface Mail {
   folder: Folder
   setFolder: (folder: Folder) => void
   /** Oldest first. */
-  messages: MailMessage[]
+  messages: SentMessage[]
   openId: number
   setOpenId: (id: number) => void
   send: () => void
-  retry: (message: MailMessage) => void
+  retry: (message: SentMessage) => void
 }
 
 export const MailContext = createContext<Mail | null>(null)

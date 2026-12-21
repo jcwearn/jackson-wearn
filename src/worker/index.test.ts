@@ -378,7 +378,7 @@ describe('delivery', () => {
 })
 
 // The ask: the visitor's subject becomes the email's, line breaks turned to
-// spaces, trimmed, cut at 100 characters, and today's subject when blank.
+// spaces, trimmed, cut at 100 characters, and the usual subject when blank.
 describe('subject', () => {
   const subjectOf = async (subject?: unknown) => {
     const { env, sent } = makeEnv()

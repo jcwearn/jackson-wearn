@@ -2,13 +2,14 @@ import React, { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { IoCreateOutline, IoPaperPlaneOutline } from 'react-icons/io5'
 import Compose from './Compose'
-import { type MailMessage, useMail } from './mailContext'
+import type { SentMessage } from '../phone/thread'
+import { useMail } from './mailContext'
 import SentFolder from './SentFolder'
 import { STATUS_WORDS } from './statusWords'
 import './mail.css'
 
 /** The latest change of status, to read out. A window opened again says nothing. */
-function useAnnouncement(messages: MailMessage[]) {
+function useAnnouncement(messages: SentMessage[]) {
   const statuses = messages.map((m) => m.status)
   const [heard, setHeard] = useState({ statuses, words: '', count: 0 })
   if (statuses.join() !== heard.statuses.join()) {

@@ -1,20 +1,9 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import { IoSend } from 'react-icons/io5'
-import isEmail from 'validator/lib/isEmail'
+import { problem } from '../components/contact'
 import { type Draft, useMail } from './mailContext'
 
 const sendKey = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318 Return' : 'Ctrl Enter')
-
-/**
- * What the Worker would refuse that `required` and `type="email"` let through:
- * blank text, and an address such as `ada@example`. The same rule as Messages on
- * the phone.
- */
-const problem = (field: keyof Draft, value: string) => {
-  if (field === 'email')
-    return isEmail(value.trim()) ? '' : 'Enter a full email address, such as name@example.com.'
-  return value.trim() ? '' : `Enter your ${field}.`
-}
 
 const Compose: React.FC<{ onSend: () => void }> = ({ onSend }) => {
   const { draft, setDraft } = useMail()

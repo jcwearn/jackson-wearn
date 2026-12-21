@@ -5,7 +5,8 @@ import {
   IoCheckmarkOutline,
   IoPaperPlaneOutline,
 } from 'react-icons/io5'
-import { type MailMessage, useMail } from './mailContext'
+import type { SentMessage } from '../phone/thread'
+import { useMail } from './mailContext'
 import { STATUS_WORDS } from './statusWords'
 
 const icons = {
@@ -14,7 +15,7 @@ const icons = {
   failed: IoAlertCircle,
 }
 
-const Status: React.FC<{ status: MailMessage['status'] }> = ({ status }) => {
+const Status: React.FC<{ status: SentMessage['status'] }> = ({ status }) => {
   const Icon = icons[status]
   return (
     <span className="jw-mail-state" data-state={status}>
@@ -30,7 +31,7 @@ const Time: React.FC<{ at: Date }> = ({ at }) => (
   </time>
 )
 
-const subjectOf = (message: MailMessage) => message.subject || '(no subject)'
+const subjectOf = (message: SentMessage) => message.subject || '(no subject)'
 
 const SentFolder: React.FC<{ reader: React.RefObject<HTMLDivElement | null> }> = ({ reader }) => {
   const { messages, openId, setOpenId, retry } = useMail()
@@ -68,7 +69,7 @@ const SentFolder: React.FC<{ reader: React.RefObject<HTMLDivElement | null> }> =
             className="jw-mail-read"
             role="group"
             aria-label="Message"
-            tabIndex={-1}
+            tabIndex={0}
           >
             {/* Above the subject, so Try again is in view in the smallest window. */}
             {open.status === 'failed' && (

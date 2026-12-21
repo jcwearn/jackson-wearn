@@ -12,12 +12,9 @@ export const MailProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [draft, setDraft] = useState(empty)
   const [folder, setFolder] = useState<Folder>('new')
   const [openId, setOpenId] = useState(0)
-  // By message id, which useThread counts up from zero.
-  const [sentAt, setSentAt] = useState<Date[]>([])
   const thread = useThread()
 
   const send = () => {
-    setSentAt([...sentAt, new Date()])
     setOpenId(thread.messages.length)
     setFolder('sent')
     setDraft({ ...draft, subject: '', message: '' })
@@ -34,7 +31,7 @@ export const MailProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setDraft,
     folder,
     setFolder,
-    messages: thread.messages.map((m) => ({ ...m, sentAt: sentAt[m.id] })),
+    messages: thread.messages,
     openId,
     setOpenId,
     send,
