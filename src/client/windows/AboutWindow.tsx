@@ -1,5 +1,5 @@
 import React from 'react'
-import { headline, intro, offTheClock } from '../content/about'
+import { bio, headline } from '../content/about'
 import { useDesktop } from '../desktop/desktopContext'
 
 const AboutWindow: React.FC = () => {
@@ -28,8 +28,11 @@ const AboutWindow: React.FC = () => {
         </div>
       </div>
 
-      <p className="mt-4">{intro}</p>
-      <p className="mt-3">{offTheClock}</p>
+      <div className="mt-4 space-y-3 text-[15px]">
+        {bio.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+      </div>
 
       <p className="mt-5 flex flex-wrap gap-3">
         <button type="button" className="jw-button" onClick={() => d.open('projects')}>
