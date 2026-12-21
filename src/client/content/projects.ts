@@ -26,12 +26,6 @@ export type Project = {
   featured?: boolean
   /** The drawn picture on this project's card; see ProjectArt. */
   art?: ArtId
-  /**
-   * Set where the live site should not be shown inside the desktop's Browser
-   * window: this site would show itself inside itself. The Browser window then
-   * offers a new tab instead.
-   */
-  noEmbed?: boolean
 }
 
 /**
@@ -98,7 +92,6 @@ export const projects: Project[] = [
     blurb:
       'The site you are reading, served by one Cloudflare Worker that also handles the contact form: it rate-limits per client address, checks the origin, validates the payload and delivers it as mail through Email Routing. The resume page renders from the same JSON that builds the PDF, refreshed on a schedule so editing the resume reaches the site without touching this repo.',
     tags: ['React', 'TypeScript', 'Vite', 'Tailwind', 'Cloudflare Workers', 'Email Routing'],
-    noEmbed: true,
   },
   {
     name: 'World Clock',

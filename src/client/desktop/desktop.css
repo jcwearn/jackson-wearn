@@ -761,6 +761,35 @@
     text-align: center;
   }
 
+  /* --- the alert for opening this site from inside itself ---------------- */
+  .jw-alert {
+    /* Tailwind's reset zeroes the auto margin that centres a modal dialog. */
+    margin: auto;
+    width: min(20rem, calc(100vw - 48px));
+    padding: 24px;
+    border: 2px solid var(--jw-line);
+    border-radius: 12px;
+    background: var(--jw-win);
+    color: var(--jw-ink);
+    box-shadow: var(--jw-shadow);
+    text-align: center;
+    animation: jw-pop 0.22s ease-out;
+  }
+  .jw-alert::backdrop {
+    background: rgb(11 13 23 / 0.55);
+  }
+  .jw-alert-doodle {
+    width: 96px;
+    margin: 0 auto 14px;
+    fill: var(--jw-win-2);
+    stroke: var(--jw-accent);
+    stroke-width: 2.5;
+  }
+  .jw-alert-doodle circle {
+    fill: var(--jw-accent);
+    stroke: none;
+  }
+
   /* --- phone: a mobile system in the desktop's colours and wallpaper ----- */
   .jw-phone {
     padding-top: env(safe-area-inset-top);
@@ -1509,14 +1538,6 @@
     flex: 1;
     min-height: 0;
     width: 100%;
-  }
-  .jwm-blocked {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    text-align: center;
   }
   .jwm-favorites {
     display: grid;

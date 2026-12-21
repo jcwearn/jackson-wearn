@@ -60,7 +60,13 @@ export function startupRect(id: AppId, index: number, bounds: Size): Rect {
 
 export type Shortcut = { id: string; label: string; url: string }
 
-/** The Browser window's bookmarks. None of them has a desktop icon: games launch from Games. */
+/**
+ * The Browser window's bookmarks. None of them has a desktop icon: games launch from Games.
+ *
+ * World Clock's frame-ancestors policy (set in its own repo) names
+ * jacksonwearn.com, www and the workers.dev previews, so on localhost its frame
+ * stays empty.
+ */
 export const siteShortcuts: Shortcut[] = [
   { id: 'wedding', label: 'Wedding site', url: 'https://anupamaandjackson.com' },
   { id: 'borderline', label: 'Borderline', url: 'https://borderline.golf' },
@@ -69,19 +75,7 @@ export const siteShortcuts: Shortcut[] = [
   { id: 'clock', label: 'World Clock', url: 'https://clock.jacksonwearn.com' },
 ]
 
-/**
- * This site would show itself inside itself. The Projects data carries the same
- * fact as `noEmbed`; this is the host-level check for bare URLs.
- *
- * World Clock's frame-ancestors policy (set in its own repo) names
- * jacksonwearn.com, www and the workers.dev previews, so on localhost its frame
- * stays empty.
- */
-const NO_FRAME = new Set(['jacksonwearn.com', 'www.jacksonwearn.com'])
-export const canFrame = (url: string) => {
-  try {
-    return !NO_FRAME.has(new URL(url).hostname)
-  } catch {
-    return false
-  }
-}
+const OWN_HOSTS = new Set(['jacksonwearn.com', 'www.jacksonwearn.com'])
+
+/** Whether a link leads back to this site, which gets an alert rather than a Browser window. */
+export const isThisSite = (url: string) => OWN_HOSTS.has(new URL(url).hostname)

@@ -1,6 +1,6 @@
 import React from 'react'
 import { IoBookOutline, IoOpenOutline } from 'react-icons/io5'
-import { canFrame, siteShortcuts } from '../../desktop/apps'
+import { siteShortcuts } from '../../desktop/apps'
 import { useDesktop } from '../../desktop/desktopContext'
 
 const hostOf = (url: string) => new URL(url).host
@@ -12,7 +12,7 @@ const BrowserScreen: React.FC = () => {
 
   return (
     <div className="jwm-browser">
-      {url && canFrame(url) ? (
+      {url ? (
         <iframe
           key={url}
           title={hostOf(url)}
@@ -23,13 +23,6 @@ const BrowserScreen: React.FC = () => {
           // oxlint-disable-next-line react/iframe-missing-sandbox
           sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox"
         />
-      ) : url ? (
-        <div className="jwm-screen jwm-blocked" role="status">
-          <p>{hostOf(url)} will not load in a frame.</p>
-          <a className="jwm-pill" href={url} target="_blank" rel="noopener noreferrer">
-            Open in a new tab
-          </a>
-        </div>
       ) : (
         <div className="jwm-screen">
           <p className="jwm-favorites-title">Favorites</p>

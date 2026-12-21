@@ -4,9 +4,8 @@ import type { Project } from '../content/projects'
 
 /**
  * Visit is a real link. Inside the desktop a plain click opens the site in the
- * Browser window instead. A site that cannot be framed (noEmbed) still opens
- * there, and the Browser window explains and offers a new tab. Modified clicks are left to
- * the browser so open-in-new-tab still works.
+ * Browser window instead. Modified clicks are left to the browser so
+ * open-in-new-tab still works.
  */
 const VisitLink: React.FC<{ project: Project; className?: string; verb?: string }> = ({
   project,

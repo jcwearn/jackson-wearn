@@ -8,7 +8,7 @@ import React, {
   useState,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { apps, appForPath, placeWindow, startupApps, startupRect } from './apps'
+import { apps, appForPath, isThisSite, placeWindow, startupApps, startupRect } from './apps'
 import { type DesktopApi, Context } from './desktopContext'
 import {
   type AppId,
@@ -53,6 +53,7 @@ export const DesktopProvider: React.FC<{
   })
   const [phone, setPhone] = useState(isPhone)
   const [browserUrl, setBrowserUrl] = useState<string | null>(null)
+  const [alreadyHere, setAlreadyHere] = useState(false)
   const [ghost, setGhost] = useState<SnapZone | null>(null)
   // Show desktop: every window slides off screen until the next click.
   const [peek, setPeek] = useState(false)
@@ -124,6 +125,10 @@ export const DesktopProvider: React.FC<{
 
   const openSite = useCallback(
     (url: string) => {
+      if (isThisSite(url)) {
+        setAlreadyHere(true)
+        return
+      }
       setBrowserUrl(url)
       open('browser')
     },
@@ -159,12 +164,27 @@ export const DesktopProvider: React.FC<{
       resize: (id, w, h) => dispatch({ type: 'resize', id, w, h }),
       restoreAt: (id, px, py) => dispatch({ type: 'restoreAt', id, px, py }),
       openSite,
+      alreadyHere,
+      setAlreadyHere,
       browserUrl,
       setBrowserUrl,
       ghost,
       setGhost,
     }),
-    [state, frontId, phone, dark, setDark, toggleTheme, open, openSite, browserUrl, ghost, peek],
+    [
+      state,
+      frontId,
+      phone,
+      dark,
+      setDark,
+      toggleTheme,
+      open,
+      openSite,
+      alreadyHere,
+      browserUrl,
+      ghost,
+      peek,
+    ],
   )
 
   return <Context.Provider value={api}>{children}</Context.Provider>

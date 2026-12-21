@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { useDesktop } from '../desktop/desktopContext'
+import AlreadyHere from '../desktop/AlreadyHere'
 import { DesktopProvider } from '../desktop/DesktopProvider'
 import Dock from '../desktop/Dock'
 import { DesktopIcons } from '../desktop/Icons'
@@ -112,6 +113,7 @@ const Layout: React.FC = () => {
   return (
     <DesktopProvider dark={dark} setDark={setDark} toggleTheme={toggle}>
       <Workspace />
+      <AlreadyHere />
     </DesktopProvider>
   )
 }

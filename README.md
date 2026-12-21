@@ -72,9 +72,10 @@ scripts/build-og.ts    share card
 Page content lives in `src/client/content/`, not in components. Adding a portfolio project is an edit to
 `projects.ts` and nothing else: `featured: true` puts it in the Selected work window, `art` picks a
 drawing from `ProjectArt.tsx` (a card without one is a text card), and a project in the `games`
-category appears in the Games window and as a program in the terminal's `games` folder. Set `noEmbed`
-on a site that cannot be shown in the Browser window, such as one that sends
-`X-Frame-Options: DENY`; the Browser then says so and offers a new tab.
+category appears in the Games window and as a program in the terminal's `games` folder. A project's
+`url` opens in the Browser window, so that site has to allow `jacksonwearn.com` to frame it: one that
+sends `X-Frame-Options: DENY` shows an empty frame. This site's own entry is the exception. Opening it
+from inside itself shows an alert (`AlreadyHere.tsx`) instead.
 
 ## The resume page
 

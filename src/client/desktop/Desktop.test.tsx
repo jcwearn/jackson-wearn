@@ -422,7 +422,7 @@ describe('terminal', () => {
 })
 
 describe('sites', () => {
-  const framable = projects.filter((p) => p.url && !p.noEmbed)[0]
+  const framable = projects.find((p) => p.url)!
   const self = projects.find((p) => p.name === 'Jackson Wearn')!
   const clock = projects.find((p) => p.name === 'World Clock')!
 
@@ -445,19 +445,22 @@ describe('sites', () => {
     expect(frame).toHaveAttribute('src', clock.url)
   })
 
-  // This site inside itself would be a desktop within a desktop.
-  it('opens a site it does not frame in the Browser window, with a way out to a tab', () => {
+  // The ask: a cheeky alert when opening jacksonwearn.com from within it.
+  it('answers opening this site from inside itself with an alert, not a window', () => {
     renderAt('/portfolio')
 
     fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
 
-    const browser = within(win('Browser'))
-    expect(browser.queryByTitle('jacksonwearn.com')).toBeNull()
-    expect(browser.getByRole('status')).toHaveTextContent(/will not load in a frame/)
-    expect(browser.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
-      'href',
-      self.url,
-    )
+    const alert = screen.getByRole('alertdialog', { name: 'Nice try' })
+    expect(alert).toHaveAccessibleDescription(/already on jacksonwearn\.com/)
+    expect(findWin('Browser')).toBeNull()
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Fair enough' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    // The second try gets it too.
+    fireEvent.click(screen.getByRole('link', { name: `Visit ${self.name}` }))
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
 
   it('lets a modified click through to the browser', () => {
@@ -760,5 +763,22 @@ describe('phone', () => {
 
     expect(app('Browser')).toBeInTheDocument()
     expect(screen.getByTitle(/borderline/i)).toBeInTheDocument()
+  })
+
+  // The ask: a cheeky alert when opening jacksonwearn.com from within it.
+  it('answers opening this site from inside itself with an alert, and stays put', () => {
+    phone()
+    renderAt('/portfolio')
+
+    fireEvent.click(screen.getByRole('button', { name: /Jackson Wearn/ }))
+    fireEvent.click(screen.getByRole('link', { name: 'Visit Jackson Wearn' }))
+
+    fireEvent.click(
+      within(screen.getByRole('alertdialog', { name: 'Nice try' })).getByRole('button', {
+        name: 'Fair enough',
+      }),
+    )
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(app('Jackson Wearn')).toBeInTheDocument()
   })
 })

@@ -1,18 +1,13 @@
 import React from 'react'
-import { canFrame, siteShortcuts } from '../desktop/apps'
+import { siteShortcuts } from '../desktop/apps'
 import { useDesktop } from '../desktop/desktopContext'
 
 const hostOf = (url: string) => new URL(url).host
 
-/**
- * A small browser: bookmarks, a New tab button and a frame. A site that is not
- * framed (this one) still opens here, with a note saying why the page is not
- * shown and a link to a real tab.
- */
+/** A small browser: bookmarks, a New tab button and a frame. */
 const BrowserWindow: React.FC = () => {
   const d = useDesktop()
   const url = d.browserUrl
-  const blocked = url !== null && !canFrame(url)
 
   return (
     <div className="jw-browser">
@@ -27,7 +22,7 @@ const BrowserWindow: React.FC = () => {
         <div className="jw-address" aria-label="Address">
           {url ? hostOf(url) : 'New tab'}
         </div>
-        {url && !blocked && (
+        {url && (
           <a href={url} target="_blank" rel="noopener noreferrer" className="jw-link text-sm">
             Open in a new tab
           </a>
@@ -47,20 +42,7 @@ const BrowserWindow: React.FC = () => {
           </li>
         ))}
       </ul>
-      {blocked ? (
-        <div className="jw-newtab" role="status">
-          <h3 className="jw-serif text-xl font-bold">{hostOf(url)} will not load in a frame</h3>
-          <p className="jw-muted mx-auto mt-2 max-w-sm text-sm">
-            The site tells browsers not to show it inside another page, so it cannot open in this
-            window.
-          </p>
-          <p className="mt-4">
-            <a href={url} target="_blank" rel="noopener noreferrer" className="jw-button">
-              Open in a new tab
-            </a>
-          </p>
-        </div>
-      ) : url ? (
+      {url ? (
         <iframe
           key={url}
           title={hostOf(url)}
