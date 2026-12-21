@@ -52,6 +52,23 @@ describe('a search or traffic pitch', () => {
     expect(res.status).toBe(422)
   })
 
+  // The ask: "I never want to receive emails about SEO". Bug: signs of a real person matched what
+  // sellers write about the reader, their customers or their own offer, and each of these was mailed.
+  it.each([
+    'Hi, I love your site, but it deserves more traffic. We can drive visitors straight to your site. Can I show you how it works?',
+    'We can get your site a position on the first page of Google within 24 hours.',
+    'When someone is looking for a developer in Atlanta, your site should come up first. We can make that happen within 24 hours.',
+    'We have an opening for one more client this month, and we can put your site at the top of Google. Can I send you the plan?',
+    'Do you need a website that brings more visitors? We offer a free audit and our budget packages start at $99. Shall I send one?',
+    'Our team plays a role in helping your business get found online first. We can show results within a week, guaranteed.',
+  ])('is refused when it borrows the words of a real person: %s', async (message) => {
+    const { res, sent } = await post({ message })
+
+    expect(res.status).toBe(422)
+    expect(await res.json()).toEqual({ blocked: 'pitch' })
+    expect(sent).toHaveLength(0)
+  })
+
   // Bug: the subject was weighed before it was trimmed, so padding hid it from the check.
   it('is refused when padding comes before the subject that sells', async () => {
     const subject = `${' '.repeat(100)}SEO for your site`
