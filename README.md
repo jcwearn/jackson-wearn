@@ -11,8 +11,8 @@ small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game
 (About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link
 opens that window in front. The resume renders as HTML from the same source that produces the PDF.
 
-Under 640px wide (or on a short touch screen, such as a phone on its side) it is a separate phone
-version instead: an iOS-like home screen with weather and clock widgets, a grid of apps and a dock,
+Under 640px wide, or wherever touch is the main input (phones and tablets, an iPad included), it is
+a separate mobile version instead: an iOS-like home screen with weather and clock widgets, a grid of apps and a dock,
 where the contact form is the Messages app. Each app opens full screen with a Back button and a home
 bar, and has its own screens in `phone/screens/` (grouped lists, a page per project and per job, a
 Safari-like browser) rather than the desktop window's page. The Terminal and Trash are left out there.

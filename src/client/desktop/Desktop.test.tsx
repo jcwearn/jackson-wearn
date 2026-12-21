@@ -557,6 +557,27 @@ describe('phone', () => {
       (el) => el.getAttribute('aria-label') ?? el.textContent,
     )
 
+  // An iPad's screen in portrait and on its side. The captain's showed the desktop
+  // and they asked for tablets to get the mobile version; a touchscreen laptop,
+  // whose main pointer is fine, keeps the desktop.
+  it.each([
+    [834, 1194, true, true],
+    [1194, 834, true, true],
+    [1194, 834, false, false],
+  ])('at %i by %i with a coarse pointer %s, shows the mobile version %s', (w, h, coarse, is) => {
+    phone()
+    vi.stubGlobal('innerWidth', w)
+    vi.stubGlobal('innerHeight', h)
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: coarse && query === '(pointer: coarse)',
+      media: query,
+    }))
+    renderAt('/')
+
+    expect(home() !== null).toBe(is)
+    expect(wins().length === 0).toBe(is)
+  })
+
   // The captain asked for an iOS-like home screen: a grid of apps, and key apps in
   // a dock with a Messages app for the contact form. No Terminal or Trash.
   it('shows a grid of apps and a dock at /, with no windows', () => {

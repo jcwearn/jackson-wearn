@@ -20,20 +20,19 @@ import {
 } from './windowManager'
 
 const MENU_BAR_HEIGHT = 32
-/** Below this width, or on a short touch screen, the site is the phone version. */
+/** Below this width, or wherever touch is the main input, the site is the mobile version. */
 const PHONE_MAX_WIDTH = 639
-const PHONE_MAX_LANDSCAPE_HEIGHT = 500
 
 const measure = (): Size => ({
   w: window.innerWidth,
   h: Math.max(window.innerHeight - MENU_BAR_HEIGHT, 0),
 })
 
+// The pointer query is what catches a tablet: it can be as wide as a laptop, and
+// an iPad says it is a Mac in its user agent. A touchscreen laptop answers fine.
 const isPhone = () =>
   window.innerWidth <= PHONE_MAX_WIDTH ||
-  (window.innerHeight <= PHONE_MAX_LANDSCAPE_HEIGHT &&
-    typeof matchMedia === 'function' &&
-    matchMedia('(pointer: coarse)').matches)
+  (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)
 
 export const DesktopProvider: React.FC<{
   dark: boolean

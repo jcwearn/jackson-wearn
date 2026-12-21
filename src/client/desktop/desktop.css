@@ -865,7 +865,7 @@
     flex: none;
   }
   /* A 320px or landscape phone has widgets about 140px square. */
-  @media (max-width: 359px), (orientation: landscape) {
+  @media (max-width: 359px), (orientation: landscape) and (max-height: 500px) {
     .jw-widget-weather {
       padding: 9px 12px;
     }
@@ -983,7 +983,7 @@
     background: rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(18px);
   }
-  @media (orientation: landscape) {
+  @media (orientation: landscape) and (max-height: 500px) {
     .jw-phone-screen {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
@@ -1182,7 +1182,7 @@
     background: var(--a1);
   }
   /* A phone on its side: keep the drawings and the compose box to the screen. */
-  @media (orientation: landscape) {
+  @media (orientation: landscape) and (max-height: 500px) {
     .jw-phone .ios-screen .jw-work-art {
       width: 100%;
       height: 45vh;
@@ -1598,5 +1598,47 @@
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* --- tablets: the same apps, spread out and held to a readable column -- */
+  @media (min-width: 640px) and (min-height: 501px) {
+    .jw-phone-screen {
+      gap: 40px;
+      padding: 32px max(32px, (100% - 760px) / 2) 24px;
+    }
+    .jw-widgets {
+      grid-template-columns: repeat(2, 200px);
+      justify-content: center;
+      gap: 40px;
+    }
+    .jw-phone-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 32px 12px;
+    }
+    .jw-app-tile {
+      width: 80px;
+      height: 80px;
+      border-radius: 19px;
+      font-size: 46px;
+    }
+    .jw-app-browser {
+      font-size: 58px;
+    }
+    .jw-app-label {
+      font-size: 14px;
+    }
+    .jw-phone-dock {
+      grid-template-columns: repeat(4, 112px);
+      align-self: center;
+      padding-block: 16px;
+    }
+    .jw-phone .ios-screen,
+    .ios-thread,
+    .ios-compose,
+    .ios-toolbar {
+      padding-inline: max(16px, (100% - 640px) / 2);
+    }
+    .ios-favorites {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
   }
 }
