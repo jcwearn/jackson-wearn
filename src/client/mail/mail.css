@@ -342,6 +342,9 @@
       grid-template-columns: 1fr 1fr;
     }
     .jw-mail-from label + label {
+      /* Tighter than a full row, or a short address is cut off in the smallest window. */
+      gap: 8px;
+      padding: 0 6px 0 10px;
       border-left: 1px solid var(--jw-soft);
     }
     .jw-mail-from label + label > span:first-child {
