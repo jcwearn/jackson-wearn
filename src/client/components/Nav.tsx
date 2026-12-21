@@ -16,7 +16,7 @@ const links = [
 // the accessible answer and what the tests assert against -- more durable than
 // matching class strings.
 const Nav: React.FC = () => (
-  <nav aria-label="Main" className="mt-4 flex justify-center gap-6">
+  <nav aria-label="Main" className="flex gap-6">
     {links.map(({ to, label, end }) => (
       <NavLink
         key={to}

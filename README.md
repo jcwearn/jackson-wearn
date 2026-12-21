@@ -36,7 +36,8 @@ CI runs format, lint, typecheck, test and build on every pull request.
 src/client/
   App.tsx              route table
   main.tsx             BrowserRouter + mount
-  components/          Layout, Header, Nav, ThemeToggle, Footer, ContactForm, ProjectCard
+  components/          Layout, Header, Nav, ThemeToggle, Footer, ContactForm, ProjectCard,
+                       FeaturedProjects, ProjectArt, Stats, Reveal, Parallax
   pages/               Home, Portfolio, Resume, NotFound
   content/             projects.ts, resume.json + resume.ts
   hooks/useDarkMode.ts theme state

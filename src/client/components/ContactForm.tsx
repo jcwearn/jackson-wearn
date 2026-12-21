@@ -47,7 +47,7 @@ const ContactForm: React.FC = () => {
 
   return (
     <section className="w-full max-w-lg mx-auto p-6 text-center overflow-visible relative text-black dark:text-white">
-      <h2 className="text-xl font-bold">Contact Me</h2>
+      <h2 className="font-display text-3xl font-bold">Contact Me</h2>
       <form onSubmit={handleSubmit} className="mt-4 flex flex-col space-y-4">
         <div className="flex flex-col gap-1 text-left">
           <label htmlFor="name" className="font-medium">

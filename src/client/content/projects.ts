@@ -20,6 +20,9 @@ export type Project = {
   source: string
   blurb: string
   tags: string[]
+  /** Shown on the home page with drawn art. Needs `art`. */
+  featured?: boolean
+  art?: 'borderline' | 'hivemind' | 'clock'
 }
 
 /**
@@ -77,6 +80,8 @@ export const projects: Project[] = [
     blurb:
       'Digital clocks for the timezones I care about, where editing any one of them pins a hypothetical moment and converts it across all the others — for questions like “if it’s 7pm Eastern, what time is it in India?”. One build, two deploy targets: a container image served by unprivileged nginx, and Cloudflare Pages.',
     tags: ['React', 'TypeScript', 'Luxon', 'shadcn/ui', 'Docker'],
+    featured: true,
+    art: 'clock',
   },
 
   {
@@ -87,6 +92,8 @@ export const projects: Project[] = [
     blurb:
       'A daily geography puzzle scored like golf: cross from one country to another in as few as possible, on an unlabelled globe where a country’s name costs you. Each day’s puzzle is derived from the date and a server-side salt, so none of it exists before its day.',
     tags: ['TypeScript', 'React', 'three.js', 'Cloudflare Pages'],
+    featured: true,
+    art: 'borderline',
   },
   {
     name: 'Hivemind',
@@ -96,6 +103,8 @@ export const projects: Project[] = [
     blurb:
       'A Jackbox-style party game where one snake is steered by the whole room: the board goes on a television, phones join by QR code, and every tick the server tallies the votes and the plurality direction wins. Go, htmx and server-sent events — no WebSocket, no database, and a room’s entire state owned by a single goroutine rather than a mutex.',
     tags: ['Go', 'htmx', 'SSE', 'templ', 'Cloudflare Containers'],
+    featured: true,
+    art: 'hivemind',
   },
 
   {
