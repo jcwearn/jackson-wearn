@@ -232,7 +232,7 @@ On the desktop, Contact is a small mail client (`mail/`) with two folders, New m
 sends with the same code and shows the same statuses as Messages, and Command and Return or Control
 and Enter sends. The draft and sent messages live above the windows, so they survive closing one and
 last until the page reloads; nothing is stored in the browser. A visitor can add a subject, which the
-Worker uses as the email's subject (on one line, at most 100 characters, not HTML-escaped) in place
+Worker uses as the email's subject (on one line, at most 100 characters) in place
 of its usual one.
 
 A missing `Origin` header is allowed, since same-origin posts do not always send one. That check is a
