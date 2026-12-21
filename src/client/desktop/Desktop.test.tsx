@@ -410,7 +410,10 @@ describe('Tidy', () => {
   }
   const menubar = () => within(screen.getByRole('navigation', { name: 'Main' }))
   const tidy = () => screen.getByRole('button', { name: 'Tidy' })
-  const icons = () => document.querySelector('.jw-workspace')!
+  const tabbableIcons = () =>
+    [...document.querySelectorAll<HTMLElement>('.jw-icons button')]
+      .filter((icon) => icon.tabIndex >= 0)
+      .map((icon) => icon.textContent)
 
   it('is on for a new visitor, and remembers being turned off', () => {
     const { unmount } = renderAt('/')
@@ -526,14 +529,17 @@ describe('Tidy', () => {
     expect([at('About')[2], at('Selected work')[2]]).toEqual([before[0] + 20, before[1] - 20])
   })
 
-  it('hides the desktop icons while windows cover them, and Show desktop brings them back', () => {
-    resizeTo(919, 811)
+  // Covered icons stay in the page, so focus must not land on one nobody can see.
+  it('leaves only the desktop icons a window covers whole out of the tab order', () => {
+    resizeTo(1100, 811)
     renderAt('/')
-    expect(icons()).toHaveAttribute('data-icons-covered')
+    // About's left edge crosses the first column of icons and lies left of the second.
+    expect(at('About')[0]).toBe(36)
+    expect(tabbableIcons()).toEqual(['About me.txt', 'Projects', 'Resume.pdf', 'Terminal'])
 
     fireEvent.click(dock().getByRole('button', { name: 'Show desktop' }))
 
-    expect(icons()).not.toHaveAttribute('data-icons-covered')
+    expect(tabbableIcons()).toHaveLength(8)
   })
 
   it('arranges nothing while the browser is small enough for the phone version', () => {
