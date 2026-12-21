@@ -152,8 +152,8 @@ describe('fitting the browser', () => {
   const about = { x: 250, y: 20, w: 430, h: 640 }
   const work = { x: 700, y: 20, w: 600, h: 660 }
 
-  // Asked for in review: the dock and the menu bar hold the same apps, so the
-  // space the desktop icons take goes before any window gives up size.
+  // The dock and the menu bar hold the same apps as the desktop icons, so the
+  // icons' space goes before any window gives up size.
   it('slides the windows over the desktop icons before narrowing one', () => {
     const wideState = load(wide)
     expect(drawn(wideState, 'about')).toEqual(about)
@@ -191,8 +191,8 @@ describe('fitting the browser', () => {
     })
   })
 
-  // Asked for in review: a minimized window gives its space up, and comes back
-  // over the others at the size it had.
+  // A minimized window gives its space up, and comes back over the others at the
+  // size it had.
   it('uses the space of a minimized window before narrowing another', () => {
     const narrowed = run(load(wide), { type: 'minimize', id: 'about' }, browser(narrow))
     expect(drawn(narrowed, 'work')).toEqual({ ...work, x: 303 })
@@ -290,8 +290,7 @@ describe('fitting the browser', () => {
     expect(drawn(run(moved, browser(wide)), 'work')).toMatchObject({ x: 690, w: 600 })
   })
 
-  // Found in review: a window moved while it was narrowed widened again without
-  // being fitted, and ended 150px past the edge of a browser of another width.
+  // A window moved while it was narrowed has to be fitted again as it widens.
   it('keeps a window moved in a small browser on screen in a browser between the two', () => {
     const state = run(
       load(wide),
