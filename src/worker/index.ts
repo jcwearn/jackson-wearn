@@ -85,17 +85,17 @@ export interface FormData {
   notPitch?: boolean
 }
 
-/** The visitor's subject as one header line. Cut by code point, so a cut cannot halve an emoji. */
+/** The visitor's subject as one header line, or nothing. Cut by code point, so a cut cannot halve an emoji. */
 function subjectLine(subject: unknown): string {
   const line =
     typeof subject === 'string' ? subject.replace(/[\r\n\u2028\u2029]+/g, ' ').trim() : ''
-  return Array.from(line).slice(0, SUBJECT_CHARS).join('') || DEFAULT_SUBJECT
+  return Array.from(line).slice(0, SUBJECT_CHARS).join('')
 }
 
 /** A check that breaks lets the message through: a pitch is cheaper to get than a person is to lose. */
-function weighOrDeliver(message: string, subject: unknown) {
+function weighOrDeliver(message: string, subject: string) {
   try {
-    return weigh(message, typeof subject === 'string' ? subject : '')
+    return weigh(message, subject)
   } catch (e) {
     console.error('Pitch check failed, delivering', e)
     return null
@@ -124,8 +124,10 @@ async function submitHandler(request: Request, env: Env): Promise<Response> {
         return new Response('Invalid email address', { status: 400 })
       }
 
+      // Weighed as it will be mailed, so nothing cut or trimmed afterwards can hide a pitch.
+      const subject = subjectLine(data.subject)
       // The page asks the same question, but a script never loads the page.
-      const weighed = weighOrDeliver(message, data.subject)
+      const weighed = weighOrDeliver(message, subject)
       // The sender's word settles a message the check is unsure of, never a plain pitch.
       const vouched = weighed?.verdict === 'unsure' && data.notPitch === true
       if (weighed && weighed.verdict !== 'fine' && !vouched) {
@@ -137,7 +139,7 @@ async function submitHandler(request: Request, env: Env): Promise<Response> {
       const msg = createMimeMessage()
       msg.setSender({ name: 'jacksonwearn.com', addr: env.SENDER_ADDRESS })
       msg.setRecipient(env.RECIPIENT_ADDRESS)
-      msg.setSubject(subjectLine(data.subject))
+      msg.setSubject(subject || DEFAULT_SUBJECT)
 
       // Unescaped, because plain text shows an escape as typed. An HTML part would
       // render the visitor's fields, so escape them there if one is ever added.

@@ -52,6 +52,15 @@ describe('a search or traffic pitch', () => {
     expect(res.status).toBe(422)
   })
 
+  // Bug: the subject was weighed before it was trimmed, so padding hid it from the check.
+  it('is refused when padding comes before the subject that sells', async () => {
+    const subject = `${' '.repeat(100)}SEO for your site`
+    const { res, sent } = await post({ subject, message: 'Can I send you a quote?' })
+
+    expect(res.status).toBe(422)
+    expect(sent).toHaveLength(0)
+  })
+
   // Approved plan: no one can send a plain pitch on their own word.
   it("is refused even on the sender's word", async () => {
     const { res, sent } = await post({ message: PITCHES[0], notPitch: true })
@@ -101,6 +110,18 @@ describe('a real message', () => {
     expect(res.status).toBe(200)
     expect(readBody(sent[0].raw).endsWith(`Message: ${message}`)).toBe(true)
   })
+})
+
+// Approved plan: "Hiring, your work or asking for help takes points off, and always leaves a way
+// through." Both were once refused outright.
+it.each([
+  'Hi Jackson, I came across your site and the first thing I saw was the little desktop. It made me smile. Our team is looking for a front end developer in Boston. Would you be open to a quick chat?',
+  'Hi Jackson, I run a plumbing company in Boston and want a new website so we get found online. My budget is around $3,000. Do you have 15 minutes this week to talk?',
+])("can always be sent on the sender's word: %s", async (message) => {
+  const { res, sent } = await post({ message, notPitch: true })
+
+  expect(res.status).toBe(200)
+  expect(sent).toHaveLength(1)
 })
 
 // Approved plan: losing a person costs more than receiving a pitch.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { type ContactFields, submitContact } from '../components/contact'
-import { useDesktop } from '../desktop/desktopContext'
+import { type ContactFields, pitchVerdict, submitContact } from '../components/contact'
+import { type HeldPitch, useDesktop } from '../desktop/desktopContext'
 
 export interface SentMessage extends ContactFields {
   id: number
@@ -17,6 +17,10 @@ const KEEPALIVE_CHARS = 20_000
 export function useThread() {
   const [messages, setMessages] = useState<SentMessage[]>([])
   const { setPitch } = useDesktop()
+
+  // The sender's word settles a message the check is unsure of, never a plain pitch.
+  const hold = (verdict: HeldPitch['verdict'], onWord: () => void) =>
+    setPitch({ verdict, send: verdict === 'unsure' ? onWord : undefined })
 
   const deliver = async (message: SentMessage) => {
     const show = (status: SentMessage['status']) =>
@@ -39,10 +43,7 @@ export function useThread() {
       (body: { blocked?: string }) => body.blocked === 'unsure',
       () => false,
     )
-    setPitch({
-      verdict: unsure ? 'unsure' : 'pitch',
-      send: unsure ? () => void deliver({ ...message, notPitch: true }) : undefined,
-    })
+    hold(unsure ? 'unsure' : 'pitch', () => void deliver({ ...message, notPitch: true }))
   }
 
   const send = (fields: ContactFields) => {
@@ -56,5 +57,15 @@ export function useThread() {
     void deliver(message)
   }
 
-  return { messages, send, retry: deliver }
+  /**
+   * Calls `post`, or holds a pitch behind the popup. Call it before anything moves, so a pitch never
+   * shows as sent and stays in the form.
+   */
+  const unlessPitch = (fields: ContactFields, post: (notPitch?: boolean) => void) => {
+    const verdict = pitchVerdict(fields)
+    if (verdict === 'fine') post()
+    else hold(verdict, () => post(true))
+  }
+
+  return { messages, send, retry: deliver, unlessPitch }
 }

@@ -45,7 +45,8 @@ someone reruns it. `src/client/og.test.ts` catches a missing or wrong-sized file
 **A test outside `src/client/` or `src/worker/` does not run.** `vitest.config.ts` has two projects,
 `client` (jsdom, `src/client/**/*.test.{ts,tsx}`) and `worker` (node, `src/worker/**/*.test.ts`),
 so `scripts/build-og.test.ts` would be collected by nothing and pass forever by never running. That
-is why the share-card test lives at `src/client/og.test.ts` with no `og.ts` beside it.
+is why the share-card test lives at `src/client/og.test.ts` with no `og.ts` beside it. The same goes for
+a test beside `src/shared/`: what is there is tested through the client and the Worker.
 
 **`.npmrc` sets `legacy-peer-deps=true`.** Peer dependencies are not installed automatically, so a
 package that declares peers needs them listed explicitly.

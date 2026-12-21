@@ -1,18 +1,16 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { IoArrowUp } from 'react-icons/io5'
-import { pitchVerdict, problem } from '../../components/contact'
-import { useDesktop } from '../../desktop/desktopContext'
+import { problem } from '../../components/contact'
 import type { useThread } from '../thread'
 
 const empty = { name: '', email: '', message: '' }
 
 /** The contact form as a text thread: an invitation, then a compose box at the bottom. */
 const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({
-  thread: { messages, send, retry },
+  thread: { messages, send, retry, unlessPitch },
 }) => {
   const [draft, setDraft] = useState(empty)
   const log = useRef<HTMLDivElement>(null)
-  const { setPitch } = useDesktop()
 
   useLayoutEffect(() => {
     if (messages.length > 0) log.current?.lastElementChild?.scrollIntoView({ block: 'nearest' })
@@ -32,16 +30,11 @@ const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const message = { ...draft, message: draft.message.trim() }
-    const post = (notPitch?: boolean) => {
+    unlessPitch(message, (notPitch) => {
       send({ ...message, notPitch })
       setDraft(empty)
       showThread()
-    }
-
-    // Asked before anything moves, so a pitch never shows as sent and stays in the form.
-    const verdict = pitchVerdict(message)
-    if (verdict === 'fine') post()
-    else setPitch({ verdict, send: verdict === 'unsure' ? () => post(true) : undefined })
+    })
   }
 
   return (

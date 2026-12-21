@@ -10,8 +10,6 @@ const UNSURE = 5
 const PITCH = 8
 // Characters weighed, which bounds the time a hostile message can cost.
 const LIMIT = 5000
-// The longest subject the form accepts, so a subject cannot push the message past LIMIT.
-const SUBJECT_CHARS = 100
 
 export type Verdict = 'fine' | 'unsure' | 'pitch'
 
@@ -25,7 +23,7 @@ const RULES: readonly Sign[] = [
   ['links', 4, /\bback-? ?links?\b|\bdo-?follow\b|guest (post|article|blog)|(sponsored|paid) (post|article|link)s?\b|guest (blogging|content)|link (exchange|insertion|building)|\b(da|dr) ?\d\d|domain authority/],
   ['rankings', 3, /(first|1st|top) page|page (one|1)\b|(your|you|website|site)\b.{0,40}\brank(s|ing|ings)?\b|\brank(ing|ings)? (your|you|sites?|websites?)|top (position|rankings?|spot)|google (core )?update|map pack|(significant|any|no|poor|low) rankings?|rank(ing)? your|(google |local )maps? ranking|(boost|improve|increase) \w+ (search|google|local)|search engine results|(back|last) pages? of google/],
   // What is being sold: hinted at.
-  ['seen', 3, /(top|first) (search )?result\b|(customers|people|buyers|visitors) (see|find|choose|call) (first|before)|\b(be|get|getting|gets|got|appear|appears|come|comes|comes up|show|shows|showing|showing up|place you|noticed|found|chosen) (you |your \w+ |businesses |noticed |up |seen )*(first|online|on top|at the( very)? top|above|on google|in search)\b|top of (the )?(search|results|google)|(first|before) (thing|one|every|anyone)\b.{0,60}\b(saw|see|search|look)|eyes on (it|your)|(can't|not|never) (be |being |get )?(found|showing up|show up|appear)|ai (assistant |chat ?bot )?recommendations|(named|recommended|mentioned) (by|in) (ai\b|chatgpt)/],
+  ['seen', 3, /(top|first) (search )?result\b|(customers|people|buyers|visitors) (see|find|choose|call) (first|before)|\b(be|get|getting|gets|got|appear|appears|come|comes|comes up|show|shows|showing|showing up|place you|noticed|found|chosen) (you |your \w+ |businesses |noticed |up |seen )*(first|online|on top|at the( very)? top|above|on google|in search)\b|top of (the )?(search|results|google)|(first|before) (thing|one|every|anyone)\b.{0,60}\b(search(ed|es|ing)?|look(s|ed|ing)? (for|up))\b|eyes on (it|your)|(can't|not|never) (be |being |get )?(found|showing up|show up|appear)|ai (assistant |chat ?bot )?recommendations|(named|recommended|mentioned) (by|in) (ai\b|chatgpt)/],
   ['visibility', 3, /(online|web|search|digital|local) (visibility|presence|exposure|reach)|your ([\w']+ )?visibility\b|(boost|increas|improv|more|better|get|need|gain)\w* (\w+ ){0,2}(visibility|exposure)|the visibility|get noticed|lost in the (\w+ )?(noise|sea)|invisible (to|on|online)/],
   ['traffic', 3, /(more|right|real|human|targeted|organic|web|website|number of|qualified) (\w+ )?(traffic|visitors?|visits|leads)\b|visitors? (straight )?to your|traffic (and|to) |(web ?site|site|lost|dormant|foot|quality|google|ad|forgotten|your)('s)? (\w+ )?traffic\b|visitors sold|pay[- ]per[- ]lead|(quality|qualified) leads|traffic (back|around|dials)|(more|real|targeted) customers|start seeing (visitors|traffic)/],
   ['keywords', 2, /\bkey ?words?\b|search (terms?|phrases?)|(choose|pick) (the|your) (words|phrases|terms)|(searched|searching|looking|looked) for (your|what you)/],
@@ -58,9 +56,9 @@ const MOVE = new Set(['links', 'link-trade', 'we-do', 'price', 'may-i-send', 'to
 // What a pitch hardly ever says and a real message about the same subject does.
 // prettier-ignore
 const PERSONAL: readonly Sign[] = [
-  ['hiring', -4, /\b(hiring|recruiter|recruiting|job description|salary|staff engineer|senior (\w+ )?engineers?|contract (role|work)|freelance (work|developer)|remote|consult(ing|ation|ancy) session|\$\d+\/hour|offer you a job|join (our|the|my) team|(an|the) engineer like you|backend (engineer|developer|engineering)|freelancer?|speaker)\b/],
+  ['hiring', -4, /\b(hiring|recruiter|recruiting|job description|salary|staff engineer|senior (\w+ )?engineers?|contract (role|work)|freelance (work|developer)|remote|consult(ing|ation|ancy) session|\$\d+\/hour|offer you a job|join (our|the|my) team|(an|the) engineer like you|backend (engineer|developer|engineering)|freelancer?|speaker|(looking|hiring|searching) for (a|an|another|our) ([\w-]+ ){0,3}(developer|engineer|programmer|architect|contractor)|(want|need)s? (a|an|another) ([\w-]+ ){0,3}(developer|engineer|programmer|architect)|the pay is|an opening|open (role|position)|(a|the) (role|position) (on|at|for|with|in))\b/],
   ['about-you', -3, /\b(your (experience|expertise|skills|projects?|profile|portfolio|pages|resume|readme|background|github|work (on|at)|time at|talk|config|post on)|you (built|wrote|mentioned|integrated|made)|did you|do you (know|do) (someone|freelance|of|anyone)|how did you|how do you|how you|you (mention|optimi[sz]e|handled|approach|scaled?)|we met)\b/],
-  ['asks-help', -4, /\b((help|helping|assist|assisting|give|giving) me|(share|give) (some|any|your) (\w+ )?(tips|advice|insights?|pointers)|any (\w+ )?(tips|advice|insights?|pointers|ideas)|(my|our) (own|personal) (\w+ )?(web ?site|site|project|blog)|(improve|grow|boost|increase|optimi[sz]e) (my|our)|(my|our) ([\w]+ )?(web ?site|site|shop|page|blog)'s|i('ve| have) been trying|(with|fix|update|updating|build|on|at|why) (my|our) (\w+ )?(web ?site|site|shop|api|store)|(my|our) (\w+ )?(web ?site|site|shop) (is|isn't|does|doesn't|never|gets|keeps|won't|has been)|for my (business|store|shop)|need (someone|help|a developer)|have a budget|we could pay)\b/],
+  ['asks-help', -4, /\b((help|helping|assist|assisting|give|giving) me|(share|give) (some|any|your) (\w+ )?(tips|advice|insights?|pointers)|any (\w+ )?(tips|advice|insights?|pointers|ideas)|(my|our) (own|personal) (\w+ )?(web ?site|site|project|blog)|(improve|grow|boost|increase|optimi[sz]e) (my|our)|(my|our) ([\w]+ )?(web ?site|site|shop|page|blog)'s|i('ve| have) been trying|(with|fix|update|updating|build|on|at|why) (my|our) (\w+ )?(web ?site|site|shop|api|store)|(my|our) (\w+ )?(web ?site|site|shop) (is|isn't|does|doesn't|never|gets|keeps|won't|has been)|for my (business|store|shop)|need (someone|help|a developer)|have a budget|we could pay|(my|our) budget|(i|we)('d| would)? (want|need|like|love) (a |an )?(\w+ )?(web ?site|site|online store))\b/],
 ]
 
 const plain = (text: string) =>
@@ -72,9 +70,12 @@ const plain = (text: string) =>
     .replace(/\s+/g, ' ')
     .toLowerCase()
 
-/** The name is left out: Seo is also a surname. */
+/**
+ * `subject` is the one the form or the mail carries, already cut to length, so it cannot push the
+ * message past LIMIT. The name is left out: Seo is also a surname.
+ */
 export function weigh(message: string, subject = '') {
-  const text = plain(`${Array.from(subject).slice(0, SUBJECT_CHARS).join('')}\n${message}`)
+  const text = plain(`${subject}\n${message}`)
   const hits = [...RULES, ...PERSONAL].filter(([, , pattern]) => pattern.test(text))
   const score = hits.reduce((sum, [, weight]) => sum + weight, 0)
   const signs = hits.map(([name]) => name)

@@ -2,6 +2,13 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
+import { weigh } from '../../shared/pitch'
+
+// The real check, wrapped so that one test can break it.
+vi.mock('../../shared/pitch', async (load) => {
+  const actual = await load<typeof import('../../shared/pitch')>()
+  return { ...actual, weigh: vi.fn(actual.weigh) }
+})
 
 const submit = vi.fn<(body: unknown) => Promise<Response>>()
 
@@ -257,5 +264,20 @@ describe('a pitch in Contact', () => {
 
     expect(await reading().findByText('Delivered')).toBeInTheDocument()
     expect(submit.mock.calls).toEqual([[ada], [{ ...ada, notPitch: true }]])
+  })
+
+  // Approved plan: any error in the check delivers the message.
+  it('sends when the check itself breaks', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(weigh).mockImplementationOnce(() => {
+      throw new Error('pattern engine failed')
+    })
+    submit.mockResolvedValue(delivered())
+    write({ message: pitch })
+    press('Send')
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(submit.mock.calls).toEqual([[{ ...ada, message: pitch }]])
+    error.mockRestore()
   })
 })

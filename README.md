@@ -87,9 +87,11 @@ src/client/
   content/             projects.ts, resume.json + resume.ts
   hooks/useDarkMode.ts theme state
   porchfest/           the /porchfest invite page, a separate entry
+src/shared/
+  pitch.ts             what reads as a pitch, for the page and the Worker
 src/worker/
   index.ts             POST /form-submit
-  test/                a stub for cloudflare:email
+  test/                a stub for cloudflare:email and the tests' harness
 porchfest/index.html   its HTML entry and share preview
 cloudflare.config.ts   the Worker: assets, bindings, preview URLs
 scripts/fetch-resume.ts
@@ -275,7 +277,7 @@ rm .dev.vars.production
 ```
 
 For `npm run dev`, copy `.dev.vars.example` to `.dev.vars`. Locally `/form-submit` answers 404,
-because the host is `localhost`; the tests in `src/worker/index.test.ts` cover the handler.
+because the host is `localhost`; the tests in `src/worker/` cover the handler and, in `pitch.test.ts`, what it refuses.
 
 This used to be a separate Worker, `cf-worker-email`. It moved here once the site itself moved off
 Pages, which supports neither the `send_email` nor the rate-limiting binding.
