@@ -14,7 +14,8 @@ opens that window in front. The resume renders as HTML from the same source that
 Under 640px wide (or on a short touch screen, such as a phone on its side) it is a separate phone
 version instead: an iOS-like home screen with weather and clock widgets, a grid of apps and a dock,
 where the contact form is the Messages app. Each app opens full screen with a Back button and a home
-bar. The Terminal and Trash are left out there.
+bar, and has its own screens in `phone/screens/` (grouped lists, a page per project and per job, a
+Safari-like browser) rather than the desktop window's page. The Terminal and Trash are left out there.
 
 The weather widget is the one thing the site asks a third party for: the visitor's browser fetches the
 Atlanta forecast from [Open-Meteo](https://open-meteo.com/) (no key, credited on the widget).

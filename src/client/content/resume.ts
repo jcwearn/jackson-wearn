@@ -50,3 +50,5 @@ export type Resume = {
 }
 
 export const resume = data as Resume
+
+export const roleId = (role: Role) => `${role.company}-${role.start}`

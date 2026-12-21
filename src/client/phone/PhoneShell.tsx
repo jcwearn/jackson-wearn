@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { IoBatteryHalf, IoCellular, IoWifi } from 'react-icons/io5'
 import ThemeToggle from '../components/ThemeToggle'
@@ -6,11 +6,22 @@ import { apps, appForPath } from '../desktop/apps'
 import { Context, useDesktop } from '../desktop/desktopContext'
 import Clock from '../desktop/Clock'
 import type { AppId } from '../desktop/windowManager'
+import { type Category, categories, projects } from '../content/projects'
+import { resume, roleId } from '../content/resume'
 import HomeScreen from './HomeScreen'
 import { phoneLabel } from './homeApps'
+import AboutScreen from './screens/AboutScreen'
+import BrowserScreen from './screens/BrowserScreen'
+import GamesScreen from './screens/GamesScreen'
+import MessagesScreen from './screens/MessagesScreen'
+import ProjectScreen from './screens/ProjectScreen'
+import ProjectsScreen from './screens/ProjectsScreen'
+import ResumeScreen, { RoleScreen } from './screens/ResumeScreen'
+import WorkScreen from './screens/WorkScreen'
 import { useWeather } from './weather'
 
-type PhoneState = { app?: AppId; pushed?: boolean } | null
+/** `item` is a page inside an app: a project's source URL or a resume role. */
+type PhoneState = { app?: AppId; item?: string; pushed?: boolean } | null
 
 /**
  * The phone version of the site: a home screen of apps, one open at a time and
@@ -24,6 +35,7 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
   const state = location.state as PhoneState
   // Held here, so coming back to the home screen does not ask again.
   const weather = useWeather()
+  const [category, setCategory] = useState<Category>(categories[0].id)
 
   // A deep link such as /resume has no state, and still opens its app.
   const current: AppId | null =
@@ -46,6 +58,38 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
       },
     }
   }, [desktop, current, location.pathname, navigate])
+
+  const show = (item: string) =>
+    navigate(location.pathname, { state: { app: current, item, pushed: true } })
+
+  const item = state?.item
+  const project = item ? projects.find((p) => p.source === item) : undefined
+  const role = item ? resume.experience.find((r) => roleId(r) === item) : undefined
+  const title =
+    project?.name ?? role?.company ?? (current && (phoneLabel(current) ?? apps[current].title))
+
+  const screen = () => {
+    if (project) return <ProjectScreen project={project} />
+    if (role) return <RoleScreen role={role} />
+    switch (current) {
+      case 'about':
+        return <AboutScreen />
+      case 'work':
+        return <WorkScreen show={show} />
+      case 'projects':
+        return <ProjectsScreen category={category} pick={setCategory} show={show} />
+      case 'games':
+        return <GamesScreen show={show} />
+      case 'resume':
+        return <ResumeScreen show={show} />
+      case 'contact':
+        return <MessagesScreen />
+      case 'browser':
+        return <BrowserScreen />
+      default:
+        return current && contents[current]
+    }
+  }
 
   const back = () => {
     if (state?.pushed) navigate(-1)
@@ -73,7 +117,7 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
 
         {current ? (
           <section
-            key={current}
+            key={`${current}:${item ?? ''}`}
             ref={focusOnOpen}
             tabIndex={-1}
             aria-labelledby="jw-phone-title"
@@ -84,10 +128,10 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
                 <span aria-hidden="true">‹</span> Back
               </button>
               <h2 id="jw-phone-title" className="jw-title">
-                {phoneLabel(current) ?? apps[current].title}
+                {title}
               </h2>
             </header>
-            <div className="jw-body">{contents[current]}</div>
+            <div className="jw-body">{screen()}</div>
             <button type="button" className="jw-phone-home" aria-label="Home" onClick={home} />
           </section>
         ) : (

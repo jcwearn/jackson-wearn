@@ -1,53 +1,12 @@
-import React, { useState } from 'react'
-
-type ResultType = 'success' | 'error'
+import React from 'react'
+import { useContactForm } from './useContactForm'
 
 const ContactForm: React.FC = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    message: '',
-  })
-
-  const [result, setResult] = useState<{ message: string; type: ResultType } | null>(null)
-
-  const [loading, setLoading] = useState(false)
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value })
-  }
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setLoading(true)
-    setResult(null)
-
-    try {
-      const response = await fetch('/form-submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      })
-
-      if (response.ok) {
-        setResult({ message: 'Thanks, your message was sent.', type: 'success' })
-        setFormData({ name: '', email: '', message: '' })
-      } else {
-        setResult({ message: 'Your message could not be sent. Please try again.', type: 'error' })
-      }
-    } catch {
-      setResult({
-        message: 'Something went wrong sending your message. Please try again.',
-        type: 'error',
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
+  const { formData, result, loading, handleChange, handleSubmit } = useContactForm()
 
   return (
-    <section className="jw-contact mx-auto w-full max-w-xl p-5 text-left">
-      <p className="jw-contact-intro jw-muted text-sm">
+    <section className="mx-auto w-full max-w-xl p-5 text-left">
+      <p className="jw-muted text-sm">
         Say hello, ask about a project, or tell me what you are building.
       </p>
       <form onSubmit={handleSubmit} className="mt-4 flex flex-col space-y-4">

@@ -39,25 +39,30 @@ export type Project = {
  * Keeping it here rather than in Portfolio.tsx means adding a group is a content
  * edit like everything else on this page.
  */
-export const categories: { id: Category; label: string; blurb: string }[] = [
+/** `short` fits the phone's segmented control. */
+export const categories: { id: Category; label: string; short: string; blurb: string }[] = [
   {
     id: 'sites',
+    short: 'Sites',
     label: 'Sites',
     blurb: 'Things you can open and use.',
   },
   {
     id: 'games',
+    short: 'Games',
     label: 'Games',
     blurb:
       'Things you can play: a daily puzzle, a party game for a room of phones, and a slug-infested shooter.',
   },
   {
     id: 'infrastructure',
+    short: 'Homelab',
     label: 'Homelab & infrastructure',
     blurb: 'A house and a cluster, both run from a git repo.',
   },
   {
     id: 'tooling',
+    short: 'Tooling',
     label: 'Developer tooling',
     blurb: 'Small things built to remove a recurring chore.',
   },

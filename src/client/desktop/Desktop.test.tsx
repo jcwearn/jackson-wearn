@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { projects } from '../content/projects'
+import { resume } from '../content/resume'
 import reading from '../phone/open-meteo.reading.json'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -562,8 +563,8 @@ describe('phone', () => {
     phone()
     renderAt('/')
 
-    expect(names('Apps')).toEqual(['About', 'Selected work', 'Projects', 'Games', 'LinkedIn'])
-    expect(names('Dock')).toEqual(['GitHub', 'Browser', 'Messages', 'Resume'])
+    expect(names('Apps')).toEqual(['About', 'Selected work', 'Projects', 'Browser', 'Resume'])
+    expect(names('Dock')).toEqual(['GitHub', 'LinkedIn', 'Messages', 'Games'])
     expect(wins()).toHaveLength(0)
   })
 
@@ -582,14 +583,86 @@ describe('phone', () => {
     },
   )
 
-  it('sends a message from the Messages app, the contact form', () => {
+  // The captain asked for a "messages" looking app for the contact form.
+  it('sends the contact form from Messages and shows the message as sent', async () => {
     phone()
+    forecast.mockImplementation(async (url) =>
+      url === '/form-submit' ? new Response('ok') : new Response(JSON.stringify(reading)),
+    )
     renderAt('/')
 
     tap('Messages')
+    const type = (name: string, value: string) =>
+      fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
+    type('Name', 'Ada')
+    type('Email', 'ada@example.com')
+    type('Message', 'Hello there')
+    tap('Send')
 
-    expect(screen.getByRole('textbox', { name: 'Message' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
+    expect(await screen.findByText('Thanks, your message was sent.')).toBeInTheDocument()
+    expect(screen.getByText('Hello there', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('')
+  })
+
+  // The captain asked for the pages inside to feel like mobile apps: lists that
+  // lead to a page of their own, and Back returning where you were.
+  const k3s = projects.find((p) => p.name === 'k3s-cluster')!
+  const sourceLink = () => screen.getByRole('link', { name: 'Source on GitHub' })
+
+  it('opens a project from its category list, and Back returns to that list', () => {
+    phone()
+    renderAt('/')
+
+    tap('Projects')
+    tap('Homelab')
+    fireEvent.click(screen.getByRole('button', { name: /k3s-cluster/ }))
+    expect(app('k3s-cluster')).toBeInTheDocument()
+    expect(sourceLink()).toHaveAttribute('href', k3s.source)
+
+    tap('Back')
+    expect(app('Projects')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Homelab' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it.each([
+    ['Selected work', /k3s-cluster/, 'k3s-cluster'],
+    ['Games', /Borderline.*Details/, 'Borderline'],
+  ])('opens a page for a project from %s', (from, row, name) => {
+    phone()
+    renderAt('/')
+
+    tap(from)
+    fireEvent.click(screen.getByRole('button', { name: row }))
+
+    expect(app(name)).toBeInTheDocument()
+    expect(sourceLink()).toHaveAttribute('href', projects.find((p) => p.name === name)!.source)
+  })
+
+  it('opens a job on the resume as its own page', () => {
+    phone()
+    renderAt('/resume')
+    const [job] = resume.experience
+
+    expect(screen.queryByText(job.bullets[0].text)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(job.company) }))
+
+    expect(app(job.company)).toBeInTheDocument()
+    expect(screen.getByText(job.bullets[0].text)).toBeInTheDocument()
+    tap('Back')
+    expect(app('Resume')).toBeInTheDocument()
+  })
+
+  it('opens a favorite in the Browser app, and returns to the favorites', () => {
+    phone()
+    renderAt('/')
+
+    tap('Browser')
+    fireEvent.click(screen.getByRole('button', { name: 'Borderline' }))
+    expect(screen.getByTitle('borderline.golf')).toBeInTheDocument()
+
+    tap('Favorites')
+    expect(screen.queryByTitle('borderline.golf')).toBeNull()
+    expect(screen.getByRole('list', { name: 'Bookmarks' })).toBeInTheDocument()
   })
 
   // The captain asked for weather and clock widgets. The reading is a real

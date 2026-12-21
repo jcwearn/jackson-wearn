@@ -1,4 +1,5 @@
 import React from 'react'
+import { headline, intro, offTheClock } from '../content/about'
 import { useDesktop } from '../desktop/desktopContext'
 
 const AboutWindow: React.FC = () => {
@@ -23,20 +24,12 @@ const AboutWindow: React.FC = () => {
         </div>
         <div>
           <h3 className="jw-serif text-2xl font-bold">Jackson Wearn</h3>
-          <p className="jw-muted text-sm">
-            Senior Software Engineer · Backend &amp; Infrastructure
-          </p>
+          <p className="jw-muted text-sm">{headline}</p>
         </div>
       </div>
 
-      <p className="mt-4">
-        I build and run backends that have to stay up: high-scale APIs and distributed systems,
-        mostly Go on Kubernetes, with enough frontend to ship the whole thing.
-      </p>
-      <p className="mt-3">
-        Off the clock: mountain biking, hiking, camping, rollerblading, board games and vegetarian
-        cooking.
-      </p>
+      <p className="mt-4">{intro}</p>
+      <p className="mt-3">{offTheClock}</p>
 
       <p className="mt-5 flex flex-wrap gap-3">
         <button type="button" className="jw-button" onClick={() => d.open('projects')}>
