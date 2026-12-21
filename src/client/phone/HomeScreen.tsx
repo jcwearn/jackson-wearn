@@ -15,7 +15,7 @@ const AppTile: React.FC<{ app: PhoneApp; open: (id: AppId) => void; docked?: boo
   const content = (
     <>
       <span className={`jw-app-tile jw-app-${app.id ?? label.toLowerCase()}`}>
-        {app.id ? <AppIcon name={app.id} /> : <app.Icon aria-hidden="true" />}
+        {app.id ? <AppIcon name={app.glyph ?? app.id} /> : <app.Icon aria-hidden="true" />}
       </span>
       {!docked && <span className="jw-app-label">{label}</span>}
     </>

@@ -19,7 +19,7 @@ in `phone/screens/` (grouped lists, a page per project and per job, a small brow
 desktop window's page. The Terminal and Trash are left out there.
 
 The weather widget is the one thing the site asks a third party for: the visitor's browser fetches the
-Atlanta forecast from [Open-Meteo](https://open-meteo.com/) (no key, credited on the widget).
+Atlanta forecast from [Open-Meteo](https://open-meteo.com/) (no key; the widget links to it as credit).
 
 ## Running it
 
