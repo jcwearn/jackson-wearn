@@ -1,7 +1,7 @@
 import React from 'react'
 import { AppIcon } from './AppIcon'
 import { useDesktop } from './desktopContext'
-import type { AppId } from './windowManager'
+import { type AppId, type Rect, effectiveRect } from './windowManager'
 
 type Entry = { id: AppId; label: string; glyph: string }
 
@@ -16,15 +16,33 @@ const entries: Entry[] = [
   { id: 'browser', label: 'Browser', glyph: 'browser' },
 ]
 
-const IconButton: React.FC<{ entry: Entry; className?: string; labelOnHover?: boolean }> = ({
-  entry,
-  className,
-  labelOnHover,
-}) => {
+/** Where the stylesheet's grid puts the nth icon in the workspace. */
+const cell = (n: number): Rect => ({
+  x: 14 + 92 * (n % 2),
+  y: 20 + 98 * Math.floor(n / 2),
+  w: 88,
+  h: 94,
+})
+
+const covers = (a: Rect, b: Rect) =>
+  a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h
+
+const IconButton: React.FC<{
+  entry: Entry
+  className?: string
+  labelOnHover?: boolean
+  place?: Rect
+}> = ({ entry, className, labelOnHover, place }) => {
   const d = useDesktop()
+  // Keyboard focus on an icon that is wholly under a window would be out of sight.
+  const covered =
+    place &&
+    !d.peek &&
+    d.state.windows.some((w) => !w.minimized && covers(effectiveRect(w, d.state), place))
   return (
     <button
       type="button"
+      tabIndex={covered ? -1 : undefined}
       className={`jw-icon jw-icon-${entry.glyph} ${className ?? ''}`}
       onClick={() => d.open(entry.id)}
       {...(labelOnHover ? { 'aria-label': entry.label, 'data-tip': entry.label } : {})}
@@ -41,8 +59,8 @@ const IconButton: React.FC<{ entry: Entry; className?: string; labelOnHover?: bo
 export const DesktopIcons: React.FC = () => (
   <>
     <div className="jw-icons">
-      {entries.map((e) => (
-        <IconButton key={e.id} entry={e} />
+      {entries.map((e, n) => (
+        <IconButton key={e.id} entry={e} place={cell(n)} />
       ))}
     </div>
     <div className="jw-trash">

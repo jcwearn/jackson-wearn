@@ -7,10 +7,9 @@ import Dock from '../desktop/Dock'
 import { DesktopIcons } from '../desktop/Icons'
 import MenuBar from '../desktop/MenuBar'
 import Seams from '../desktop/Seams'
-import { ICONS_RIGHT } from '../desktop/tiling'
 import Wallpaper from '../desktop/Wallpaper'
 import Window from '../desktop/Window'
-import { type AppId, effectiveRect } from '../desktop/windowManager'
+import type { AppId } from '../desktop/windowManager'
 import PhoneShell from '../phone/PhoneShell'
 import Portfolio from '../pages/Portfolio'
 import Resume from '../pages/Resume'
@@ -66,12 +65,6 @@ const Workspace: React.FC = () => {
   usePointerParallax(root)
 
   const { ghost } = d
-  // Arranged windows use the icons' space, and an icon showing through a gap
-  // between two of them would look like part of one.
-  const iconsCovered =
-    d.state.tidy &&
-    !d.peek &&
-    d.state.windows.some((w) => !w.minimized && effectiveRect(w, d.state).x < ICONS_RIGHT)
 
   if (d.phone) return <PhoneShell contents={contents} />
 
@@ -84,7 +77,6 @@ const Workspace: React.FC = () => {
       {/* Clicking bare desktop toggles show desktop. Keyboard users have the dock button. */}
       <div
         className="jw-workspace"
-        data-icons-covered={iconsCovered || undefined}
         onClick={(e) => {
           if (e.target === e.currentTarget) d.togglePeek()
         }}

@@ -199,6 +199,7 @@
   }
 
   /* --- icons ------------------------------------------------------------- */
+  /* cell() in Icons.tsx repeats this grid's numbers. */
   .jw-icons {
     position: absolute;
     left: 14px;
@@ -208,13 +209,6 @@
     grid-template-columns: repeat(2, 88px);
     grid-auto-rows: 94px;
     gap: 4px;
-    transition:
-      opacity 0.2s,
-      visibility 0.2s;
-  }
-  .jw-workspace[data-icons-covered] .jw-icons {
-    opacity: 0;
-    visibility: hidden;
   }
   .jw-trash {
     position: absolute;

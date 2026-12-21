@@ -32,8 +32,6 @@ const TOP = 12
 export const DOCK_RESERVE = 74
 /** No window is made smaller than this while there is room for it. */
 export const TILE_MIN: Size = { w: 420, h: 260 }
-/** The right edge of the two columns of desktop icons. */
-export const ICONS_RIGHT = 194
 
 const LEFT = 12
 const RIGHT = 14

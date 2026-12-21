@@ -8,8 +8,8 @@ the dock's Show desktop button) slides them all aside until the next click.
 
 The windows stay tidy on their own. Each keeps its own size side by side, beside the desktop icons;
 when the row gets too wide it slides over the icons, which the dock and the menu bar repeat, and only
-then do the windows share the space in columns and rows, none smaller than 420 by 260. Icons fade
-while windows cover them. When no more fit, the window used longest ago goes to the dock and the new
+then do the windows share the space in columns and rows, none smaller than 420 by 260. Tab skips
+icons they fully cover. When no more fit, the window used longest ago goes to the dock and the new
 one takes its place; windows sent away by a smaller browser return when it grows. Dragging a window
 onto another swaps them, the gaps between windows resize them, and closing or minimizing one gives the
 others room. From the keyboard, arrows on a title bar swap neighbors and Shift with arrows resizes.
