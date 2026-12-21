@@ -12,8 +12,12 @@ small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game
 opens that window in front. The resume renders as HTML from the same source that produces the PDF.
 
 Under 640px wide (or on a short touch screen, such as a phone on its side) it is a separate phone
-version instead: a home screen of apps, each opening full screen with a Back button and a home bar.
-The Terminal and Trash are left out there.
+version instead: an iOS-like home screen with weather and clock widgets, a grid of apps and a dock,
+where the contact form is the Messages app. Each app opens full screen with a Back button and a home
+bar. The Terminal and Trash are left out there.
+
+The weather widget is the one thing the site asks a third party for: the visitor's browser fetches the
+Atlanta forecast from [Open-Meteo](https://open-meteo.com/) (no key, credited on the widget).
 
 ## Running it
 
@@ -47,7 +51,7 @@ src/client/
   main.tsx             BrowserRouter + mount
   desktop/             window manager (a pure reducer), menu bar, dock, icons, wallpaper,
                        terminal commands, desktop.css
-  phone/               the phone home screen and its full-screen apps
+  phone/               the phone home screen, its widgets and full-screen apps
   windows/             About, Selected work, Games, Terminal, Browser, Trash
   components/          Layout, ThemeToggle, ContactForm, ProjectCard, VisitLink
   pages/               Portfolio, Resume, NotFound (the bodies of their windows)

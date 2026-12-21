@@ -1,24 +1,14 @@
 import React, { useCallback, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { FaGithub, FaLinkedin } from 'react-icons/fa'
+import { IoBatteryHalf, IoCellular, IoWifi } from 'react-icons/io5'
 import ThemeToggle from '../components/ThemeToggle'
-import { AppIcon } from '../desktop/AppIcon'
 import { apps, appForPath } from '../desktop/apps'
 import { Context, useDesktop } from '../desktop/desktopContext'
 import Clock from '../desktop/Clock'
-import Wallpaper from '../desktop/Wallpaper'
 import type { AppId } from '../desktop/windowManager'
-
-// No Terminal: typing commands on a touch keyboard is not worth offering.
-const homeApps: { id: AppId; label: string; glyph: string }[] = [
-  { id: 'about', label: 'About', glyph: 'about' },
-  { id: 'work', label: 'Selected work', glyph: 'work' },
-  { id: 'projects', label: 'Projects', glyph: 'projects' },
-  { id: 'games', label: 'Games', glyph: 'games' },
-  { id: 'resume', label: 'Resume', glyph: 'resume' },
-  { id: 'contact', label: 'Contact', glyph: 'contact' },
-  { id: 'browser', label: 'Browser', glyph: 'browser' },
-]
+import HomeScreen from './HomeScreen'
+import { phoneLabel } from './homeApps'
+import { useWeather } from './weather'
 
 type PhoneState = { app?: AppId; pushed?: boolean } | null
 
@@ -32,6 +22,8 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
   const location = useLocation()
   const navigate = useNavigate()
   const state = location.state as PhoneState
+  // Held here, so coming back to the home screen does not ask again.
+  const weather = useWeather()
 
   // A deep link such as /resume has no state, and still opens its app.
   const current: AppId | null =
@@ -67,11 +59,16 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
 
   return (
     <Context.Provider value={api}>
-      <div className="jw-desktop jw-phone" data-phone>
+      <div className="jw-desktop jw-phone" data-phone data-home={current ? undefined : true}>
         <h1 className="sr-only">Jackson Wearn</h1>
         <div className="jw-phone-status">
           <Clock compact />
-          <ThemeToggle darkMode={desktop.dark} onToggle={desktop.toggleTheme} />
+          <span className="jw-phone-indicators">
+            <IoCellular aria-hidden="true" />
+            <IoWifi aria-hidden="true" />
+            <IoBatteryHalf aria-hidden="true" />
+            <ThemeToggle darkMode={desktop.dark} onToggle={desktop.toggleTheme} />
+          </span>
         </div>
 
         {current ? (
@@ -87,51 +84,14 @@ const PhoneShell: React.FC<{ contents: Record<AppId, React.ReactNode> }> = ({ co
                 <span aria-hidden="true">‹</span> Back
               </button>
               <h2 id="jw-phone-title" className="jw-title">
-                {apps[current].title}
+                {phoneLabel(current) ?? apps[current].title}
               </h2>
             </header>
             <div className="jw-body">{contents[current]}</div>
             <button type="button" className="jw-phone-home" aria-label="Home" onClick={home} />
           </section>
         ) : (
-          <main className="jw-phone-screen">
-            <Wallpaper />
-            <nav aria-label="Apps" className="jw-phone-grid">
-              {homeApps.map(({ id, label, glyph }) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`jw-icon jw-icon-${glyph}`}
-                  onClick={() => api.open(id)}
-                >
-                  <span className="jw-icon-tile">
-                    <AppIcon name={glyph} />
-                  </span>
-                  <span className="jw-icon-label">{label}</span>
-                </button>
-              ))}
-            </nav>
-            <footer className="jw-phone-dock">
-              <a
-                className="jw-dock-item"
-                href="https://github.com/jcwearn"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub"
-              >
-                <FaGithub size={28} aria-hidden="true" />
-              </a>
-              <a
-                className="jw-dock-item"
-                href="https://www.linkedin.com/in/jackson-wearn/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-              >
-                <FaLinkedin size={28} aria-hidden="true" />
-              </a>
-            </footer>
-          </main>
+          <HomeScreen open={api.open} openSite={api.openSite} weather={weather} />
         )}
       </div>
     </Context.Provider>

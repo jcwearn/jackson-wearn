@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { projects } from '../content/projects'
+import reading from '../phone/open-meteo.reading.json'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -538,25 +539,35 @@ describe('contact', () => {
 // iPhone home screen with apps to open, a way to close or go back, and no
 // Terminal.
 describe('phone', () => {
+  const forecast = vi.fn<typeof fetch>()
   const phone = () => {
     vi.stubGlobal('innerWidth', 390)
     vi.stubGlobal('innerHeight', 780)
+    forecast.mockResolvedValue(new Response(JSON.stringify(reading)))
+    vi.stubGlobal('fetch', forecast)
   }
   const home = () => screen.queryByRole('navigation', { name: 'Apps' })
   const app = (name: string) => screen.queryByRole('region', { name })
   const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-  it('shows a home screen of apps at /, with no windows and no Terminal', () => {
+  const names = (nav: string) =>
+    Array.from(
+      screen.getByRole('navigation', { name: nav }).children,
+      (el) => el.getAttribute('aria-label') ?? el.textContent,
+    )
+
+  // The captain asked for an iOS-like home screen: a grid of apps, and key apps in
+  // a dock with a Messages app for the contact form. No Terminal or Trash.
+  it('shows a grid of apps and a dock at /, with no windows', () => {
     phone()
     renderAt('/')
 
-    const icons = within(home()!).getAllByRole('button')
-    expect(icons.map((b) => b.textContent)).toContain('Resume')
-    expect(icons.map((b) => b.textContent)).not.toContain('Terminal')
+    expect(names('Apps')).toEqual(['About', 'Selected work', 'Projects', 'Games', 'LinkedIn'])
+    expect(names('Dock')).toEqual(['GitHub', 'Browser', 'Messages', 'Resume'])
     expect(wins()).toHaveLength(0)
   })
 
-  it.each(['About', 'Selected work', 'Projects', 'Games', 'Resume', 'Contact', 'Browser'])(
+  it.each(['About', 'Selected work', 'Projects', 'Games', 'Resume', 'Messages', 'Browser'])(
     'opens %s full screen and goes back to the home screen',
     (name) => {
       phone()
@@ -570,6 +581,51 @@ describe('phone', () => {
       expect(home()).toBeInTheDocument()
     },
   )
+
+  it('sends a message from the Messages app, the contact form', () => {
+    phone()
+    renderAt('/')
+
+    tap('Messages')
+
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
+  })
+
+  // The captain asked for weather and clock widgets. The reading is a real
+  // Open-Meteo answer for Atlanta: 47°F, WMO code 3, high 58, low 29.5.
+  it('shows Atlanta weather on the home screen, asking for it once', async () => {
+    phone()
+    renderAt('/')
+
+    const widget = await screen.findByRole('link', { name: /Atlanta.*47°.*Cloudy.*H:58° L:30°/ })
+    expect(widget).toHaveAttribute('href', 'https://open-meteo.com/')
+
+    tap('About')
+    tap('Back')
+    expect(screen.getByRole('link', { name: /47°/ })).toBeInTheDocument()
+    expect(forecast).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when the weather cannot be had', async () => {
+    phone()
+    forecast.mockResolvedValue(new Response('{"error":true}', { status: 429 }))
+    renderAt('/')
+
+    expect(await screen.findByRole('link', { name: /--°.*Unavailable/ })).toBeInTheDocument()
+  })
+
+  it('shows the time in Atlanta on the clock widget, which opens World Clock', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T00:59:00Z') })
+    phone()
+    renderAt('/')
+
+    tap('7:59 PM in Atlanta. Open World Clock')
+
+    expect(app('Browser')).toBeInTheDocument()
+    expect(screen.getByTitle('clock.jacksonwearn.com')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
 
   it('opens one app from another, and back returns through them', () => {
     phone()

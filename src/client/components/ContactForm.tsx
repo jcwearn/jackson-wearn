@@ -46,8 +46,8 @@ const ContactForm: React.FC = () => {
   }
 
   return (
-    <section className="mx-auto w-full max-w-xl p-5 text-left">
-      <p className="jw-muted text-sm">
+    <section className="jw-contact mx-auto w-full max-w-xl p-5 text-left">
+      <p className="jw-contact-intro jw-muted text-sm">
         Say hello, ask about a project, or tell me what you are building.
       </p>
       <form onSubmit={handleSubmit} className="mt-4 flex flex-col space-y-4">
