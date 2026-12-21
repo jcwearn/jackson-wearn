@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useThread } from '../phone/thread'
 import { type Draft, type Folder, MailContext } from './mailContext'
 
@@ -14,15 +15,22 @@ export const MailProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [openId, setOpenId] = useState(0)
   const thread = useThread()
 
-  const send = () => {
-    setOpenId(thread.messages.length)
-    setFolder('sent')
-    setDraft({ ...draft, subject: '', message: '' })
-    thread.send({
+  const send = (showSent: () => void) => {
+    const message = {
       name: draft.name.trim(),
       email: draft.email.trim(),
       subject: draft.subject.trim(),
       message: draft.message.trim(),
+    }
+    thread.unlessPitch(message, (notPitch) => {
+      // The message has to be on screen before `showSent` can move to it.
+      flushSync(() => {
+        setOpenId(thread.messages.length)
+        setFolder('sent')
+        setDraft({ ...draft, subject: '', message: '' })
+        thread.send({ ...message, notPitch })
+      })
+      showSent()
     })
   }
 

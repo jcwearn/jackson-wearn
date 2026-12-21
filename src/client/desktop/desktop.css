@@ -823,7 +823,7 @@
     text-align: center;
   }
 
-  /* --- the alert for opening this site from inside itself ---------------- */
+  /* --- alerts: this site opened inside itself, and a pitch held back ------ */
   .jw-alert {
     /* Tailwind's reset zeroes the auto margin that centres a modal dialog. */
     margin: auto;

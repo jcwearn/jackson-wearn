@@ -103,3 +103,43 @@ describe('Messages on the phone', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 })
+
+describe('a pitch in Messages', () => {
+  const pitch =
+    'We help businesses get seen online fast - usually within 24 hours. You choose the keywords, and we drive the right visitors straight to your site.\nCan I show you how it works?'
+
+  // The ask: the popup stops it before it is sent.
+  it('is stopped with a popup, and stays in the form', () => {
+    write({ ...ada, message: pitch })
+    tap('Send')
+
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleName('Nice pitch')
+    expect(submit).not.toHaveBeenCalled()
+    expect(screen.queryByText('Sent')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue(pitch)
+  })
+
+  // The ask: no legitimate message is missed.
+  it("asks when unsure, and sends on the sender's word", async () => {
+    const message =
+      "A few of us keep a directory of engineers' personal sites, and a listing brings more visitors to your site. Are you interested in being added?"
+    submit.mockResolvedValue(new Response('Email sent successfully!'))
+    write({ ...ada, message })
+    tap('Send')
+    tap('Not a pitch, send it')
+
+    expect(await screen.findByText('Delivered')).toBeInTheDocument()
+    expect(submit.mock.calls).toEqual([[{ ...ada, message, notPitch: true }]])
+  })
+
+  // Approved plan: the server's no is Not delivered, with no Try again.
+  it('shows a message the server refuses as not delivered, with no way to try again', async () => {
+    submit.mockResolvedValueOnce(Response.json({ blocked: 'pitch' }, { status: 422 }))
+    write()
+    tap('Send')
+
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleName('Nice pitch')
+    expect(screen.getByText('Not delivered')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+})

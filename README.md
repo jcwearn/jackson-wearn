@@ -104,9 +104,11 @@ src/client/
   content/             projects.ts, resume.json + resume.ts
   hooks/useDarkMode.ts theme state
   porchfest/           the /porchfest invite page, a separate entry
+src/shared/
+  pitch.ts             what reads as a pitch, for the page and the Worker
 src/worker/
   index.ts             POST /form-submit
-  test/                a stub for cloudflare:email
+  test/                a stub for cloudflare:email and the tests' harness
 porchfest/index.html   its HTML entry and share preview
 cloudflare.config.ts   the Worker: assets, bindings, preview URLs
 scripts/fetch-resume.ts
@@ -237,19 +239,29 @@ the validation working.
 The mail is plain text only and carries the name and message as they were typed. Nothing is escaped,
 because plain text renders no markup; an HTML part would have to escape them.
 
-| Response | Meaning                                                           |
-| -------- | ----------------------------------------------------------------- |
-| `200`    | Sent                                                              |
-| `400`    | Not JSON, a field is missing, or the email address does not parse |
-| `403`    | `Origin` header present and not in `ALLOWED_ORIGINS`              |
-| `404`    | Not `/form-submit`, or not on `jacksonwearn.com` / `www`          |
-| `405`    | Not a POST                                                        |
-| `429`    | Rate limit exceeded for this IP                                   |
-| `500`    | Email Routing rejected the send                                   |
+| Response | Meaning                                                                           |
+| -------- | --------------------------------------------------------------------------------- |
+| `200`    | Sent                                                                              |
+| `400`    | Not JSON, a field is missing, or the email address does not parse                 |
+| `403`    | `Origin` header present and not in `ALLOWED_ORIGINS`                              |
+| `404`    | Not `/form-submit`, or not on `jacksonwearn.com` / `www`                          |
+| `405`    | Not a POST                                                                        |
+| `422`    | Reads as an SEO or traffic pitch: `{"blocked":"pitch"}` or `{"blocked":"unsure"}` |
+| `429`    | Rate limit exceeded for this IP                                                   |
+| `500`    | Email Routing rejected the send                                                   |
+
+Search and traffic pitches are turned away. `src/shared/pitch.ts` holds weighted phrases, and the
+page and the Worker both run its `weigh()` over the subject and message; a message needs both such a
+subject and a sales move to count. The page shows a popup before anything is sent and leaves the text
+in the form. A sure pitch cannot be sent. One the check is unsure of can, on the sender's word
+(`"notPitch": true`), and the mail then says it was flagged. Signs of a real person, such as hiring or
+asking for help, keep that way open. A refusal logs the score and the matched signs, never the words,
+name or email, and if the check itself throws, the message is delivered. Rescore real messages as well
+as pitches after changing a phrase.
 
 On the phone the form is the Messages app, which posts the same JSON. It shows a message as Sent
 before the server has answered, as Delivered only on a `200`, and otherwise as Not delivered with a
-Try again button that posts the same fields once more. Nothing on the server recognises a repeat, so
+Try again button that posts the same fields once more, except after a `422`, which has no Try again. Nothing on the server recognises a repeat, so
 if the connection drops after the mail went out but before the answer arrives, trying again sends a
 second copy.
 
@@ -282,7 +294,7 @@ rm .dev.vars.production
 ```
 
 For `npm run dev`, copy `.dev.vars.example` to `.dev.vars`. Locally `/form-submit` answers 404,
-because the host is `localhost`; the tests in `src/worker/index.test.ts` cover the handler.
+because the host is `localhost`; the tests in `src/worker/` cover the handler and, in `pitch.test.ts`, what it refuses.
 
 This used to be a separate Worker, `cf-worker-email`. It moved here once the site itself moved off
 Pages, which supports neither the `send_email` nor the rate-limiting binding.

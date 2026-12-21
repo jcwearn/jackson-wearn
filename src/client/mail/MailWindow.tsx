@@ -1,5 +1,4 @@
 import React, { useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { IoCreateOutline, IoPaperPlaneOutline } from 'react-icons/io5'
 import Compose from './Compose'
 import type { SentMessage } from '../phone/thread'
@@ -25,11 +24,7 @@ const MailWindow: React.FC = () => {
   const reader = useRef<HTMLDivElement>(null)
   const announcement = useAnnouncement(messages)
 
-  const sendAndRead = () => {
-    // The message has to be on screen before it can take focus.
-    flushSync(send)
-    reader.current?.focus({ preventScroll: true })
-  }
+  const sendAndRead = () => send(() => reader.current?.focus({ preventScroll: true }))
 
   return (
     <div className="jw-mail">

@@ -9,7 +9,7 @@ import React, {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { apps, appForPath, isThisSite, placeWindow, startupApps, startupRect } from './apps'
-import { type DesktopApi, type Ghost, Context } from './desktopContext'
+import { type DesktopApi, type Ghost, Context, type HeldPitch } from './desktopContext'
 import { type AppId, type Size, createState, frontWindow, reducer } from './windowManager'
 
 const MENU_BAR_HEIGHT = 32
@@ -52,6 +52,7 @@ export const DesktopProvider: React.FC<{
   })
   const [browserUrl, setBrowserUrl] = useState<string | null>(null)
   const [alreadyHere, setAlreadyHere] = useState(false)
+  const [pitch, setPitch] = useState<HeldPitch | null>(null)
   const [ghost, setGhost] = useState<Ghost | null>(null)
   // Show desktop: every window slides off screen until the next click.
   const [peek, setPeek] = useState(false)
@@ -181,6 +182,8 @@ export const DesktopProvider: React.FC<{
       openSite,
       alreadyHere,
       setAlreadyHere,
+      pitch,
+      setPitch,
       browserUrl,
       setBrowserUrl,
       ghost,
@@ -196,6 +199,7 @@ export const DesktopProvider: React.FC<{
       open,
       openSite,
       alreadyHere,
+      pitch,
       browserUrl,
       ghost,
       peek,

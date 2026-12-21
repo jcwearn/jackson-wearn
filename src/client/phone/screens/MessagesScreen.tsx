@@ -7,7 +7,7 @@ const empty = { name: '', email: '', message: '' }
 
 /** The contact form as a text thread: an invitation, then a compose box at the bottom. */
 const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({
-  thread: { messages, send, retry },
+  thread: { messages, send, retry, unlessPitch },
 }) => {
   const [draft, setDraft] = useState(empty)
   const log = useRef<HTMLDivElement>(null)
@@ -29,9 +29,12 @@ const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    send({ ...draft, message: draft.message.trim() })
-    setDraft(empty)
-    showThread()
+    const message = { ...draft, message: draft.message.trim() }
+    unlessPitch(message, (notPitch) => {
+      send({ ...message, notPitch })
+      setDraft(empty)
+      showThread()
+    })
   }
 
   return (
@@ -60,6 +63,8 @@ const MessagesScreen: React.FC<{ thread: ReturnType<typeof useThread> }> = ({
                   Try again
                 </button>
               </p>
+            ) : message.status === 'refused' ? (
+              <p className="jwm-receipt jw-error">Not delivered</p>
             ) : (
               <p className="jwm-receipt">{message.status === 'sent' ? 'Sent' : 'Delivered'}</p>
             )}

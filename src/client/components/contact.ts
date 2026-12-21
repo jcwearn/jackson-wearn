@@ -1,15 +1,18 @@
 import isEmail from 'validator/lib/isEmail'
+import { type Verdict, weigh } from '../../shared/pitch'
 
 export interface ContactFields {
   name: string
   email: string
   message: string
   subject?: string
+  /** The sender's word that a message the check was unsure of is not a pitch. */
+  notPitch?: boolean
 }
 
 /** Posts one message to the Worker. An `ok` response is its word that the mail went out. */
 export const submitContact = (
-  { name, email, message, subject }: ContactFields,
+  { name, email, message, subject, notPitch }: ContactFields,
   options?: Pick<RequestInit, 'keepalive'>,
 ) =>
   fetch('/form-submit', {
@@ -17,8 +20,24 @@ export const submitContact = (
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     // A blank subject is left out rather than posted empty.
-    body: JSON.stringify({ name, email, message, subject: subject || undefined }),
+    body: JSON.stringify({
+      name,
+      email,
+      message,
+      subject: subject || undefined,
+      notPitch: notPitch || undefined,
+    }),
   })
+
+/** How the message reads before it is posted. A check that breaks holds nothing back. */
+export const pitchVerdict = ({ message, subject }: ContactFields): Verdict => {
+  try {
+    return weigh(message, subject).verdict
+  } catch (error) {
+    console.error('Pitch check failed, sending', error)
+    return 'fine'
+  }
+}
 
 /**
  * What the Worker would refuse that `required` and `type="email"` let through:

@@ -20,7 +20,8 @@ export interface Mail {
   messages: SentMessage[]
   openId: number
   setOpenId: (id: number) => void
-  send: () => void
+  /** Sends the draft, then calls `showSent`. A pitch is held back and calls nothing. */
+  send: (showSent: () => void) => void
   retry: (message: SentMessage) => void
 }
 

@@ -2,6 +2,13 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
+import { weigh } from '../../shared/pitch'
+
+// The real check, wrapped so that one test can break it.
+vi.mock('../../shared/pitch', async (load) => {
+  const actual = await load<typeof import('../../shared/pitch')>()
+  return { ...actual, weigh: vi.fn(actual.weigh) }
+})
 
 const submit = vi.fn<(body: unknown) => Promise<Response>>()
 
@@ -195,5 +202,82 @@ describe('Contact as an email client', () => {
 
     expect(field('Message')).toHaveFocus()
     expect(submit).not.toHaveBeenCalled()
+  })
+})
+
+const pitch =
+  'We help businesses get seen online fast - usually within 24 hours. You choose the keywords, and we drive the right visitors straight to your site.\nCan I show you how it works?'
+const unsure =
+  "A few of us keep a directory of engineers' personal sites, and a listing brings more visitors to your site. Are you interested in being added?"
+const alert = () => within(screen.getByRole('alertdialog'))
+const refusal = (blocked: string) => Response.json({ blocked }, { status: 422 })
+
+describe('a pitch in Contact', () => {
+  // The ask: a popup that blocks the pitch from being sent.
+  it('is stopped with a popup before it is sent, and stays in the form', () => {
+    write({ message: pitch })
+    press('Send')
+
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleName('Nice pitch')
+    expect(alert().queryByRole('button', { name: /send it/ })).toBeNull()
+    fireEvent.click(alert().getByRole('button', { name: 'Fair enough' }))
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(submit).not.toHaveBeenCalled()
+    expect(field('Message')).toHaveValue(pitch)
+    expect(field('Subject')).toHaveValue(ada.subject)
+  })
+
+  // The ask: no legitimate message is missed.
+  it("asks when unsure, and sends on the sender's word", async () => {
+    submit.mockResolvedValue(delivered())
+    write({ message: unsure })
+    press('Send')
+    fireEvent.click(alert().getByRole('button', { name: 'You got me' }))
+    expect(submit).not.toHaveBeenCalled()
+
+    press('Send')
+    fireEvent.click(alert().getByRole('button', { name: 'Not a pitch, send it' }))
+
+    expect(contact().getByRole('group', { name: 'Message' })).toHaveFocus()
+    expect(await reading().findByText('Delivered')).toBeInTheDocument()
+    expect(submit.mock.calls).toEqual([[{ ...ada, message: unsure, notPitch: true }]])
+  })
+
+  // Approved plan: the server's no is Not delivered, with no Try again.
+  it('shows a message the server refuses as not delivered, with no way to try again', async () => {
+    submit.mockResolvedValueOnce(refusal('pitch'))
+    write()
+    press('Send')
+
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleName('Nice pitch')
+    expect(reading().getByText('Not delivered')).toBeInTheDocument()
+    expect(contact().queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('offers to send on their word what only the server was unsure of', async () => {
+    submit.mockResolvedValueOnce(refusal('unsure')).mockResolvedValueOnce(delivered())
+    write()
+    press('Send')
+    await screen.findByRole('alertdialog')
+    fireEvent.click(alert().getByRole('button', { name: 'Not a pitch, send it' }))
+
+    expect(await reading().findByText('Delivered')).toBeInTheDocument()
+    expect(submit.mock.calls).toEqual([[ada], [{ ...ada, notPitch: true }]])
+  })
+
+  // Approved plan: any error in the check delivers the message.
+  it('sends when the check itself breaks', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(weigh).mockImplementationOnce(() => {
+      throw new Error('pattern engine failed')
+    })
+    submit.mockResolvedValue(delivered())
+    write({ message: pitch })
+    press('Send')
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(submit.mock.calls).toEqual([[{ ...ada, message: pitch }]])
+    error.mockRestore()
   })
 })

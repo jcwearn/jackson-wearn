@@ -1,9 +1,13 @@
 import { createContext, useContext } from 'react'
+import type { Verdict } from '../../shared/pitch'
 import type { Column, Seam } from './tiling'
 import type { AppId, DesktopState, Rect, SnapZone } from './windowManager'
 
 /** Where a dragged window is about to go, and in words when it is not plain. */
 export type Ghost = { rect: Rect; label?: string }
+
+/** A message held back as a pitch. `send` is there when the sender's word can send it. */
+export type HeldPitch = { verdict: Exclude<Verdict, 'fine'>; send?: () => void }
 
 export type DesktopApi = {
   state: DesktopState
@@ -38,6 +42,8 @@ export type DesktopApi = {
   openSite: (url: string) => void
   alreadyHere: boolean
   setAlreadyHere: (shown: boolean) => void
+  pitch: HeldPitch | null
+  setPitch: (pitch: HeldPitch | null) => void
   browserUrl: string | null
   setBrowserUrl: (url: string | null) => void
   /** What a drag is about to do, so the desktop can draw it. */
