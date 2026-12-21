@@ -802,6 +802,8 @@
     --m-line: color-mix(in srgb, var(--jw-ink) 14%, transparent);
     --m-shadow: 0 6px 18px rgba(27, 27, 47, 0.14);
     --m-widget: var(--jw-win);
+    /* What the visitor sends: the button and the bubble. White text on it is 4.5:1. */
+    --m-send: #2f6fed;
   }
   /* Dark widgets have a colour of their own: the window colour is only 1.1:1
      against the wallpaper, and this one is 3:1. */
@@ -1469,8 +1471,8 @@
   .jwm-bubble-mine {
     align-self: flex-end;
     border-radius: 20px 20px 5px 20px;
-    background: var(--jw-accent);
-    color: var(--jw-accent-ink);
+    background: var(--m-send);
+    color: #fff;
   }
   .jwm-receipt {
     align-self: flex-end;
@@ -1580,7 +1582,7 @@
     place-items: center;
     border: 0;
     border-radius: 999px;
-    background: #2f6fed;
+    background: var(--m-send);
     color: #fff;
     font-size: 20px;
   }
