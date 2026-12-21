@@ -1,7 +1,7 @@
 import React from 'react'
 import { FaGithub, FaLinkedinIn } from 'react-icons/fa'
 import { IoChatbubble, IoChevronForward, IoDocumentText } from 'react-icons/io5'
-import { headline, intro, offTheClock } from '../../content/about'
+import { bio, headline } from '../../content/about'
 import { useDesktop } from '../../desktop/desktopContext'
 import Screen from './Screen'
 
@@ -39,8 +39,9 @@ const AboutScreen: React.FC = () => {
         </a>
       </div>
       <div className="jwm-group jwm-prose">
-        <p>{intro}</p>
-        <p>{offTheClock}</p>
+        {bio.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
       </div>
       <div className="jwm-group">
         <button type="button" className="jwm-row" onClick={() => d.open('projects')}>
