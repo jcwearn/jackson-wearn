@@ -10,7 +10,9 @@ import {
   createState,
   effectiveRect,
   frontWindow,
+  openRect,
   reducer,
+  startRect,
   snapZoneAt,
   zoneRect,
 } from './windowManager'
@@ -345,5 +347,133 @@ describe('fitting the browser', () => {
     expect(drawn(state, 'work')).toEqual({ ...work, x: 466, w: 437 })
 
     expect(drawn(run(state, browser(wide)), 'work')).toEqual(work)
+  })
+})
+
+// The ask: a lone window stands in the middle at every size, and large screens grow windows
+// with the browser. With Tidy off, a window nobody moved is placed from the browser alone.
+describe('windows nobody moved, with Tidy off', () => {
+  const big = { w: 2560, h: 1293 }
+  const load = (size: Size = big) =>
+    createState(size, [{ id: 'about', rect: startRect('about', size) }])
+  const open = (state: ReturnType<typeof load>, id: AppId) =>
+    reducer(state, { type: 'open', id, rect: openRect(id, state.windows, state) })
+  const resize = (state: ReturnType<typeof load>, to: Size) =>
+    reducer(state, { type: 'setBounds', bounds: to })
+  const drawn = (state: ReturnType<typeof load>, id: AppId) =>
+    effectiveRect(
+      state.windows.find((w) => w.id === id)!,
+      state,
+    )
+
+  // A window keeps its full size and the browser fits it, so a taller browser gives the height back.
+  it('gives About its full height back when the browser grows after another window opens', () => {
+    const state = open(load({ w: 1470, h: 700 }), 'terminal')
+    expect(drawn(state, 'about').h).toBeLessThan(640)
+    const grown = resize(state, { w: 1470, h: 900 })
+    expect(drawn(grown, 'about').h).toBe(640)
+  })
+
+  it('lifts windows opened low on a large screen to keep their height on a laptop', () => {
+    const laptop = resize(open(load(), 'terminal'), { w: 1470, h: 811 })
+    expect(drawn(laptop, 'about')).toMatchObject({ y: 81, h: 640 })
+    expect(drawn(laptop, 'terminal')).toMatchObject({ y: 341, h: 380 })
+  })
+
+  it('lifts windows after the browser narrows first and shortens later', () => {
+    const narrow = resize(open(load(), 'terminal'), { w: 1470, h: 1293 })
+    const laptop = resize(narrow, { w: 1470, h: 811 })
+    expect(drawn(laptop, 'about')).toMatchObject({ y: 81, h: 640 })
+    expect(drawn(laptop, 'terminal')).toMatchObject({ y: 341, h: 380 })
+  })
+
+  it.each([
+    [
+      { w: 1100, h: 779 },
+      { x: 335, y: 43, w: 430, h: 640 },
+    ],
+    [
+      { w: 1470, h: 779 },
+      { x: 520, y: 43, w: 430, h: 640 },
+    ],
+    [
+      { w: 1728, h: 964 },
+      { x: 649, y: 135, w: 430, h: 640 },
+    ],
+    [
+      { w: 2560, h: 1293 },
+      { x: 1000, y: 300, w: 560, h: 640 },
+    ],
+  ])('opens About alone in the middle of %j', (size, expected) => {
+    expect(load(size).windows[0].rect).toEqual(expected)
+  })
+
+  it.each([
+    ['a 1728 wide browser', { w: 1728, h: 964 }],
+    ['a 2560 wide browser', { w: 2560, h: 1293 }],
+  ])('draws a lone About in the middle of a laptop after %s is cut to it', (_, from) => {
+    const there = resize(load(from), { w: 1470, h: 779 })
+    expect(drawn(there, 'about')).toEqual({ x: 520, y: 43, w: 430, h: 640 })
+  })
+
+  it('keeps a lone About in the middle as a laptop narrows', () => {
+    const there = resize(load({ w: 1470, h: 779 }), { w: 1100, h: 779 })
+    expect(drawn(there, 'about')).toEqual({ x: 335, y: 43, w: 430, h: 640 })
+  })
+
+  it.each([2640, 3440, 2480])(
+    'does not move About onto the window beside it when the browser goes to %i wide',
+    (w) => {
+      const state = open(load(), 'work')
+      const resized = resize(state, { w, h: 1293 })
+      const [about, work] = [drawn(resized, 'about'), drawn(resized, 'work')]
+      const apart = about.x + about.w <= work.x || work.x + work.w <= about.x
+      expect(apart).toBe(true)
+    },
+  )
+
+  it('keeps a window opened later where it was put when only the height changes', () => {
+    const state = open(load(), 'terminal')
+    const placed = drawn(state, 'terminal')
+    expect(drawn(resize(state, { w: 2560, h: 1250 }), 'terminal')).toEqual(placed)
+  })
+
+  it('returns a window opened later to the pixel after a trip to a laptop width and back', () => {
+    const state = open(load(), 'terminal')
+    const there = resize(state, { w: 1470, h: 779 })
+    expect(drawn(resize(there, big), 'terminal')).toEqual(drawn(state, 'terminal'))
+  })
+
+  it('leaves the others as they were when a window opened later closes', () => {
+    const state = open(load(), 'work')
+    const closed = reducer(open(state, 'terminal'), { type: 'close', id: 'terminal' })
+    const to = { w: 2200, h: 1293 }
+    for (const id of ['about', 'work'] as const)
+      expect(drawn(resize(closed, to), id)).toEqual(drawn(resize(state, to), id))
+  })
+})
+
+describe('opening with Tidy off on a large screen', () => {
+  const big = { w: 2560, h: 1293 }
+  const load = (id: AppId) => createState(big, [{ id, rect: startRect(id, big) }])
+
+  it('opens a window at its largest size where that covers nothing', () => {
+    const state = load('resume')
+    const r = openRect('contact', state.windows, state)
+    expect({ w: r.w, h: r.h }).toEqual({ w: 820, h: 680 })
+  })
+
+  it('keeps a window opened at its own size at that size on a laptop width', () => {
+    // Beside Selected work and Resume there is room for Terminal only at its own size.
+    let state = load('about')
+    for (const id of ['work', 'resume', 'terminal'] as const)
+      state = reducer(state, { type: 'open', id, rect: openRect(id, state.windows, state) })
+    const opened = state
+    const rectOf = (st: typeof opened) => st.windows.find((w) => w.id === 'terminal')!.rect
+    const laptop = reducer(opened, { type: 'setBounds', bounds: { w: 1470, h: 779 } })
+    expect(rectOf(opened)).toMatchObject({ w: 560, h: 380 })
+    expect(rectOf(laptop)).toMatchObject({ w: 560, h: 380 })
+    const back = reducer(laptop, { type: 'setBounds', bounds: big })
+    expect(rectOf(back)).toEqual(rectOf(opened))
   })
 })

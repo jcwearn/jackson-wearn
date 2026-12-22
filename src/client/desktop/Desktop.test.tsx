@@ -31,6 +31,13 @@ const win = (name: string) => {
 const titlebar = (name: string) => win(name).querySelector<HTMLElement>('.jw-titlebar')!
 const dock = () => within(screen.getByRole('contentinfo'))
 
+// The home page opens About alone; these are for the tests that need a second window.
+const renderWithWork = (path = '/') => {
+  const rendered = renderAt(path)
+  fireEvent.click(dock().getByRole('button', { name: 'Selected work' }))
+  return rendered
+}
+
 describe('window controls', () => {
   it('minimizes to the dock and restores from it', () => {
     renderAt('/')
@@ -80,13 +87,13 @@ describe('window controls', () => {
   })
 
   it('brings a window to the front when it is pressed', () => {
-    renderAt('/')
-    expect(win('About')).toHaveAttribute('data-front')
-
-    fireEvent.pointerDown(win('Selected work'))
-
+    renderWithWork('/')
     expect(win('Selected work')).toHaveAttribute('data-front')
-    expect(win('About')).not.toHaveAttribute('data-front')
+
+    fireEvent.pointerDown(win('About'))
+
+    expect(win('About')).toHaveAttribute('data-front')
+    expect(win('Selected work')).not.toHaveAttribute('data-front')
   })
 })
 
@@ -251,7 +258,7 @@ describe('show desktop', () => {
   })
 
   it('slides each window toward the nearer side', () => {
-    renderAt('/')
+    renderWithWork('/')
 
     fireEvent.click(desktop())
 
@@ -335,13 +342,23 @@ describe('resizing the browser', () => {
     return { left, width }
   }
 
+  // A window opens over the previous one, so it is dragged to the right. About stands in the middle
+  // alone, so the pair slides left together and Selected work keeps its width in 919px.
+  const dragToSide = () => {
+    const bar = titlebar('Selected work')
+    fireEvent.pointerDown(bar, { clientX: 400, clientY: 40, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 850, clientY: 40, pointerId: 1 })
+    fireEvent.pointerUp(bar, { clientX: 850, clientY: 40, pointerId: 1 })
+  }
+
   it('draws Selected work inside a narrower browser, and where it was in a wider one', () => {
     resizeTo(1470, 811)
-    renderAt('/')
+    renderWithWork('/')
+    dragToSide()
     expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
 
     resizeTo(919, 811)
-    expect(box('Selected work')).toEqual({ left: '466px', width: '437px' })
+    expect(box('Selected work')).toEqual({ left: '303px', width: '600px' })
 
     resizeTo(1470, 811)
     expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
@@ -349,13 +366,14 @@ describe('resizing the browser', () => {
 
   it('un-snaps from the keyboard to the place the window had, not to one a small browser gave', () => {
     resizeTo(1470, 811)
-    renderAt('/')
+    renderWithWork('/')
+    dragToSide()
     const bar = titlebar('Selected work')
     fireEvent.keyDown(bar, { key: 'ArrowRight', altKey: true })
 
     resizeTo(919, 811)
     fireEvent.keyDown(bar, { key: 'ArrowDown', altKey: true })
-    expect(box('Selected work')).toEqual({ left: '466px', width: '437px' })
+    expect(box('Selected work')).toEqual({ left: '303px', width: '600px' })
 
     resizeTo(1470, 811)
     expect(box('Selected work')).toEqual({ left: '700px', width: '600px' })
@@ -442,22 +460,24 @@ describe('Tidy', () => {
     expect(shape()).not.toBe(onShape)
   })
 
-  it('arranges a new window beside the others, and floats it over them when off', () => {
+  it('arranges a new window beside the others, and gives back their own places when off', () => {
     resizeTo(2560, 1440)
     renderAt('/')
+    const started = at('About')
     fireEvent.click(menubar().getByRole('button', { name: 'Contact' }))
     const [about, contact] = [at('About'), at('Contact')]
-    expect(contact[0]).toBeGreaterThan(at('Selected work')[0] + at('Selected work')[2])
+    expect(contact[0]).toBeGreaterThan(about[0] + about[2])
 
     fireEvent.click(tidy())
 
-    expect(at('Contact')[0]).toBeLessThan(contact[0])
-    expect(at('About')[0]).toBe(about[0])
+    expect(at('Contact')).not.toEqual(contact)
+    expect(about).not.toEqual(started)
+    expect(at('About')).toEqual(started)
   })
 
   it('swaps a window with the one it is dropped on, and says so first', () => {
     resizeTo(1470, 811)
-    renderAt('/')
+    renderWithWork('/')
     const bar = titlebar('About')
 
     fireEvent.pointerDown(bar, { clientX: 400, clientY: 40, button: 0, pointerId: 1 })
@@ -472,7 +492,7 @@ describe('Tidy', () => {
 
   it('swaps neighbours with the arrow keys on a title bar, and resizes with Shift', () => {
     resizeTo(1470, 811)
-    renderAt('/')
+    renderWithWork('/')
     expect(titlebar('About')).toHaveAccessibleDescription(/arrow keys swap the window/i)
 
     fireEvent.keyDown(titlebar('About'), { key: 'ArrowRight' })
@@ -489,7 +509,6 @@ describe('Tidy', () => {
   it('gives a lone window a corner and two edges, and drags them', () => {
     resizeTo(1470, 811)
     renderAt('/')
-    fireEvent.click(screen.getByRole('button', { name: 'Close Selected work' }))
     const handles = () => [...document.querySelectorAll<HTMLElement>('[data-seam]')]
     expect(handles().map((h) => h.dataset.seam)).toEqual(['bottom', 'right'])
     const pull = (handle: Element, x: number, y: number) => {
@@ -543,7 +562,7 @@ describe('Tidy', () => {
 
   it('swaps and resizes up and down a column with the arrow keys', () => {
     resizeTo(919, 811)
-    renderAt('/')
+    renderWithWork('/')
     for (const name of ['Projects', 'Games']) {
       fireEvent.click(dock().getByRole('button', { name }))
     }
@@ -568,13 +587,13 @@ describe('Tidy', () => {
       fireEvent.keyDown(titlebar('About'), { key: 'ArrowRight', shiftKey })
 
       expect(win('About')).toHaveAttribute('data-mode', 'normal')
-      expect([at('About')[0], at('About')[2]]).toEqual([250, 430])
+      expect([at('About')[0], at('About')[2]]).toEqual([520, 430])
     }
   })
 
   it('resizes both neighbours when the gap between them is dragged', () => {
     resizeTo(919, 811)
-    renderAt('/')
+    renderWithWork('/')
     const before = [at('About')[2], at('Selected work')[2]]
     const gap = document.querySelector('[data-seam="col"]')!
 
@@ -588,7 +607,7 @@ describe('Tidy', () => {
   // Covered icons stay in the page, so focus must not land on one nobody can see.
   it('leaves only the desktop icons a window covers whole out of the tab order', () => {
     resizeTo(1100, 811)
-    renderAt('/')
+    renderWithWork('/')
     // About's left edge crosses the first column of icons and lies left of the second.
     expect(at('About')[0]).toBe(36)
     expect(tabbableIcons()).toEqual(['About me.txt', 'Projects', 'Resume.pdf', 'Terminal'])
@@ -604,8 +623,187 @@ describe('Tidy', () => {
     resizeTo(500, 811)
     resizeTo(1470, 811)
 
-    expect(at('About')[0]).toBe(250)
+    expect(at('About')[0]).toBe(520)
     expect(tidy()).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+// The ask: on larger screens the desktop looked goofy, so make it use the space, and keep tidying
+// working there. The home page opens About alone, and a lone window stands in the middle at every
+// size a desktop has. The numbers are the approved plan's.
+describe('a screen larger than a laptop’s', () => {
+  const resizeTo = (w: number, h: number) => {
+    vi.stubGlobal('innerWidth', w)
+    vi.stubGlobal('innerHeight', h)
+    fireEvent(window, new Event('resize'))
+  }
+  const at = (name: string) => {
+    const { left, top, width, height } = win(name).style
+    return [left, top, width, height].map((n) => parseFloat(n))
+  }
+  const openNames = () =>
+    ['About', 'Projects', 'Resume', 'Selected work', 'Terminal'].filter(
+      (name) => findWin(name) && !findWin(name)!.hidden,
+    )
+  const openFromDock = (...names: string[]) =>
+    names.forEach((name) => fireEvent.click(dock().getByRole('button', { name })))
+  const openTerminal = () => openFromDock('Terminal')
+
+  // The ask: a lone window in the middle, on smaller screens as well.
+  it.each([
+    [1100, 811, [335, 43, 430, 640]],
+    [1470, 811, [520, 43, 430, 640]],
+    [1728, 996, [649, 135, 430, 640]],
+    [1920, 970, [708, 122, 505, 640]],
+    [2560, 1325, [1000, 300, 560, 640]],
+  ])('opens About alone in the middle of a %i by %i screen', (w, h, rect) => {
+    resizeTo(w, h)
+    renderAt('/')
+
+    expect(openNames()).toEqual(['About'])
+    expect(at('About')).toEqual(rect)
+  })
+
+  it('opens a window a link names alone and in the middle of a laptop too', () => {
+    resizeTo(1470, 811)
+    renderAt('/resume')
+
+    expect(openNames()).toEqual(['Resume'])
+    expect(at('Resume')).toEqual([415, 83, 640, 560])
+  })
+
+  it('opens Selected work and Resume beside About in the middle, newest in front', () => {
+    resizeTo(2560, 1325)
+    renderAt('/')
+
+    openFromDock('Selected work', 'Resume')
+
+    expect(openNames()).toEqual(['About', 'Resume', 'Selected work'])
+    expect(at('About')).toEqual([250, 70, 560, 640])
+    expect(at('Selected work')).toEqual([830, 70, 800, 1100])
+    expect(at('Resume')).toEqual([1650, 70, 800, 1100])
+    expect(Number(win('Resume').style.zIndex)).toBeGreaterThan(Number(win('About').style.zIndex))
+  })
+
+  it('opens a fourth window under About and clear of the rest, with Tidy on', () => {
+    resizeTo(2560, 1325)
+    renderAt('/')
+    openFromDock('Selected work', 'Resume')
+
+    openTerminal()
+
+    const boxes = ['About', 'Selected work', 'Resume', 'Terminal'].map((n) => [n, at(n)] as const)
+    const [x, y] = at('Terminal')
+    expect(x).toBe(at('About')[0])
+    expect(y).toBeGreaterThanOrEqual(at('About')[1] + at('About')[3])
+    for (const [i, [name, a]] of boxes.entries()) {
+      for (const [other, b] of boxes.slice(i + 1)) {
+        const apart =
+          a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]
+        expect(apart, `${name} and ${other}`).toBe(true)
+      }
+    }
+  })
+
+  it('opens a fourth floating window clear of About', () => {
+    localStorage.setItem('tidy', 'off')
+    resizeTo(2560, 1325)
+    renderAt('/')
+    openFromDock('Selected work', 'Resume')
+
+    openTerminal()
+
+    const [about, terminal] = [at('About'), at('Terminal')]
+    const apart =
+      about[0] + about[2] <= terminal[0] ||
+      terminal[0] + terminal[2] <= about[0] ||
+      about[1] + about[3] <= terminal[1] ||
+      terminal[1] + terminal[3] <= about[1]
+    expect(apart).toBe(true)
+  })
+
+  it.each([
+    ['/resume', 'Resume', [880, 70, 800, 1100]],
+    ['/portfolio', 'Projects', [800, 270, 960, 700]],
+  ])('opens only the window %s names, larger and centred', (path, name, rect) => {
+    resizeTo(2560, 1325)
+    renderAt(path)
+
+    expect(openNames()).toEqual([name])
+    expect(at(name)).toEqual(rect)
+  })
+
+  it.each(['on', 'off'])(
+    'never opens or closes a window as the browser changes size, with Tidy %s',
+    (setting) => {
+      localStorage.setItem('tidy', setting)
+      resizeTo(2560, 1325)
+      renderAt('/')
+      openFromDock('Selected work', 'Resume')
+      const places = () => ['About', 'Selected work', 'Resume'].map(at)
+      const first = places()
+
+      resizeTo(1470, 811)
+      expect(openNames()).toEqual(['About', 'Resume', 'Selected work'])
+
+      resizeTo(2560, 1325)
+      expect(openNames()).toEqual(['About', 'Resume', 'Selected work'])
+      expect(places()).toEqual(first)
+    },
+  )
+
+  it('keeps two windows when a laptop’s browser grows, at their larger sizes', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+    openFromDock('Selected work')
+
+    resizeTo(2560, 1325)
+
+    expect(openNames()).toEqual(['About', 'Selected work'])
+    expect([at('About')[2], at('Selected work')[2]]).toEqual([560, 800])
+  })
+
+  it('leaves a floating window the visitor moved where it is as the browser grows', () => {
+    localStorage.setItem('tidy', 'off')
+    resizeTo(2560, 1325)
+    renderAt('/')
+    fireEvent.keyDown(titlebar('About'), { key: 'ArrowDown' })
+    const moved = at('About')
+
+    resizeTo(3440, 1325)
+
+    expect(at('About')).toEqual(moved)
+  })
+
+  // 1920 is between the two, where the block is only part of the way to what its content
+  // can use. Only About and Resume make it narrower than the screen.
+  it.each([
+    ['gap', '[data-seam="col"]', 10, 0],
+    ['bottom edge', '[data-seam="bottom"]', 0, -40],
+  ])('keeps the block where it is while a %s is dragged', (_, handle, x, y) => {
+    resizeTo(1920, 970)
+    renderAt('/')
+    openFromDock('Resume')
+    const span = () => [at('About')[0], at('Resume')[0] + at('Resume')[2]]
+    const before = span()
+    const edge = document.querySelector(handle)!
+
+    fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 0, clientY: 0 })
+    fireEvent.pointerMove(edge, { buttons: 1, pointerId: 1, clientX: x, clientY: y })
+    expect(span()).toEqual(before)
+    fireEvent.pointerUp(edge, { pointerId: 1 })
+    expect(span()).toEqual(before)
+  })
+
+  it('gives a floating window its height back after a short laptop browser', () => {
+    localStorage.setItem('tidy', 'off')
+    resizeTo(2560, 1325)
+    renderAt('/')
+
+    resizeTo(1470, 600)
+    resizeTo(1470, 996)
+
+    expect(at('About')[3]).toBe(640)
   })
 })
 

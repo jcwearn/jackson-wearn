@@ -1,8 +1,9 @@
 // Where windows go while Tidy is on, as pure functions of the arrangement and the
 // space. The order matters: windows keep their own size beside the desktop icons,
-// then slide over the icons at that size, and only then share the space.
+// then slide over the icons at that size, and only then share the space. On a browser
+// wider than a laptop's they also grow, towards what their content can use.
 
-import { apps } from './apps'
+import { apps, growth, sizeOn } from './apps'
 import type { AppId, Rect, Size } from './windowManager'
 
 export type Item = {
@@ -19,12 +20,16 @@ export type Column = {
   w?: number
   /** The width a visitor gave it while the windows stand side by side. */
   row?: number
+  /** That width was set on a large screen, so what is over the window's own size is given back first. */
+  loose?: boolean
   /** The height a visitor gave a column of several windows. The rest stays free. */
   h?: number
   /** On the last column: the width in pixels the columns use after a free side gave some up. */
   used?: number
   /** On the first column: where the windows start while one of them is being resized. */
   left?: number
+  /** Held with left, so a resize never moves the top edge of a centred row or block. */
+  top?: number
 }
 
 export type Rects = Partial<Record<AppId, Rect>>
@@ -86,16 +91,52 @@ export function capacity(bounds: Size): { cols: number; rows: number } {
   }
 }
 
-const rowWidth = (widths: number[]) => sum(widths) + ROW_GAP * (widths.length - 1)
+const spanned = (widths: number[], gap: number) => sum(widths) + gap * (widths.length - 1)
+const rowWidth = (widths: number[]) => spanned(widths, ROW_GAP)
 const fitsRow = (widths: number[], bounds: Size) => rowWidth(widths) <= bounds.w - LEFT - RIGHT
 
-/** Whether the windows stand side by side, none of them resized by the arrangement. */
+/** The narrowest a column is side by side: its window's own width, or the one a visitor gave it. */
+const narrowest = (c: Column) => {
+  const asked = want(c.items[0]).w
+  return c.row === undefined ? asked : c.loose ? Math.min(c.row, asked) : c.row
+}
+/** The widest: on a large screen, what the window's content can use. */
+const widest = (c: Column, bounds: Size) =>
+  c.row ?? c.items[0].size?.w ?? sizeOn(c.items[0].id, bounds).w
+
+/** Whether the windows stand side by side, none of them made smaller by the arrangement. */
 export const sideBySide = (cols: Column[], bounds: Size): boolean =>
-  cols.every((c) => c.items.length === 1 && !c.w) &&
-  fitsRow(
-    cols.map((c) => c.row ?? want(c.items[0]).w),
-    bounds,
+  cols.every((c) => c.items.length === 1 && !c.w) && fitsRow(cols.map(narrowest), bounds)
+
+/**
+ * The windows side by side. On a large screen each grows from its own size towards what
+ * its content can use, all by the same share of the way, as far as there is room beside
+ * the icons, and the row stands in the middle of the screen, over the dock.
+ */
+function rowRects(cols: Column[], bounds: Size): Rects {
+  const from = cols.map(narrowest)
+  const to = cols.map((c) => widest(c, bounds))
+  // A window alone stands in the middle of the space at every size a desktop has, not in its corner.
+  const t = cols.length === 1 && bounds.w > 900 ? 1 : growth(bounds)
+  const room = bounds.w - RIGHT - ROW_LEFT - rowWidth(from)
+  const { h: tallest } = area(bounds, LEFT)
+  const more = sum(to) - sum(from)
+  const s = more > 0 ? clamp(room / more, 0, 1) : 0
+  const widths = from.map((w, i) => Math.floor(w + (to[i] - w) * s))
+  const heights = cols.map(({ items: [it] }) =>
+    Math.min(it.size?.h ?? sizeOn(it.id, bounds).h, tallest - 8),
   )
+  const right = bounds.w - RIGHT - rowWidth(widths)
+  const middle = Math.max((bounds.w - rowWidth(widths)) / 2, ROW_LEFT)
+  let x = cols[0].left ?? clamp(right, LEFT, Math.round(ROW_LEFT + (middle - ROW_LEFT) * t))
+  const y = cols[0].top ?? ROW_TOP + Math.round((t * (tallest - 8 - Math.max(...heights))) / 2)
+  const out: Rects = {}
+  cols.forEach((c, i) => {
+    out[c.items[0].id] = { x, y, w: widths[i], h: heights[i] }
+    x += widths[i] + ROW_GAP
+  })
+  return out
+}
 
 /** Shares a length out by weight, giving none less than min. */
 function share(total: number, weights: number[], min: number): number[] {
@@ -124,20 +165,26 @@ const columnWant = (c: Column) => sum(c.items.map((i) => want(i).w)) / c.items.l
 const columnHeight = (c: Column) =>
   (c.items.length === 1 ? c.items[0].size?.h : c.h) ?? Number.POSITIVE_INFINITY
 
-function grid(cols: Column[], a: Rect): Rects {
+function grid(cols: Column[], a: Rect, bounds: Size): Rects {
   const out: Rects = {}
-  const narrowest = Math.min(a.w, cols.length * (TILE_MIN.w + GAP) - GAP)
+  const large = growth(bounds) > 0
+  const narrowestBlock = Math.min(a.w, cols.length * (TILE_MIN.w + GAP) - GAP)
+  const total = Math.max(Math.min(cols[cols.length - 1].used ?? a.w, a.w), narrowestBlock)
   const widths = share(
-    Math.max(Math.min(cols[cols.length - 1].used ?? a.w, a.w), narrowest),
+    total,
     cols.map((c) => c.w ?? columnWant(c)),
     Math.min(TILE_MIN.w, (a.w - GAP * (cols.length - 1)) / cols.length),
   )
+  // A centred block takes its place from its width, so the pixels share() rounds away
+  // would move it on the next drag.
+  if (large) widths[widths.length - 1] += Math.max(total - spanned(widths, GAP), 0)
   let x = a.x
   cols.forEach((c, i) => {
-    const tall = Math.min(columnHeight(c), a.h)
+    const given = columnHeight(c)
+    const tall = Math.min(given, given < Infinity ? area(bounds, LEFT).h - (a.y - TOP) : a.h)
     const heights = share(
       tall,
-      c.items.map((it) => it.h ?? 1),
+      c.items.map((it) => it.h ?? (large ? own(it.id).h : 1)),
       Math.min(TILE_MIN.h, (tall - GAP * (c.items.length - 1)) / c.items.length),
     )
     let y = a.y
@@ -150,19 +197,46 @@ function grid(cols: Column[], a: Rect): Rects {
   return out
 }
 
+/**
+ * The part of an area the windows share. On a large screen they take no more of it than
+ * their content can use, in the middle of the screen as far as `a` allows.
+ */
+function block(cols: Column[], a: Rect, bounds: Size): Rect {
+  const t = growth(bounds)
+  if (t === 0) return a
+  const last = cols[cols.length - 1]
+  // A chosen width counts. A chosen height does not, so a drag never moves the top.
+  const most = cols.map(
+    (c) => c.w ?? Math.max(...c.items.map((it) => it.size?.w ?? sizeOn(it.id, bounds).w)),
+  )
+  const w = Math.max(
+    last.used ?? sum(most) + GAP * (cols.length - 1),
+    cols.length * (TILE_MIN.w + GAP) - GAP,
+  )
+  const h = Math.max(
+    ...cols.map(
+      (c) => sum(c.items.map((it) => sizeOn(it.id, bounds).h)) + GAP * (c.items.length - 1),
+    ),
+  )
+  // Traded widths are the ones on screen. Taking them only part of the way there between a
+  // laptop and a large screen would rescale every column on each drag of a gap.
+  const part = cols.every((c) => c.w !== undefined) ? 1 : t
+  const { left, top } = cols[0]
+  const x = left ?? a.x
+  const width = Math.min(Math.round(a.w + (Math.min(w, a.w) - a.w) * part), bounds.w - RIGHT - x)
+  const height = Math.round(a.h + (Math.min(h, a.h) - a.h) * t)
+  const y = top ?? a.y + Math.round((a.h - height) / 2)
+  return {
+    x: left ?? Math.round(clamp((bounds.w - width) / 2, a.x, a.x + a.w - width)),
+    y,
+    w: width,
+    h: Math.min(height, a.y + a.h - y),
+  }
+}
+
 export function arrange(cols: Column[], bounds: Size): Rects {
   if (cols.length === 0) return {}
-  if (sideBySide(cols, bounds)) {
-    const widths = cols.map((c) => c.row ?? want(c.items[0]).w)
-    let x = cols[0].left ?? clamp(bounds.w - RIGHT - rowWidth(widths), LEFT, ROW_LEFT)
-    const out: Rects = {}
-    cols.forEach((c, i) => {
-      const h = Math.min(want(c.items[0]).h, area(bounds, LEFT).h - 8)
-      out[c.items[0].id] = { x, y: ROW_TOP, w: widths[i], h }
-      x += widths[i] + ROW_GAP
-    })
-    return out
-  }
+  if (sideBySide(cols, bounds)) return rowRects(cols, bounds)
   // The icons stay clear only if every window can have its own size beside them,
   // and no width a visitor left in use would have to shrink for it.
   const near = area(bounds, CLEAR_LEFT)
@@ -171,6 +245,7 @@ export function arrange(cols: Column[], bounds: Size): Rects {
       items: c.items.map(({ id, size }) => ({ id, size: { w: size?.w ?? own(id).w } })),
     })),
     near,
+    bounds,
   )
   const roomy =
     (cols[cols.length - 1].used ?? 0) <= near.w &&
@@ -178,7 +253,10 @@ export function arrange(cols: Column[], bounds: Size): Rects {
       c.items.every((it) => plain[it.id]!.w >= want(it).w && plain[it.id]!.h >= own(it.id).h),
     )
   const held = cols[0].left
-  return grid(cols, held !== undefined ? area(bounds, held) : roomy ? near : area(bounds, LEFT))
+  const open = roomy ? near : area(bounds, LEFT)
+  // A large screen's block is sized as if nothing were held, so a drag keeps its width.
+  if (growth(bounds) > 0) return grid(cols, block(cols, open, bounds), bounds)
+  return grid(cols, held !== undefined ? area(bounds, held) : open, bounds)
 }
 
 /** How far the windows end up from the sizes they were designed for. */
@@ -188,12 +266,14 @@ function cost(cols: Column[], bounds: Size): number {
     cols.flatMap((c) =>
       c.items.map((it) => {
         const { w, h } = want(it)
+        const most = { ...sizeOn(it.id, bounds), ...it.size }
         const got = rects[it.id]!
         return (
           1.5 * Math.max(0, 1 - got.w / w) +
           Math.max(0, 1 - got.h / h) +
-          0.12 * Math.max(0, got.w / w - 1) +
-          0.08 * Math.max(0, got.h / h - 1)
+          0.3 * growth(bounds) * Math.max(0, 1 - got.w / most.w) +
+          0.12 * Math.max(0, got.w / most.w - 1) +
+          0.08 * Math.max(0, got.h / most.h - 1)
         )
       }),
     ),
@@ -331,6 +411,16 @@ export function seams(cols: Column[], bounds: Size): Seam[] {
   return out
 }
 
+/** On a large screen, keeps every window at the width it has while one of them is resized. */
+function hold(cols: Column[], rects: Rects, bounds: Size) {
+  if (growth(bounds) === 0) return
+  cols.forEach((c) => {
+    if (c.items[0].size?.w !== undefined) return
+    c.row = rects[c.items[0].id]!.w
+    c.loose = true
+  })
+}
+
 /** Moves a gap: one side grows by what the other gives up. */
 export function dragSeam(
   cols: Column[],
@@ -347,6 +437,7 @@ export function dragSeam(
     const [a, b] = [width(seam.col), width(seam.col + 1)]
     const d = moved(a, b, TILE_MIN.w)
     if (sideBySide(cols, bounds)) {
+      hold(next, rects, bounds)
       next[seam.col].row = a + d
       next[seam.col + 1].row = b - d
     } else {
@@ -419,8 +510,14 @@ export function resize(
   const end = rectOf(cols[cols.length - 1])
   const free = Math.max(bounds.w - RIGHT - end.x - end.w, 0)
   let next = copy(cols)
+  // On a large screen the block is centred, and must not move under the pointer.
+  if (!row && growth(bounds) > 0) {
+    next[0].left = rectOf(cols[0]).x
+    next[0].top = rectOf(cols[0]).y
+  }
 
   if (row) {
+    hold(next, rects, bounds)
     let give = Math.max(dw - free, 0)
     let given = 0
     next.slice(col + 1).forEach((c) => {
@@ -433,8 +530,10 @@ export function resize(
     })
     // The row's start is held, so that the edge stays under the pointer.
     next[0].left = rectOf(cols[0]).x
+    next[0].top = rectOf(cols[0]).y
     if (dw) {
       delete next[col].row
+      delete next[col].loose
       next[col].items[0].size = {
         ...next[col].items[0].size,
         w: clamp(w + Math.min(dw, free + given), Math.min(min.w, w), Infinity),
@@ -455,7 +554,7 @@ export function resize(
 
   if (dh && item < n - 1) return dragSeam(next, { kind: 'row', col, item }, dh, bounds)
   if (dh) {
-    const most = area(bounds, LEFT).h - (row ? 8 : y - TOP)
+    const most = area(bounds, LEFT).h - (row ? 8 + y - ROW_TOP : y - TOP)
     let tall = clamp(h + dh, Math.min(min.h, h), most)
     for (const c of cols) {
       const other = rects[c.items[c.items.length - 1].id]!
@@ -467,14 +566,15 @@ export function resize(
     if (n > 1) {
       items.forEach((it) => (it.h = rects[it.id]!.h))
       items[item].h = tall
-      next[col].h = y + tall - TOP
+      next[col].h = y + tall - rects[items[0].id]!.y
     }
   }
   return next
 }
 
 /** Lets windows that were held for a resize go back to where they belong. */
-export const settle = (cols: Column[]): Column[] => cols.map((c) => ({ ...c, left: undefined }))
+export const settle = (cols: Column[]): Column[] =>
+  cols.map((c) => ({ ...c, left: undefined, top: undefined }))
 
 /** share() rounds down, which can leave a few pixels that are not space to grow into. */
 const SLACK = 4

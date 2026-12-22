@@ -1,6 +1,7 @@
 // The desktop's window state, kept as a pure reducer so dragging, snapping and
 // restoring can be tested without a browser. Nothing here touches the DOM.
 
+import { apps, growth, placeWindow, sizeOn } from './apps'
 import {
   type Column,
   type Seam,
@@ -59,6 +60,14 @@ export type WindowState = {
    * It comes back over them, and moves further over them before it narrows.
    */
   apart?: boolean
+  /**
+   * Where and in which space the window was opened. While nobody has moved it, every resize
+   * places it from this and the new browser alone, so no resize depends on the one before.
+   * For the startup window it is where the page put it, reset to where it stands when another opens.
+   */
+  origin: { rect: Rect; bounds: Size }
+  /** The one window the site opened by itself: wider than 900 px it stands in the middle until another window opens. */
+  first?: boolean
   /** Sent to the dock by the arrangement, so it comes back when the browser grows. */
   auto?: boolean
   /** The size the visitor gave it while Tidy is on, kept until it is closed. */
@@ -260,6 +269,74 @@ export function restoredRect(win: WindowState, px: number, py: number, space: Sp
   return clampRect({ ...rect, x: px - rect.w * fraction, y: Math.max(py - 16, 0) }, space.bounds)
 }
 
+/** Where the windows the site opens by itself stand: side by side, floating or arranged. */
+export function startRects(ids: AppId[], bounds: Size): Rect[] {
+  const rects = arrange(
+    ids.map((id) => ({ items: [{ id }] })),
+    bounds,
+  )
+  return ids.map((id) => rects[id]!)
+}
+
+/** Where the window the site opens by itself stands: in the middle of a desktop, in the corner of a small browser. */
+export function startRect(id: AppId, bounds: Size): Rect {
+  const rect = bounds.w > 900 ? startRects([id], bounds)[0] : placeWindow(id, bounds, 0)
+  // The full height, which normalRect fits to the browser, so a taller browser gives it back.
+  return { ...rect, h: sizeOn(id, bounds).h }
+}
+
+const overlap = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+
+/** The top edge and the icons' side a window opened on a large screen keeps clear of. */
+const OPEN = { x: 214, y: 20, gap: 20 }
+
+/**
+ * Where a window opens on a large screen while Tidy is off: where it covers the least of
+ * the open ones, and nearest the middle of the screen among places as good as each other.
+ */
+export function openRect(id: AppId, windows: WindowState[], space: Space): Rect {
+  const { bounds } = space
+  const there = windows
+    .filter((o) => !o.minimized && o.id !== id)
+    .map((o) => effectiveRect(o, space))
+  const within = (n: number, a: number, b: number) => Math.round(Math.min(Math.max(n, a), b))
+  let best: { covered: number; score: number; rect: Rect } | undefined
+  // At its own size it may fit where the size it would like does not.
+  for (const { w, h } of [sizeOn(id, bounds), apps[id].size]) {
+    let found: typeof best
+    const size = {
+      w: Math.min(w, room(bounds).w - OPEN.x),
+      h: Math.min(h, room(bounds).h - OPEN.y),
+    }
+    const right = Math.max(room(bounds).w - size.w, OPEN.x)
+    const bottom = Math.max(room(bounds).h - size.h, OPEN.y)
+    const xs = [OPEN.x, right, (bounds.w - size.w) / 2]
+    const ys = [OPEN.y, bottom, (OPEN.y + bottom) / 2]
+    for (const r of there) {
+      xs.push(r.x, r.x + r.w + OPEN.gap, r.x - OPEN.gap - size.w, r.x + 28)
+      ys.push(r.y, r.y + r.h + OPEN.gap, r.y - OPEN.gap - size.h, r.y + 28)
+    }
+    for (const x of new Set(xs.map((n) => within(n, OPEN.x, right)))) {
+      for (const y of new Set(ys.map((n) => within(n, OPEN.y, bottom)))) {
+        const rect = { x, y, ...size }
+        // A covered title bar can no longer be grabbed, which is worse than a covered body.
+        const covered = there.reduce(
+          (n, r) => n + overlap(rect, r) + 6 * overlap(rect, { ...r, h: 38 }),
+          0,
+        )
+        const off = Math.hypot(x + size.w / 2 - bounds.w / 2, y + size.h / 2 - room(bounds).h / 2)
+        const score = covered + off
+        if (!found || score < found.score) found = { covered, score, rect: { ...rect, h } }
+      }
+    }
+    // The size it would like stays unless its best spot covers more than the own size's.
+    if (found && (!best || found.covered < best.covered)) best = found
+  }
+  return best!.rect
+}
+
 export type Action =
   | { type: 'open'; id: AppId; rect: Rect }
   | { type: 'close'; id: AppId }
@@ -293,6 +370,9 @@ export function createState(
   const windows = opened.map((w, i) => ({
     id: w.id,
     rect: w.rect,
+    origin: { rect: w.rect, bounds },
+    // A page opens one window, which stays in the middle (wider than 900 px) until another opens.
+    first: opened.length === 1 ? true : undefined,
     slid: 0,
     mode: 'normal' as const,
     minimized: false,
@@ -442,20 +522,42 @@ function setTidy(state: DesktopState, tidy: boolean): DesktopState {
   return regroup({ ...next, tidy }, readingOrder({ ...next, tidy: false }))
 }
 
+/**
+ * Windows the visitor has not moved are placed from the browser alone, never from where the
+ * last resize left them, so going back and forth cannot drift. The window the site opened by
+ * itself stands in the middle, wider than 900 px, until another opens. Any other keeps the middle it opened at and the size its
+ * browser gave it then, which on a large screen grows with the browser from its own size; one
+ * opened at a smaller size, to fit a gap, keeps that size.
+ */
+function refit(state: DesktopState, to: Size): WindowState[] {
+  return state.windows.map((w) => {
+    if (w.placed) return w
+    if (w.first) return { ...w, rect: startRect(w.id, to) }
+    if (growth(w.origin.bounds) + growth(state.bounds) + growth(to) === 0) return w
+    const { rect, bounds } = w.origin
+    const now = rect.w === sizeOn(w.id, bounds).w ? sizeOn(w.id, to) : rect
+    const middle = rect.x + rect.w / 2
+    // A window opened low on a large screen moves up as far as its own height needs, not shrinks.
+    const y = Math.min(rect.y, Math.max(room(to).h - now.h, 20))
+    return { ...w, rect: { x: Math.round(middle - now.w / 2), y, w: now.w, h: now.h } }
+  })
+}
+
 function setBounds(state: DesktopState, bounds: Size): DesktopState {
   // The places windows float at follow the browser under the arrangement too, as
   // if nothing it sent to the dock were there, so turning Tidy off finds them.
   const floating: DesktopState = {
     ...state,
     tidy: false,
-    windows: state.windows.map((w) => (w.auto ? { ...w, minimized: false } : w)),
+    windows: refit(state, bounds).map((w) => (w.auto ? { ...w, minimized: false } : w)),
   }
   const next: DesktopState = {
     ...state,
     bounds,
     slide: nextSlide(floating, bounds),
-    windows: state.windows.map((w, i) => ({
+    windows: floating.windows.map((w, i) => ({
       ...w,
+      minimized: state.windows[i].minimized,
       apart: staysApart(floating.windows[i], floating),
     })),
   }
@@ -477,6 +579,7 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
         const win: WindowState = {
           id: action.id,
           rect: action.rect,
+          origin: { rect: action.rect, bounds: state.bounds },
           slid: state.slide,
           mode: 'normal',
           minimized: false,
@@ -484,7 +587,15 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
         }
         const opened = {
           ...state,
-          windows: [...state.windows, win],
+          // Beside another window it stays where it stands, as any window does.
+          windows: [
+            ...state.windows.map((w) =>
+              w.first
+                ? { ...w, first: undefined, origin: { rect: w.rect, bounds: state.bounds } }
+                : w,
+            ),
+            win,
+          ],
           nextZ: state.nextZ + 1,
           openCount: state.openCount + 1,
         }

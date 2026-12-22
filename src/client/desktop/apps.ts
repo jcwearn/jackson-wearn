@@ -6,22 +6,75 @@ export type App = {
   /** The URL that shows this window. Only the three real pages have one. */
   route?: string
   size: Size
+  /** The most its content can use, on a screen larger than a laptop's. */
+  large?: Size
 }
 
 export const apps: Record<AppId, App> = {
-  about: { id: 'about', title: 'About', route: '/', size: { w: 430, h: 640 } },
-  work: { id: 'work', title: 'Selected work', size: { w: 600, h: 660 } },
-  projects: { id: 'projects', title: 'Projects', route: '/portfolio', size: { w: 720, h: 560 } },
-  resume: { id: 'resume', title: 'Resume', route: '/resume', size: { w: 640, h: 560 } },
-  contact: { id: 'contact', title: 'Contact', size: { w: 640, h: 560 } },
-  terminal: { id: 'terminal', title: 'Terminal', size: { w: 560, h: 380 } },
-  browser: { id: 'browser', title: 'Browser', size: { w: 800, h: 560 } },
-  games: { id: 'games', title: 'Games', size: { w: 840, h: 630 } },
+  about: {
+    id: 'about',
+    title: 'About',
+    route: '/',
+    size: { w: 430, h: 640 },
+    large: { w: 560, h: 640 },
+  },
+  work: {
+    id: 'work',
+    title: 'Selected work',
+    size: { w: 600, h: 660 },
+    large: { w: 800, h: 1100 },
+  },
+  projects: {
+    id: 'projects',
+    title: 'Projects',
+    route: '/portfolio',
+    size: { w: 720, h: 560 },
+    large: { w: 960, h: 700 },
+  },
+  resume: {
+    id: 'resume',
+    title: 'Resume',
+    route: '/resume',
+    size: { w: 640, h: 560 },
+    large: { w: 800, h: 1100 },
+  },
+  contact: { id: 'contact', title: 'Contact', size: { w: 640, h: 560 }, large: { w: 820, h: 680 } },
+  terminal: {
+    id: 'terminal',
+    title: 'Terminal',
+    size: { w: 560, h: 380 },
+    large: { w: 720, h: 480 },
+  },
+  browser: {
+    id: 'browser',
+    title: 'Browser',
+    size: { w: 800, h: 560 },
+    large: { w: 1200, h: 900 },
+  },
+  games: { id: 'games', title: 'Games', size: { w: 840, h: 630 }, large: { w: 1100, h: 740 } },
   trash: { id: 'trash', title: 'Trash', size: { w: 360, h: 240 } },
   notfound: { id: 'notfound', title: 'Page not found', size: { w: 460, h: 220 } },
 }
 
 export const appList = Object.values(apps)
+
+/** Up to this browser width, a full-width one on a laptop, the desktop keeps its laptop layout. */
+const LAPTOP = 1728
+/** From this browser width on, a window may be as large as its content can use. */
+const LARGE = 2060
+
+/** How far between a laptop (0) and a large screen (1) this browser is. */
+export const growth = (bounds: Size) =>
+  Math.min(Math.max((bounds.w - LAPTOP) / (LARGE - LAPTOP), 0), 1)
+
+const mix = (a: number, b: number, t: number) => Math.round(a + (b - a) * t)
+
+/** The size a window would like in this browser: its own on a laptop, more on a larger screen. */
+export function sizeOn(id: AppId, bounds: Size): Size {
+  const { size, large = size } = apps[id]
+  const t = growth(bounds)
+  return { w: mix(size.w, large.w, t), h: mix(size.h, large.h, t) }
+}
 
 const byRoute = new Map(appList.filter((a) => a.route).map((a) => [a.route, a.id]))
 
@@ -31,14 +84,8 @@ export function appForPath(pathname: string): AppId {
   return byRoute.get(clean) ?? 'notfound'
 }
 
-/** Windows the site opens on first load, in stacking order (last is in front). */
-export function startupApps(path: string): AppId[] {
-  const id = appForPath(path)
-  return id === 'about' ? ['work', 'about'] : [id]
-}
-
 /**
- * Where a newly opened window floats: cascaded, and clear of the icon columns.
+ * Where a newly opened window floats on a laptop: cascaded, and clear of the icon columns.
  * It is the app's full size even in a browser too small for that. normalRect
  * fits it, and gives it the rest once the browser grows.
  */
@@ -49,7 +96,7 @@ export function placeWindow(id: AppId, bounds: Size, openCount: number): Rect {
   return { ...size, x: Math.min(left + step, Math.max(bounds.w - size.w - 16, 16)), y: 20 + step }
 }
 
-/** About and Selected work sit side by side on first load, as the plan shows. */
+/** Places for windows opened together on a laptop: About and Selected work side by side. Only tests use it, since the site opens one window. */
 export function startupRect(id: AppId, index: number, bounds: Size): Rect {
   const base = placeWindow(id, bounds, 0)
   if (bounds.w <= 900) return { ...base, x: base.x + index * 28, y: base.y + index * 28 }
