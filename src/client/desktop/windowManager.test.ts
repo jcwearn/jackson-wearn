@@ -423,6 +423,8 @@ describe('opening and resizing with Tidy off on a large screen', () => {
     const laptop = reducer(opened, { type: 'setBounds', bounds: { w: 1470, h: 811 } })
     expect(rectOf(opened)).toMatchObject({ w: 560, h: 380 })
     expect(rectOf(laptop)).toMatchObject({ w: 560, h: 380 })
+    const back = reducer(laptop, { type: 'setBounds', bounds: big })
+    expect(rectOf(back)).toEqual(rectOf(opened))
   })
 
   it('keeps the startup layout when a later window closes and the browser resizes', () => {
