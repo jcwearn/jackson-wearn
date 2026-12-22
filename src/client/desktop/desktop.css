@@ -214,7 +214,10 @@
   }
   .jw-trash {
     position: absolute;
-    z-index: 15;
+    /* Above the seams (9000): the handle under a window's free bottom edge reaches 12px below it,
+       over the top of the Trash when the window is as low as it goes. Below the drop ghost and a
+       held window. */
+    z-index: 9001;
     right: 14px;
     bottom: 14px;
     width: 88px;
