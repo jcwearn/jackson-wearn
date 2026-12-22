@@ -103,9 +103,28 @@ export const DesktopProvider: React.FC<{
   // effects below when they change. That matters: a back-button press changes
   // the path, and re-running the front-window effect then would push the old
   // front window's route straight back.
+  // React Router hands a navigation to React inside a transition, so
+  // location.pathname lags behind a navigate() made a moment ago. A press that
+  // focuses a window and then closes it can land in that gap. So the URL is
+  // compared against the last path asked for, not the lagging location, and a
+  // location that arrives after being superseded is not followed.
+  const intent = useRef<string | null>(null)
+  const pending = useRef<string[]>([])
+  useEffect(() => {
+    const reset = () => {
+      intent.current = null
+      pending.current = []
+    }
+    window.addEventListener('popstate', reset)
+    return () => window.removeEventListener('popstate', reset)
+  }, [])
+
   const syncUrl = useEffectEvent((id: AppId | undefined) => {
     const route = id ? apps[id].route : undefined
-    if (route && route !== location.pathname.replace(/(?<=.)\/+$/, '')) {
+    const current = intent.current ?? location.pathname.replace(/(?<=.)\/+$/, '')
+    if (route && route !== current) {
+      intent.current = route
+      pending.current.push(route)
       navigate(route, { replace: !pushNext.current })
     }
     pushNext.current = false
@@ -133,6 +152,15 @@ export const DesktopProvider: React.FC<{
   useEffect(() => {
     if (lastPath.current === location.pathname) return
     lastPath.current = location.pathname
+    const at = pending.current.indexOf(location.pathname)
+    if (at >= 0) {
+      pending.current.splice(0, at + 1)
+      if (pending.current.length > 0) return
+      intent.current = null
+    } else {
+      pending.current = []
+      intent.current = null
+    }
     followPath(location.pathname)
   }, [location.pathname])
 
