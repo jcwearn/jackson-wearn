@@ -62,8 +62,6 @@ export const appList = Object.values(apps)
 const LAPTOP = 1728
 /** From this browser width on, a window may be as large as its content can use. */
 const LARGE = 2060
-/** From here the third window has room beside the desktop icons at its own size. */
-const THREE_FROM = 1920
 
 /** How far between a laptop (0) and a large screen (1) this browser is. */
 export const growth = (bounds: Size) =>
@@ -86,11 +84,9 @@ export function appForPath(pathname: string): AppId {
   return byRoute.get(clean) ?? 'notfound'
 }
 
-/** Windows the site opens on first load, in stacking order (last is in front). */
-export function startupApps(path: string, bounds: Size): AppId[] {
-  const id = appForPath(path)
-  if (id !== 'about') return [id]
-  return bounds.w >= THREE_FROM ? ['resume', 'work', 'about'] : ['work', 'about']
+/** The window the site opens on first load: the page's own, and About on the home page. */
+export function startupApps(path: string): AppId[] {
+  return [appForPath(path)]
 }
 
 /**

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from '../App'
@@ -7,12 +7,17 @@ import { projects } from '../content/projects'
 const featured = projects.filter((p) => p.featured)
 
 describe('Selected work', () => {
-  const renderWork = () =>
+  // The home page opens About alone, so Selected work is opened from the dock.
+  const renderWork = () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>,
     )
+    fireEvent.click(
+      within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Selected work' }),
+    )
+  }
 
   it('lists the featured projects and no others', () => {
     renderWork()

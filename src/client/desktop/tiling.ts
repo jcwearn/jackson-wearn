@@ -116,7 +116,8 @@ export const sideBySide = (cols: Column[], bounds: Size): boolean =>
 function rowRects(cols: Column[], bounds: Size): Rects {
   const from = cols.map(narrowest)
   const to = cols.map((c) => widest(c, bounds))
-  const t = growth(bounds)
+  // A window alone stands in the middle of the space at every size a desktop has, not in its corner.
+  const t = cols.length === 1 && bounds.w > 900 ? 1 : growth(bounds)
   const room = bounds.w - RIGHT - ROW_LEFT - rowWidth(from)
   const { h: tallest } = area(bounds, LEFT)
   const more = sum(to) - sum(from)

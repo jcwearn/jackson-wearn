@@ -51,8 +51,10 @@ export const DesktopProvider: React.FC<{
 
   const [state, dispatch] = useReducer(reducer, undefined, () => {
     const bounds = measure()
-    const ids = startupApps(location.pathname, bounds)
-    const large = growth(bounds) > 0 && startRects([...ids].reverse(), bounds).reverse()
+    const ids = startupApps(location.pathname)
+    // A lone window stands in the middle at every size a desktop has, not at the corner.
+    const centred = growth(bounds) > 0 || bounds.w > 900
+    const large = centred && startRects([...ids].reverse(), bounds).reverse()
     return createState(
       bounds,
       ids.map((id, i) => ({ id, rect: large ? large[i] : startupRect(id, i, bounds) })),

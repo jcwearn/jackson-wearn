@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { startupApps, startupRect } from './apps'
+import { startupRect } from './apps'
 import {
   type Action,
   type AppId,
@@ -353,7 +353,7 @@ describe('fitting the browser', () => {
 describe('windows nobody moved, with Tidy off on a large screen', () => {
   const big = { w: 2560, h: 1325 }
   const load = () => {
-    const ids = startupApps('/', big)
+    const ids = ['resume', 'work', 'about'] as AppId[]
     return createState(
       big,
       ids.map((id, i) => ({ id, rect: startupRect(id, i, big) })),
@@ -413,7 +413,7 @@ describe('opening and resizing with Tidy off on a large screen', () => {
   })
 
   it('keeps a window opened at its own size at that size on a laptop width', () => {
-    const state = load(startupApps('/', big))
+    const state = load(['resume', 'work', 'about'] as AppId[])
     const opened = reducer(state, {
       type: 'open',
       id: 'terminal',
@@ -428,7 +428,7 @@ describe('opening and resizing with Tidy off on a large screen', () => {
   })
 
   it('keeps the startup layout when a later window closes and the browser resizes', () => {
-    const state = load(startupApps('/', big))
+    const state = load(['resume', 'work', 'about'] as AppId[])
     const opened = reducer(state, {
       type: 'open',
       id: 'terminal',
@@ -445,7 +445,7 @@ describe('opening and resizing with Tidy off on a large screen', () => {
 describe('startup windows freed by a close, with Tidy off at 1920 wide', () => {
   it('keep their size and place through a trip to a laptop width and back', () => {
     const size = { w: 1920, h: 970 }
-    const ids = startupApps('/', size)
+    const ids = ['resume', 'work', 'about'] as AppId[]
     const rects = startRects(ids, size)
     const opened = createState(
       size,

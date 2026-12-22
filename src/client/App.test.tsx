@@ -18,11 +18,11 @@ const path = () => screen.getByLabelText('path').textContent
 const menu = () => within(screen.getByRole('navigation', { name: 'Main' }))
 
 describe('routing', () => {
-  it('opens About and Selected work at /', () => {
+  it('opens About alone at /', () => {
     renderAt('/')
 
     expect(windowNamed('About')).toBeInTheDocument()
-    expect(windowNamed('Selected work')).toBeInTheDocument()
+    expect(windowNamed('Selected work')).not.toBeInTheDocument()
     expect(screen.getByText(/I build and run backends/i)).toBeInTheDocument()
   })
 
