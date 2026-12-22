@@ -60,7 +60,7 @@ export type WindowState = {
    * It comes back over them, and moves further over them before it narrows.
    */
   apart?: boolean
-  /** Opened at a size other than the one the browser gives it, so it never follows the browser. */
+  /** Found at a width other than the browser gives it, which a narrower browser or its opening can cause: it no longer follows the browser. */
   keeps?: boolean
   /** Its place among the windows the site opened by itself, left to right. */
   first?: number
@@ -532,11 +532,13 @@ function refit(state: DesktopState, to: Size): WindowState[] {
       const rect = growth(to) > 0 ? at : { x: at.x, y: 20, ...apps[w.id].size }
       return { ...w, rect }
     }
-    // Only a window at the width the browser gave it follows the browser; one opened at its own
-    // size, or sized by a short browser, keeps that. A resize that keeps the growth changes
-    // nothing, and half-pixels round away from zero both ways, so up and back returns it.
+    // Only a window at the width the browser gave it follows the browser. One found at another
+    // width (opened at its own size, or narrowed by a narrow browser) is marked, because at a
+    // laptop width the width alone can no longer tell it apart. A resize that keeps the growth
+    // changes nothing, and half-pixels round away from zero both ways, so up and back returns it.
     const was = sizeOn(w.id, state.bounds)
-    if (w.keeps || w.rect.w !== was.w) return w
+    if (w.keeps) return w
+    if (w.rect.w !== was.w) return { ...w, keeps: true }
     const now = sizeOn(w.id, to)
     const dw = now.w - was.w
     const shift = Math.sign(dw) * Math.round(Math.abs(dw) / 2)
@@ -581,7 +583,6 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
           id: action.id,
           rect: action.rect,
           slid: state.slide,
-          keeps: action.rect.w !== sizeOn(action.id, state.bounds).w,
           mode: 'normal',
           minimized: false,
           z: state.nextZ,

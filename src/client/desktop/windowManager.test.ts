@@ -441,3 +441,22 @@ describe('opening and resizing with Tidy off on a large screen', () => {
       expect(drawnAt(resized, id)).toEqual(drawnAt(direct, id))
   })
 })
+
+describe('startup windows freed by a close, with Tidy off at 1920 wide', () => {
+  it('keep their size and place through a trip to a laptop width and back', () => {
+    const size = { w: 1920, h: 970 }
+    const ids = startupApps('/', size)
+    const rects = startRects(ids, size)
+    const opened = createState(
+      size,
+      ids.map((id, i) => ({ id, rect: rects[i] })),
+    )
+    const closed = reducer(opened, { type: 'close', id: 'resume' })
+    const there = reducer(closed, { type: 'setBounds', bounds: { w: 1470, h: 811 } })
+    const back = reducer(there, { type: 'setBounds', bounds: size })
+    for (const id of ['about', 'work'] as const)
+      expect(back.windows.find((w) => w.id === id)!.rect).toEqual(
+        closed.windows.find((w) => w.id === id)!.rect,
+      )
+  })
+})
