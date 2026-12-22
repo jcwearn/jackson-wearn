@@ -533,7 +533,7 @@ function refit(state: DesktopState, to: Size): WindowState[] {
   return state.windows.map((w) => {
     if (w.placed) return w
     if (w.first) return { ...w, rect: startRect(w.id, to) }
-    if (growth(state.bounds) + growth(to) === 0) return w
+    if (growth(w.origin.bounds) + growth(state.bounds) + growth(to) === 0) return w
     const { rect, bounds } = w.origin
     const now = rect.w === sizeOn(w.id, bounds).w ? sizeOn(w.id, to) : rect
     const middle = rect.x + rect.w / 2

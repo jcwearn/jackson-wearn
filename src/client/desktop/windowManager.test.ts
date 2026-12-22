@@ -380,6 +380,13 @@ describe('windows nobody moved, with Tidy off', () => {
     expect(drawn(laptop, 'terminal')).toMatchObject({ y: 341, h: 380 })
   })
 
+  it('lifts windows after the browser narrows first and shortens later', () => {
+    const narrow = resize(open(load(), 'terminal'), { w: 1470, h: 1293 })
+    const laptop = resize(narrow, { w: 1470, h: 811 })
+    expect(drawn(laptop, 'about')).toMatchObject({ y: 81, h: 640 })
+    expect(drawn(laptop, 'terminal')).toMatchObject({ y: 341, h: 380 })
+  })
+
   it.each([
     [
       { w: 1100, h: 779 },
