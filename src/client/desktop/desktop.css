@@ -365,7 +365,9 @@
   }
   .jw-dock-dot {
     position: absolute;
-    bottom: 1px;
+    /* 3px under the glyph at every size: 1px up in a 42px icon, and 2px below the icon, into the
+       dock's padding, once a narrow dock has shrunk the glyph. */
+    bottom: max(-2px, calc(50% - 20px));
     width: 5px;
     height: 5px;
     border-radius: 50%;
