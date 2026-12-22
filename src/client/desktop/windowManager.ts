@@ -527,9 +527,17 @@ function refit(state: DesktopState, to: Size): WindowState[] {
       const rect = growth(to) > 0 ? at : { x: at.x, y: 20, ...apps[w.id].size }
       return { ...w, rect }
     }
-    const size = sizeOn(w.id, to)
-    const x = growth(to) > 0 ? w.rect.x + (w.rect.w - size.w) / 2 : w.rect.x
-    return { ...w, rect: { ...w.rect, ...size, x: Math.round(x) } }
+    // Only what the browser's size changes in what it is given moves it, so a resize that keeps
+    // the growth leaves it where it covers least; half-pixels round away from zero both ways,
+    // so a trip up and back down returns it to the pixel.
+    const was = sizeOn(w.id, state.bounds)
+    const now = sizeOn(w.id, to)
+    const dw = now.w - was.w
+    const shift = Math.sign(dw) * Math.round(Math.abs(dw) / 2)
+    return {
+      ...w,
+      rect: { ...w.rect, x: w.rect.x - shift, w: w.rect.w + dw, h: w.rect.h + now.h - was.h },
+    }
   })
 }
 
@@ -597,7 +605,11 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
     case 'close':
       return {
         ...state,
-        windows: state.windows.filter((w) => w.id !== action.id),
+        // Once a startup window closes the rest are no longer laid out as a row: each follows the
+        // browser from where it stands, so none jumps onto what opened in the freed space.
+        windows: state.windows
+          .filter((w) => w.id !== action.id)
+          .map((w) => (w.first === undefined ? w : { ...w, first: undefined })),
         columns: remove(state.columns, action.id, state.bounds),
         shuffles: state.shuffles + 1,
       }

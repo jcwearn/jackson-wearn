@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { startupRect } from './apps'
+import { startupApps, startupRect } from './apps'
 import {
   type Action,
   type AppId,
@@ -10,6 +10,7 @@ import {
   createState,
   effectiveRect,
   frontWindow,
+  openRect,
   reducer,
   snapZoneAt,
   zoneRect,
@@ -345,5 +346,46 @@ describe('fitting the browser', () => {
     expect(drawn(state, 'work')).toEqual({ ...work, x: 466, w: 437 })
 
     expect(drawn(run(state, browser(wide)), 'work')).toEqual(work)
+  })
+})
+
+describe('windows nobody moved, with Tidy off on a large screen', () => {
+  const big = { w: 2560, h: 1325 }
+  const load = () => {
+    const ids = startupApps('/', big)
+    return createState(
+      big,
+      ids.map((id, i) => ({ id, rect: startupRect(id, i, big) })),
+    )
+  }
+  const open = (state: ReturnType<typeof load>, id: AppId) =>
+    reducer(state, { type: 'open', id, rect: openRect(id, state.windows, state) })
+  const at = (state: ReturnType<typeof load>, id: AppId) =>
+    effectiveRect(
+      state.windows.find((w) => w.id === id)!,
+      state,
+    )
+
+  it('keeps a window opened later where it was put when only the height changes', () => {
+    const state = open(load(), 'terminal')
+    const placed = at(state, 'terminal')
+    const resized = reducer(state, { type: 'setBounds', bounds: { w: 2560, h: 1250 } })
+    expect(at(resized, 'terminal')).toEqual(placed)
+  })
+
+  it('returns a window opened later to the pixel after a trip to a laptop width and back', () => {
+    const state = open(load(), 'terminal')
+    const placed = at(state, 'terminal')
+    const there = reducer(state, { type: 'setBounds', bounds: { w: 1470, h: 811 } })
+    expect(at(reducer(there, { type: 'setBounds', bounds: big }), 'terminal')).toEqual(placed)
+  })
+
+  it('leaves the others where they stand when a startup window closes and the browser resizes', () => {
+    const state = reducer(load(), { type: 'close', id: 'resume' })
+    const about = at(state, 'about')
+    const work = at(state, 'work')
+    const resized = reducer(state, { type: 'setBounds', bounds: { w: 2560, h: 1250 } })
+    expect(at(resized, 'about')).toEqual(about)
+    expect(at(resized, 'work')).toEqual(work)
   })
 })
