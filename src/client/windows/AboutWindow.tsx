@@ -41,6 +41,13 @@ const AboutWindow: React.FC = () => {
         <button
           type="button"
           className="jw-button jw-button-quiet"
+          onClick={() => d.open('resume')}
+        >
+          See resume
+        </button>
+        <button
+          type="button"
+          className="jw-button jw-button-quiet"
           onClick={() => d.open('contact')}
         >
           Say hi
