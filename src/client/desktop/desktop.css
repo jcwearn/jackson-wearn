@@ -276,13 +276,19 @@
   .jw-dock {
     position: absolute;
     left: 50%;
-    bottom: 10px;
+    /* Placed by its middle, where it is at full size (bottom edge 10px up), so it stays beside the
+       Trash when narrow icons make it shorter. */
+    bottom: 39px;
     z-index: 15;
     display: flex;
     align-items: center;
     gap: 4px;
     padding: 6px 10px;
-    transform: translateX(-50%);
+    /* Never as far right as the Trash: its box (right 14px, 88px wide in .jw-trash) and a 12px
+       gap, which leaves room for its focus ring. Kept on both sides so the dock stays centred;
+       below 768px it is narrower than its icons, and they shrink to fit. */
+    max-width: calc(100% - 2 * (14px + 88px + 12px));
+    transform: translate(-50%, 50%);
     background: color-mix(in srgb, var(--jw-win) 88%, transparent);
     border: 2px solid var(--jw-line);
     border-radius: 18px;
@@ -294,12 +300,16 @@
     display: grid;
     place-items: center;
     width: 42px;
-    height: 42px;
+    aspect-ratio: 1;
     border: 0;
     border-radius: 10px;
     background: none;
     color: var(--tint, var(--jw-ink));
     transition: transform 0.15s ease-out;
+  }
+  .jw-dock-item svg {
+    max-width: calc(100% - 12px);
+    height: auto;
   }
   .jw-dock-item:hover {
     transform: translateY(-4px);
@@ -366,6 +376,7 @@
     box-shadow: inset 0 0 0 1.5px var(--jw-ink);
   }
   .jw-dock-sep {
+    flex: none;
     width: 2px;
     height: 24px;
     margin: 0 4px;
