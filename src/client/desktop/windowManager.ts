@@ -537,7 +537,9 @@ function refit(state: DesktopState, to: Size): WindowState[] {
     const { rect, bounds } = w.origin
     const now = rect.w === sizeOn(w.id, bounds).w ? sizeOn(w.id, to) : rect
     const middle = rect.x + rect.w / 2
-    return { ...w, rect: { x: Math.round(middle - now.w / 2), y: rect.y, w: now.w, h: now.h } }
+    // A window opened low on a large screen moves up as far as its own height needs, not shrinks.
+    const y = Math.min(rect.y, Math.max(room(to).h - now.h, 20))
+    return { ...w, rect: { x: Math.round(middle - now.w / 2), y, w: now.w, h: now.h } }
   })
 }
 

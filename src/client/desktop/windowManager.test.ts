@@ -374,6 +374,12 @@ describe('windows nobody moved, with Tidy off', () => {
     expect(drawn(grown, 'about').h).toBe(640)
   })
 
+  it('lifts windows opened low on a large screen to keep their height on a laptop', () => {
+    const laptop = resize(open(load(), 'terminal'), { w: 1470, h: 811 })
+    expect(drawn(laptop, 'about')).toMatchObject({ y: 81, h: 640 })
+    expect(drawn(laptop, 'terminal')).toMatchObject({ y: 341, h: 380 })
+  })
+
   it.each([
     [
       { w: 1100, h: 779 },
