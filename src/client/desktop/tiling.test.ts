@@ -15,7 +15,7 @@ import {
   reducer,
   startRect,
 } from './windowManager'
-import { type Column, TILE_MIN, arrange, edges, insert, remove, seams } from './tiling'
+import { type Column, type Seam, TILE_MIN, arrange, edges, insert, remove, seams } from './tiling'
 
 // Browser sizes, less the 32px menu bar.
 const sizes = [
@@ -231,9 +231,13 @@ describe('arranged windows', () => {
     expect(drawn(state, 'about')).toMatchObject({ x: 870, w: 430 })
   })
 
-  // Side by side at 1470, and sharing the space at 919.
-  it.each([1470, 919])('give a neighbour what a dragged gap takes, at %i wide', (w) => {
-    const state = load(w, 811)
+  // Side by side at 1470, and sharing the space at 919. At 1920 three side by side lie over
+  // the icons, where a drag slid the row along under the pointer instead (a bug report).
+  it.each([
+    ['side by side at 1470', load(1470)],
+    ['sharing the space at 919', load(919)],
+    ['three side by side over the icons at 1920', open('projects')(load(1920, 970))],
+  ])('give a neighbour what a dragged gap takes, %s', (_, state) => {
     const [gap] = seams(state.columns, state.bounds)
     const before = [drawn(state, 'about'), drawn(state, 'work')]
     const by = before[1].w > 420 ? 30 : 0
@@ -247,6 +251,32 @@ describe('arranged windows', () => {
       x: before[1].x + by,
       w: before[1].w - by,
     })
+  })
+
+  // At 1920 About, Selected work and Projects stand 430, 600 and 720 wide with 20 between,
+  // ending 14 from the right edge, so the row starts at 116. A bug report: the next drag gave
+  // back what a gap had traded, and the row slid.
+  it('keep a traded width while another gap or a corner is dragged', () => {
+    const state = open('projects')(load(1920, 970))
+    const [first, second] = seams(state.columns, state.bounds)
+    const traded = run(
+      state,
+      { type: 'dragSeam', from: state.columns, seam: first, delta: 30 },
+      { type: 'settle' },
+    )
+    expect(drawn(traded, 'about')).toMatchObject({ x: 116, w: 460 })
+
+    const gap = run(traded, { type: 'dragSeam', from: traded.columns, seam: second, delta: 30 })
+    expect(drawn(gap, 'about')).toMatchObject({ x: 116, w: 460 })
+
+    const corner = run(traded, {
+      type: 'resizeTile',
+      from: traded.columns,
+      id: 'projects',
+      w: -30,
+      h: 0,
+    })
+    expect(drawn(corner, 'about')).toMatchObject({ x: 116, w: 460 })
   })
 
   it('never let a dragged gap take a window below the smallest width', () => {
@@ -618,11 +648,23 @@ describe('random sessions on screens larger than a laptop’s', () => {
     [3840, 2050],
   ].map(([w, h]) => ({ w, h: h - 32 }))
 
+  /** Every side of every window, with the two that meet at the gap marked as free to move. */
+  const sides = (state: DesktopState, gap: Seam) =>
+    state.columns.flatMap((c, i) =>
+      c.items.map(({ id }, j) => {
+        const { x, y, w, h } = drawn(state, id)
+        const all = { id, left: x, top: y, right: x + w, bottom: y + h }
+        const [near, far] = gap.kind === 'col' ? ['right', 'left'] : ['bottom', 'top']
+        const at = gap.kind === 'col' ? i - gap.col : i === gap.col ? j - gap.item : NaN
+        return at === 0 ? { ...all, [near]: 'gap' } : at === 1 ? { ...all, [far]: 'gap' } : all
+      }),
+    )
+
   // A fixed seed per session, so that a failure replays.
   const random = (seed: number) => () =>
     (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
 
-  it('keep windows apart, on screen and usable, and never move the corner of a resized one', () => {
+  it('keep windows apart, on screen and usable, holding a resized corner and all but a dragged gap', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const next = random(seed)
       const pick = <T>(list: readonly T[]) => list[Math.floor(next() * list.length)]
@@ -664,12 +706,16 @@ describe('random sessions on screens larger than a laptop’s', () => {
         } else if (roll < 0.94) {
           const gaps = seams(state.columns, state.bounds)
           if (gaps.length) {
+            const gap = pick(gaps)
+            const before = sides(state, gap)
             state = run(state, {
               type: 'dragSeam',
               from: state.columns,
-              seam: pick(gaps),
+              seam: gap,
               delta: spread(250),
             })
+            // While held, only the two sides that meet at the gap move (a bug report at 1920).
+            expect(sides(state, gap), `dragging ${gap.kind} gap ${gap.col} ${when}`).toEqual(before)
           }
         } else if (up.length) {
           state = run(state, { type: 'grow', id, w: pick([24, -24]), h: pick([24, -24]) })

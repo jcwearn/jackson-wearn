@@ -415,7 +415,9 @@ export function seams(cols: Column[], bounds: Size): Seam[] {
 function hold(cols: Column[], rects: Rects, bounds: Size) {
   if (growth(bounds) === 0) return
   cols.forEach((c) => {
-    if (c.items[0].size?.w !== undefined) return
+    // A width the visitor chose, with a corner or by trading a gap, stays exact: held loose,
+    // the next drag would give part of it back.
+    if (c.items[0].size?.w !== undefined || (c.row !== undefined && !c.loose)) return
     c.row = rects[c.items[0].id]!.w
     c.loose = true
   })
@@ -438,8 +440,13 @@ export function dragSeam(
     const d = moved(a, b, TILE_MIN.w)
     if (sideBySide(cols, bounds)) {
       hold(next, rects, bounds)
+      // The two traded widths are chosen, not held. Loose, the part of one over its window's
+      // own size would be given back in a row already over the icons, and the row would slide
+      // under the pointer instead of the gap moving.
       next[seam.col].row = a + d
       next[seam.col + 1].row = b - d
+      delete next[seam.col].loose
+      delete next[seam.col + 1].loose
     } else {
       next.forEach((c, i) => (c.w = width(i)))
       next[seam.col].w = a + d
