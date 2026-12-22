@@ -84,11 +84,6 @@ export function appForPath(pathname: string): AppId {
   return byRoute.get(clean) ?? 'notfound'
 }
 
-/** The window the site opens on first load: the page's own, and About on the home page. */
-export function startupApps(path: string): AppId[] {
-  return [appForPath(path)]
-}
-
 /**
  * Where a newly opened window floats on a laptop: cascaded, and clear of the icon columns.
  * It is the app's full size even in a browser too small for that. normalRect
@@ -101,7 +96,7 @@ export function placeWindow(id: AppId, bounds: Size, openCount: number): Rect {
   return { ...size, x: Math.min(left + step, Math.max(bounds.w - size.w - 16, 16)), y: 20 + step }
 }
 
-/** About and Selected work sit side by side on a laptop's first load. */
+/** Places for windows opened together on a laptop: About and Selected work side by side. The site opens one window now; tests start from these. */
 export function startupRect(id: AppId, index: number, bounds: Size): Rect {
   const base = placeWindow(id, bounds, 0)
   if (bounds.w <= 900) return { ...base, x: base.x + index * 28, y: base.y + index * 28 }

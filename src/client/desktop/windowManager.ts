@@ -1,7 +1,7 @@
 // The desktop's window state, kept as a pure reducer so dragging, snapping and
 // restoring can be tested without a browser. Nothing here touches the DOM.
 
-import { apps, growth, sizeOn } from './apps'
+import { apps, growth, placeWindow, sizeOn } from './apps'
 import {
   type Column,
   type Seam,
@@ -60,10 +60,13 @@ export type WindowState = {
    * It comes back over them, and moves further over them before it narrows.
    */
   apart?: boolean
-  /** Found at a width other than the browser gives it, which a narrower browser or its opening can cause: it no longer follows the browser. */
-  keeps?: boolean
-  /** Its place among the windows the site opened by itself, left to right. */
-  first?: number
+  /**
+   * Where and in which space the window was opened. While nobody has moved it, every resize
+   * places it from this and the new browser alone, so no resize depends on the one before.
+   */
+  origin: { rect: Rect; bounds: Size }
+  /** The one window the site opened by itself: it stands in the middle until another opens. */
+  first?: boolean
   /** Sent to the dock by the arrangement, so it comes back when the browser grows. */
   auto?: boolean
   /** The size the visitor gave it while Tidy is on, kept until it is closed. */
@@ -274,6 +277,11 @@ export function startRects(ids: AppId[], bounds: Size): Rect[] {
   return ids.map((id) => rects[id]!)
 }
 
+/** Where the window the site opens by itself stands: in the middle of a desktop, in the corner of a small browser. */
+export function startRect(id: AppId, bounds: Size): Rect {
+  return bounds.w > 900 ? startRects([id], bounds)[0] : placeWindow(id, bounds, 0)
+}
+
 const overlap = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
@@ -359,7 +367,9 @@ export function createState(
   const windows = opened.map((w, i) => ({
     id: w.id,
     rect: w.rect,
-    first: opened.length - 1 - i,
+    origin: { rect: w.rect, bounds },
+    // A page opens one window, which stays in the middle as the browser changes.
+    first: opened.length === 1 ? true : undefined,
     slid: 0,
     mode: 'normal' as const,
     minimized: false,
@@ -510,39 +520,21 @@ function setTidy(state: DesktopState, tidy: boolean): DesktopState {
 }
 
 /**
- * On a large screen, windows the visitor has not moved follow the size of the browser:
- * what they were given over their own size goes back first, before anything else gives way.
+ * Windows the visitor has not moved are placed from the browser alone, never from where the
+ * last resize left them, so going back and forth cannot drift. The window the site opened by
+ * itself stands in the middle. Any other keeps the middle it opened at and the size its
+ * browser gave it then, which on a large screen grows with the browser from its own size; one
+ * opened at a smaller size, to fit a gap, keeps that size.
  */
 function refit(state: DesktopState, to: Size): WindowState[] {
-  if (growth(state.bounds) + growth(to) === 0) return state.windows
-  const ids = state.windows
-    .filter((w) => w.first !== undefined)
-    .sort((a, b) => a.first! - b.first!)
-    .map((w) => w.id)
-  // Too narrow for them side by side, they stand as they would at their own size and are fitted.
-  const own = ids.reduce((n, id) => n + apps[id].size.w + 20, 0)
-  const wide = { ...to, w: Math.max(to.w, own + 26) }
-  const places = startRects(ids, wide)
   return state.windows.map((w) => {
     if (w.placed) return w
-    if (w.first !== undefined) {
-      const at = places[ids.indexOf(w.id)]
-      // Back on a laptop no later resize refits it, so it must not keep the height a short browser
-      // left it: normalRect fits its own size, and gives the rest back as the browser grows.
-      const rect = growth(to) > 0 ? at : { x: at.x, y: 20, ...apps[w.id].size }
-      return { ...w, rect }
-    }
-    // Only a window at the width the browser gave it follows the browser. One found at another
-    // width (opened at its own size, or narrowed by a narrow browser) is marked, because at a
-    // laptop width the width alone can no longer tell it apart. A resize that keeps the growth
-    // changes nothing, and half-pixels round away from zero both ways, so up and back returns it.
-    const was = sizeOn(w.id, state.bounds)
-    if (w.keeps) return w
-    if (w.rect.w !== was.w) return { ...w, keeps: true }
-    const now = sizeOn(w.id, to)
-    const dw = now.w - was.w
-    const shift = Math.sign(dw) * Math.round(Math.abs(dw) / 2)
-    return { ...w, rect: { ...w.rect, x: w.rect.x - shift, ...now } }
+    if (w.first) return { ...w, rect: startRect(w.id, to) }
+    if (growth(state.bounds) + growth(to) === 0) return w
+    const { rect, bounds } = w.origin
+    const now = rect.w === sizeOn(w.id, bounds).w ? sizeOn(w.id, to) : rect
+    const middle = rect.x + rect.w / 2
+    return { ...w, rect: { x: Math.round(middle - now.w / 2), y: rect.y, w: now.w, h: now.h } }
   })
 }
 
@@ -582,6 +574,7 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
         const win: WindowState = {
           id: action.id,
           rect: action.rect,
+          origin: { rect: action.rect, bounds: state.bounds },
           slid: state.slide,
           mode: 'normal',
           minimized: false,
@@ -589,7 +582,15 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
         }
         const opened = {
           ...state,
-          windows: [...state.windows, win],
+          // Beside another window it stays where it stands, as any window does.
+          windows: [
+            ...state.windows.map((w) =>
+              w.first
+                ? { ...w, first: undefined, origin: { rect: w.rect, bounds: state.bounds } }
+                : w,
+            ),
+            win,
+          ],
           nextZ: state.nextZ + 1,
           openCount: state.openCount + 1,
         }
@@ -607,19 +608,13 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
         ? { ...admit(opened, action.id), shuffles: state.shuffles + 1 }
         : opened
     }
-    case 'close': {
-      // Once a startup window closes the rest are no longer laid out as a row: each follows the
-      // browser from where it stands, so none jumps onto what opened in the freed space.
-      const startup = state.windows.find((w) => w.id === action.id)?.first !== undefined
+    case 'close':
       return {
         ...state,
-        windows: state.windows
-          .filter((w) => w.id !== action.id)
-          .map((w) => (startup && w.first !== undefined ? { ...w, first: undefined } : w)),
+        windows: state.windows.filter((w) => w.id !== action.id),
         columns: remove(state.columns, action.id, state.bounds),
         shuffles: state.shuffles + 1,
       }
-    }
     case 'focus':
       return raise(state, action.id)
     case 'minimize':

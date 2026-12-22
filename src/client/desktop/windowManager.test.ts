@@ -11,8 +11,8 @@ import {
   effectiveRect,
   frontWindow,
   openRect,
-  startRects,
   reducer,
+  startRect,
   snapZoneAt,
   zoneRect,
 } from './windowManager'
@@ -350,113 +350,109 @@ describe('fitting the browser', () => {
   })
 })
 
-describe('windows nobody moved, with Tidy off on a large screen', () => {
-  const big = { w: 2560, h: 1325 }
-  const load = () => {
-    const ids = ['resume', 'work', 'about'] as AppId[]
-    return createState(
-      big,
-      ids.map((id, i) => ({ id, rect: startupRect(id, i, big) })),
-    )
-  }
+// The ask: a lone window stands in the middle at every size, and large screens grow windows
+// with the browser. With Tidy off, a window nobody moved is placed from the browser alone.
+describe('windows nobody moved, with Tidy off', () => {
+  const big = { w: 2560, h: 1293 }
+  const load = (size: Size = big) =>
+    createState(size, [{ id: 'about', rect: startRect('about', size) }])
   const open = (state: ReturnType<typeof load>, id: AppId) =>
     reducer(state, { type: 'open', id, rect: openRect(id, state.windows, state) })
-  const at = (state: ReturnType<typeof load>, id: AppId) =>
+  const resize = (state: ReturnType<typeof load>, to: Size) =>
+    reducer(state, { type: 'setBounds', bounds: to })
+  const drawn = (state: ReturnType<typeof load>, id: AppId) =>
     effectiveRect(
       state.windows.find((w) => w.id === id)!,
       state,
     )
 
+  it.each([
+    [
+      { w: 1100, h: 779 },
+      { x: 335, y: 43, w: 430, h: 640 },
+    ],
+    [
+      { w: 1470, h: 779 },
+      { x: 520, y: 43, w: 430, h: 640 },
+    ],
+    [
+      { w: 1728, h: 964 },
+      { x: 649, y: 135, w: 430, h: 640 },
+    ],
+    [
+      { w: 2560, h: 1293 },
+      { x: 1000, y: 300, w: 560, h: 640 },
+    ],
+  ])('opens About alone in the middle of %j', (size, expected) => {
+    expect(load(size).windows[0].rect).toEqual(expected)
+  })
+
+  it.each([
+    ['a 1728 wide browser', { w: 1728, h: 964 }],
+    ['a 2560 wide browser', { w: 2560, h: 1293 }],
+  ])('draws a lone About in the middle of a laptop after %s is cut to it', (_, from) => {
+    const there = resize(load(from), { w: 1470, h: 779 })
+    expect(drawn(there, 'about')).toEqual({ x: 520, y: 43, w: 430, h: 640 })
+  })
+
+  it('keeps a lone About in the middle as a laptop narrows', () => {
+    const there = resize(load({ w: 1470, h: 779 }), { w: 1100, h: 779 })
+    expect(drawn(there, 'about')).toEqual({ x: 335, y: 43, w: 430, h: 640 })
+  })
+
+  it.each([2640, 3440, 2480])(
+    'does not move About onto the window beside it when the browser goes to %i wide',
+    (w) => {
+      const state = open(load(), 'work')
+      const resized = resize(state, { w, h: 1293 })
+      const [about, work] = [drawn(resized, 'about'), drawn(resized, 'work')]
+      const apart = about.x + about.w <= work.x || work.x + work.w <= about.x
+      expect(apart).toBe(true)
+    },
+  )
+
   it('keeps a window opened later where it was put when only the height changes', () => {
     const state = open(load(), 'terminal')
-    const placed = at(state, 'terminal')
-    const resized = reducer(state, { type: 'setBounds', bounds: { w: 2560, h: 1250 } })
-    expect(at(resized, 'terminal')).toEqual(placed)
+    const placed = drawn(state, 'terminal')
+    expect(drawn(resize(state, { w: 2560, h: 1250 }), 'terminal')).toEqual(placed)
   })
 
   it('returns a window opened later to the pixel after a trip to a laptop width and back', () => {
     const state = open(load(), 'terminal')
-    const placed = at(state, 'terminal')
-    const there = reducer(state, { type: 'setBounds', bounds: { w: 1470, h: 811 } })
-    expect(at(reducer(there, { type: 'setBounds', bounds: big }), 'terminal')).toEqual(placed)
+    const there = resize(state, { w: 1470, h: 779 })
+    expect(drawn(resize(there, big), 'terminal')).toEqual(drawn(state, 'terminal'))
   })
 
-  it('leaves the others where they stand when a startup window closes and the browser resizes', () => {
-    const state = reducer(load(), { type: 'close', id: 'resume' })
-    const about = at(state, 'about')
-    const work = at(state, 'work')
-    const resized = reducer(state, { type: 'setBounds', bounds: { w: 2560, h: 1250 } })
-    expect(at(resized, 'about')).toEqual(about)
-    expect(at(resized, 'work')).toEqual(work)
+  it('leaves the others as they were when a window opened later closes', () => {
+    const state = open(load(), 'work')
+    const closed = reducer(open(state, 'terminal'), { type: 'close', id: 'terminal' })
+    const to = { w: 2200, h: 1293 }
+    for (const id of ['about', 'work'] as const)
+      expect(drawn(resize(closed, to), id)).toEqual(drawn(resize(state, to), id))
   })
 })
 
-describe('opening and resizing with Tidy off on a large screen', () => {
-  const big = { w: 2560, h: 1325 }
-  const load = (ids: AppId[], size = big) => {
-    const rects = startRects(ids, size)
-    return createState(
-      size,
-      ids.map((id, i) => ({ id, rect: rects[i] })),
-    )
-  }
-  const drawnAt = (state: ReturnType<typeof load>, id: AppId) =>
-    effectiveRect(
-      state.windows.find((w) => w.id === id)!,
-      state,
-    )
+describe('opening with Tidy off on a large screen', () => {
+  const big = { w: 2560, h: 1293 }
+  const load = (id: AppId) => createState(big, [{ id, rect: startRect(id, big) }])
 
   it('opens a window at its largest size where that covers nothing', () => {
-    const state = load(['resume'])
+    const state = load('resume')
     const r = openRect('contact', state.windows, state)
     expect({ w: r.w, h: r.h }).toEqual({ w: 820, h: 680 })
   })
 
   it('keeps a window opened at its own size at that size on a laptop width', () => {
-    const state = load(['resume', 'work', 'about'] as AppId[])
-    const opened = reducer(state, {
-      type: 'open',
-      id: 'terminal',
-      rect: openRect('terminal', state.windows, state),
-    })
+    // Beside Selected work and Resume there is room for Terminal only at its own size.
+    let state = load('about')
+    for (const id of ['work', 'resume', 'terminal'] as const)
+      state = reducer(state, { type: 'open', id, rect: openRect(id, state.windows, state) })
+    const opened = state
     const rectOf = (st: typeof opened) => st.windows.find((w) => w.id === 'terminal')!.rect
-    const laptop = reducer(opened, { type: 'setBounds', bounds: { w: 1470, h: 811 } })
+    const laptop = reducer(opened, { type: 'setBounds', bounds: { w: 1470, h: 779 } })
     expect(rectOf(opened)).toMatchObject({ w: 560, h: 380 })
     expect(rectOf(laptop)).toMatchObject({ w: 560, h: 380 })
     const back = reducer(laptop, { type: 'setBounds', bounds: big })
     expect(rectOf(back)).toEqual(rectOf(opened))
-  })
-
-  it('keeps the startup layout when a later window closes and the browser resizes', () => {
-    const state = load(['resume', 'work', 'about'] as AppId[])
-    const opened = reducer(state, {
-      type: 'open',
-      id: 'terminal',
-      rect: openRect('terminal', state.windows, state),
-    })
-    const closed = reducer(opened, { type: 'close', id: 'terminal' })
-    const resized = reducer(closed, { type: 'setBounds', bounds: { w: 2200, h: 1325 } })
-    const direct = reducer(state, { type: 'setBounds', bounds: { w: 2200, h: 1325 } })
-    for (const id of ['about', 'work', 'resume'] as const)
-      expect(drawnAt(resized, id)).toEqual(drawnAt(direct, id))
-  })
-})
-
-describe('startup windows freed by a close, with Tidy off at 1920 wide', () => {
-  it('keep their size and place through a trip to a laptop width and back', () => {
-    const size = { w: 1920, h: 970 }
-    const ids = ['resume', 'work', 'about'] as AppId[]
-    const rects = startRects(ids, size)
-    const opened = createState(
-      size,
-      ids.map((id, i) => ({ id, rect: rects[i] })),
-    )
-    const closed = reducer(opened, { type: 'close', id: 'resume' })
-    const there = reducer(closed, { type: 'setBounds', bounds: { w: 1470, h: 811 } })
-    const back = reducer(there, { type: 'setBounds', bounds: size })
-    for (const id of ['about', 'work'] as const)
-      expect(back.windows.find((w) => w.id === id)!.rect).toEqual(
-        closed.windows.find((w) => w.id === id)!.rect,
-      )
   })
 })

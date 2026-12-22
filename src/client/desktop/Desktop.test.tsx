@@ -705,7 +705,7 @@ describe('a screen larger than a laptop’s', () => {
     }
   })
 
-  it('opens a fourth floating window in the open, not over About', () => {
+  it('opens a fourth floating window clear of About', () => {
     localStorage.setItem('tidy', 'off')
     resizeTo(2560, 1325)
     renderAt('/')

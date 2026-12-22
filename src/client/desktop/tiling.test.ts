@@ -13,7 +13,7 @@ import {
   dropAt,
   effectiveRect,
   reducer,
-  startRects,
+  startRect,
 } from './windowManager'
 import { type Column, TILE_MIN, arrange, edges, insert, remove, seams } from './tiling'
 
@@ -628,13 +628,7 @@ describe('random sessions on screens larger than a laptop’s', () => {
       const pick = <T>(list: readonly T[]) => list[Math.floor(next() * list.length)]
       const spread = (most: number) => Math.round((next() - 0.5) * 2 * most)
       const bounds = pick(screens)
-      const ids: AppId[] = bounds.w >= 1920 ? ['resume', 'work', 'about'] : ['work', 'about']
-      const places = startRects([...ids].reverse(), bounds).reverse()
-      let state = createState(
-        bounds,
-        ids.map((id, i) => ({ id, rect: places[i] })),
-        true,
-      )
+      let state = createState(bounds, [{ id: 'about', rect: startRect('about', bounds) }], true)
       for (let step = 0; step < 25; step++) {
         const up = showing(state)
         const id = up.length ? pick(up) : 'about'

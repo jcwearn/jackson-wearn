@@ -8,7 +8,7 @@ import React, {
   useState,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { apps, appForPath, growth, isThisSite, placeWindow, startupApps, startupRect } from './apps'
+import { apps, appForPath, growth, isThisSite, placeWindow } from './apps'
 import { type DesktopApi, type Ghost, Context, type HeldPitch } from './desktopContext'
 import {
   type AppId,
@@ -17,7 +17,7 @@ import {
   frontWindow,
   openRect,
   reducer,
-  startRects,
+  startRect,
 } from './windowManager'
 
 const MENU_BAR_HEIGHT = 32
@@ -51,15 +51,8 @@ export const DesktopProvider: React.FC<{
 
   const [state, dispatch] = useReducer(reducer, undefined, () => {
     const bounds = measure()
-    const ids = startupApps(location.pathname)
-    // A lone window stands in the middle at every size a desktop has, not at the corner.
-    const centred = growth(bounds) > 0 || bounds.w > 900
-    const large = centred && startRects([...ids].reverse(), bounds).reverse()
-    return createState(
-      bounds,
-      ids.map((id, i) => ({ id, rect: large ? large[i] : startupRect(id, i, bounds) })),
-      tidy && !phone,
-    )
+    const id = appForPath(location.pathname)
+    return createState(bounds, [{ id, rect: startRect(id, bounds) }], tidy && !phone)
   })
   const [browserUrl, setBrowserUrl] = useState<string | null>(null)
   const [alreadyHere, setAlreadyHere] = useState(false)
