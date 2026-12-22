@@ -11,6 +11,7 @@ import {
   effectiveRect,
   frontWindow,
   openRect,
+  startRects,
   reducer,
   snapZoneAt,
   zoneRect,
@@ -387,5 +388,54 @@ describe('windows nobody moved, with Tidy off on a large screen', () => {
     const resized = reducer(state, { type: 'setBounds', bounds: { w: 2560, h: 1250 } })
     expect(at(resized, 'about')).toEqual(about)
     expect(at(resized, 'work')).toEqual(work)
+  })
+})
+
+describe('opening and resizing with Tidy off on a large screen', () => {
+  const big = { w: 2560, h: 1325 }
+  const load = (ids: AppId[], size = big) => {
+    const rects = startRects(ids, size)
+    return createState(
+      size,
+      ids.map((id, i) => ({ id, rect: rects[i] })),
+    )
+  }
+  const drawnAt = (state: ReturnType<typeof load>, id: AppId) =>
+    effectiveRect(
+      state.windows.find((w) => w.id === id)!,
+      state,
+    )
+
+  it('opens a window at its largest size where that covers nothing', () => {
+    const state = load(['resume'])
+    const r = openRect('contact', state.windows, state)
+    expect({ w: r.w, h: r.h }).toEqual({ w: 820, h: 680 })
+  })
+
+  it('keeps a window opened at its own size at that size on a laptop width', () => {
+    const state = load(startupApps('/', big))
+    const opened = reducer(state, {
+      type: 'open',
+      id: 'terminal',
+      rect: openRect('terminal', state.windows, state),
+    })
+    const rectOf = (st: typeof opened) => st.windows.find((w) => w.id === 'terminal')!.rect
+    const laptop = reducer(opened, { type: 'setBounds', bounds: { w: 1470, h: 811 } })
+    expect(rectOf(opened)).toMatchObject({ w: 560, h: 380 })
+    expect(rectOf(laptop)).toMatchObject({ w: 560, h: 380 })
+  })
+
+  it('keeps the startup layout when a later window closes and the browser resizes', () => {
+    const state = load(startupApps('/', big))
+    const opened = reducer(state, {
+      type: 'open',
+      id: 'terminal',
+      rect: openRect('terminal', state.windows, state),
+    })
+    const closed = reducer(opened, { type: 'close', id: 'terminal' })
+    const resized = reducer(closed, { type: 'setBounds', bounds: { w: 2200, h: 1325 } })
+    const direct = reducer(state, { type: 'setBounds', bounds: { w: 2200, h: 1325 } })
+    for (const id of ['about', 'work', 'resume'] as const)
+      expect(drawnAt(resized, id)).toEqual(drawnAt(direct, id))
   })
 })

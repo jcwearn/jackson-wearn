@@ -289,9 +289,10 @@ export function openRect(id: AppId, windows: WindowState[], space: Space): Rect 
     .filter((o) => !o.minimized && o.id !== id)
     .map((o) => effectiveRect(o, space))
   const within = (n: number, a: number, b: number) => Math.round(Math.min(Math.max(n, a), b))
-  let best: { score: number; rect: Rect } | undefined
+  let best: { covered: number; score: number; rect: Rect } | undefined
   // At its own size it may fit where the size it would like does not.
   for (const { w, h } of [sizeOn(id, bounds), apps[id].size]) {
+    let found: typeof best
     const size = {
       w: Math.min(w, room(bounds).w - OPEN.x),
       h: Math.min(h, room(bounds).h - OPEN.y),
@@ -314,9 +315,11 @@ export function openRect(id: AppId, windows: WindowState[], space: Space): Rect 
         )
         const off = Math.hypot(x + size.w / 2 - bounds.w / 2, y + size.h / 2 - room(bounds).h / 2)
         const score = covered + off
-        if (!best || score < best.score) best = { score, rect }
+        if (!found || score < found.score) found = { covered, score, rect }
       }
     }
+    // The size it would like stays unless its best spot covers more than the own size's.
+    if (found && (!best || found.covered < best.covered)) best = found
   }
   return best!.rect
 }
@@ -527,17 +530,15 @@ function refit(state: DesktopState, to: Size): WindowState[] {
       const rect = growth(to) > 0 ? at : { x: at.x, y: 20, ...apps[w.id].size }
       return { ...w, rect }
     }
-    // Only what the browser's size changes in what it is given moves it, so a resize that keeps
-    // the growth leaves it where it covers least; half-pixels round away from zero both ways,
-    // so a trip up and back down returns it to the pixel.
+    // Only a window at the width the browser gave it follows the browser; one opened at its own
+    // size, or sized by a short browser, keeps that. A resize that keeps the growth changes
+    // nothing, and half-pixels round away from zero both ways, so up and back returns it.
     const was = sizeOn(w.id, state.bounds)
+    if (w.rect.w !== was.w) return w
     const now = sizeOn(w.id, to)
     const dw = now.w - was.w
     const shift = Math.sign(dw) * Math.round(Math.abs(dw) / 2)
-    return {
-      ...w,
-      rect: { ...w.rect, x: w.rect.x - shift, w: w.rect.w + dw, h: w.rect.h + now.h - was.h },
-    }
+    return { ...w, rect: { ...w.rect, x: w.rect.x - shift, ...now } }
   })
 }
 
@@ -602,17 +603,19 @@ export function reducer(state: DesktopState, action: Action): DesktopState {
         ? { ...admit(opened, action.id), shuffles: state.shuffles + 1 }
         : opened
     }
-    case 'close':
+    case 'close': {
+      // Once a startup window closes the rest are no longer laid out as a row: each follows the
+      // browser from where it stands, so none jumps onto what opened in the freed space.
+      const startup = state.windows.find((w) => w.id === action.id)?.first !== undefined
       return {
         ...state,
-        // Once a startup window closes the rest are no longer laid out as a row: each follows the
-        // browser from where it stands, so none jumps onto what opened in the freed space.
         windows: state.windows
           .filter((w) => w.id !== action.id)
-          .map((w) => (w.first === undefined ? w : { ...w, first: undefined })),
+          .map((w) => (startup && w.first !== undefined ? { ...w, first: undefined } : w)),
         columns: remove(state.columns, action.id, state.bounds),
         shuffles: state.shuffles + 1,
       }
+    }
     case 'focus':
       return raise(state, action.id)
     case 'minimize':
