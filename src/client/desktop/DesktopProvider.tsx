@@ -8,9 +8,17 @@ import React, {
   useState,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { apps, appForPath, isThisSite, placeWindow, startupApps, startupRect } from './apps'
+import { apps, appForPath, growth, isThisSite, placeWindow, startupApps, startupRect } from './apps'
 import { type DesktopApi, type Ghost, Context, type HeldPitch } from './desktopContext'
-import { type AppId, type Size, createState, frontWindow, reducer } from './windowManager'
+import {
+  type AppId,
+  type Size,
+  createState,
+  frontWindow,
+  openRect,
+  reducer,
+  startRects,
+} from './windowManager'
 
 const MENU_BAR_HEIGHT = 32
 /** Holds "off" for a visitor who turned Tidy off. */
@@ -43,10 +51,11 @@ export const DesktopProvider: React.FC<{
 
   const [state, dispatch] = useReducer(reducer, undefined, () => {
     const bounds = measure()
-    const ids = startupApps(location.pathname)
+    const ids = startupApps(location.pathname, bounds)
+    const large = growth(bounds) > 0 && startRects([...ids].reverse(), bounds).reverse()
     return createState(
       bounds,
-      ids.map((id, i) => ({ id, rect: startupRect(id, i, bounds) })),
+      ids.map((id, i) => ({ id, rect: large ? large[i] : startupRect(id, i, bounds) })),
       tidy && !phone,
     )
   })
@@ -87,7 +96,12 @@ export const DesktopProvider: React.FC<{
     pushNext.current = true
     setPeek(false)
     const current = stateRef.current
-    dispatch({ type: 'open', id, rect: placeWindow(id, current.bounds, current.openCount) })
+    const { bounds, windows, slide } = current
+    const rect =
+      growth(bounds) > 0
+        ? openRect(id, windows, { bounds, slide })
+        : placeWindow(id, bounds, current.openCount)
+    dispatch({ type: 'open', id, rect })
   }, [])
 
   // An effect event reads the latest path and navigate without re-running the

@@ -1,6 +1,7 @@
 // The desktop's window state, kept as a pure reducer so dragging, snapping and
 // restoring can be tested without a browser. Nothing here touches the DOM.
 
+import { apps, growth, sizeOn } from './apps'
 import {
   type Column,
   type Seam,
@@ -59,6 +60,8 @@ export type WindowState = {
    * It comes back over them, and moves further over them before it narrows.
    */
   apart?: boolean
+  /** Its place among the windows the site opened by itself, left to right. */
+  first?: number
   /** Sent to the dock by the arrangement, so it comes back when the browser grows. */
   auto?: boolean
   /** The size the visitor gave it while Tidy is on, kept until it is closed. */
@@ -260,6 +263,64 @@ export function restoredRect(win: WindowState, px: number, py: number, space: Sp
   return clampRect({ ...rect, x: px - rect.w * fraction, y: Math.max(py - 16, 0) }, space.bounds)
 }
 
+/** Where the windows the site opens by itself stand: side by side, floating or arranged. */
+export function startRects(ids: AppId[], bounds: Size): Rect[] {
+  const rects = arrange(
+    ids.map((id) => ({ items: [{ id }] })),
+    bounds,
+  )
+  return ids.map((id) => rects[id]!)
+}
+
+const overlap = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+
+/** The top edge and the icons' side a window opened on a large screen keeps clear of. */
+const OPEN = { x: 214, y: 20, gap: 20 }
+
+/**
+ * Where a window opens on a large screen while Tidy is off: where it covers the least of
+ * the open ones, and nearest the middle of the screen among places as good as each other.
+ */
+export function openRect(id: AppId, windows: WindowState[], space: Space): Rect {
+  const { bounds } = space
+  const there = windows
+    .filter((o) => !o.minimized && o.id !== id)
+    .map((o) => effectiveRect(o, space))
+  const within = (n: number, a: number, b: number) => Math.round(Math.min(Math.max(n, a), b))
+  let best: { score: number; rect: Rect } | undefined
+  // At its own size it may fit where the size it would like does not.
+  for (const { w, h } of [sizeOn(id, bounds), apps[id].size]) {
+    const size = {
+      w: Math.min(w, room(bounds).w - OPEN.x),
+      h: Math.min(h, room(bounds).h - OPEN.y),
+    }
+    const right = Math.max(room(bounds).w - size.w, OPEN.x)
+    const bottom = Math.max(room(bounds).h - size.h, OPEN.y)
+    const xs = [OPEN.x, right, (bounds.w - size.w) / 2]
+    const ys = [OPEN.y, bottom, (OPEN.y + bottom) / 2]
+    for (const r of there) {
+      xs.push(r.x, r.x + r.w + OPEN.gap, r.x - OPEN.gap - size.w, r.x + 28)
+      ys.push(r.y, r.y + r.h + OPEN.gap, r.y - OPEN.gap - size.h, r.y + 28)
+    }
+    for (const x of new Set(xs.map((n) => within(n, OPEN.x, right)))) {
+      for (const y of new Set(ys.map((n) => within(n, OPEN.y, bottom)))) {
+        const rect = { x, y, ...size }
+        // A covered title bar can no longer be grabbed, which is worse than a covered body.
+        const covered = there.reduce(
+          (n, r) => n + overlap(rect, r) + 6 * overlap(rect, { ...r, h: 38 }),
+          0,
+        )
+        const off = Math.hypot(x + size.w / 2 - bounds.w / 2, y + size.h / 2 - room(bounds).h / 2)
+        const score = covered + off
+        if (!best || score < best.score) best = { score, rect }
+      }
+    }
+  }
+  return best!.rect
+}
+
 export type Action =
   | { type: 'open'; id: AppId; rect: Rect }
   | { type: 'close'; id: AppId }
@@ -293,6 +354,7 @@ export function createState(
   const windows = opened.map((w, i) => ({
     id: w.id,
     rect: w.rect,
+    first: opened.length - 1 - i,
     slid: 0,
     mode: 'normal' as const,
     minimized: false,
@@ -442,20 +504,50 @@ function setTidy(state: DesktopState, tidy: boolean): DesktopState {
   return regroup({ ...next, tidy }, readingOrder({ ...next, tidy: false }))
 }
 
+/**
+ * On a large screen, windows the visitor has not moved follow the size of the browser:
+ * what they were given over their own size goes back first, before anything else gives way.
+ */
+function refit(state: DesktopState, to: Size): WindowState[] {
+  if (growth(state.bounds) + growth(to) === 0) return state.windows
+  const ids = state.windows
+    .filter((w) => w.first !== undefined)
+    .sort((a, b) => a.first! - b.first!)
+    .map((w) => w.id)
+  // Too narrow for them side by side, they stand as they would at their own size and are fitted.
+  const own = ids.reduce((n, id) => n + apps[id].size.w + 20, 0)
+  const wide = { ...to, w: Math.max(to.w, own + 26) }
+  const places = startRects(ids, wide)
+  return state.windows.map((w) => {
+    if (w.placed) return w
+    if (w.first !== undefined) {
+      const at = places[ids.indexOf(w.id)]
+      // Back on a laptop no later resize refits it, so it must not keep the height a short browser
+      // left it: normalRect fits its own size, and gives the rest back as the browser grows.
+      const rect = growth(to) > 0 ? at : { x: at.x, y: 20, ...apps[w.id].size }
+      return { ...w, rect }
+    }
+    const size = sizeOn(w.id, to)
+    const x = growth(to) > 0 ? w.rect.x + (w.rect.w - size.w) / 2 : w.rect.x
+    return { ...w, rect: { ...w.rect, ...size, x: Math.round(x) } }
+  })
+}
+
 function setBounds(state: DesktopState, bounds: Size): DesktopState {
   // The places windows float at follow the browser under the arrangement too, as
   // if nothing it sent to the dock were there, so turning Tidy off finds them.
   const floating: DesktopState = {
     ...state,
     tidy: false,
-    windows: state.windows.map((w) => (w.auto ? { ...w, minimized: false } : w)),
+    windows: refit(state, bounds).map((w) => (w.auto ? { ...w, minimized: false } : w)),
   }
   const next: DesktopState = {
     ...state,
     bounds,
     slide: nextSlide(floating, bounds),
-    windows: state.windows.map((w, i) => ({
+    windows: floating.windows.map((w, i) => ({
       ...w,
+      minimized: state.windows[i].minimized,
       apart: staysApart(floating.windows[i], floating),
     })),
   }

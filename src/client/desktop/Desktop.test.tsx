@@ -442,9 +442,10 @@ describe('Tidy', () => {
     expect(shape()).not.toBe(onShape)
   })
 
-  it('arranges a new window beside the others, and floats it over them when off', () => {
+  it('arranges a new window beside the others, and gives back their own places when off', () => {
     resizeTo(2560, 1440)
     renderAt('/')
+    const started = at('About')
     fireEvent.click(menubar().getByRole('button', { name: 'Contact' }))
     const [about, contact] = [at('About'), at('Contact')]
     expect(contact[0]).toBeGreaterThan(at('Selected work')[0] + at('Selected work')[2])
@@ -452,7 +453,8 @@ describe('Tidy', () => {
     fireEvent.click(tidy())
 
     expect(at('Contact')[0]).toBeLessThan(contact[0])
-    expect(at('About')[0]).toBe(about[0])
+    expect(about).not.toEqual(started)
+    expect(at('About')).toEqual(started)
   })
 
   it('swaps a window with the one it is dropped on, and says so first', () => {
@@ -606,6 +608,168 @@ describe('Tidy', () => {
 
     expect(at('About')[0]).toBe(250)
     expect(tidy()).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+// The ask: on larger screens the desktop looked goofy, so open three apps by default, at
+// sizes that use the space, and keep tidying working there. The numbers are the approved plan's.
+describe('a screen larger than a laptop’s', () => {
+  const resizeTo = (w: number, h: number) => {
+    vi.stubGlobal('innerWidth', w)
+    vi.stubGlobal('innerHeight', h)
+    fireEvent(window, new Event('resize'))
+  }
+  const at = (name: string) => {
+    const { left, top, width, height } = win(name).style
+    return [left, top, width, height].map((n) => parseFloat(n))
+  }
+  const openNames = () =>
+    ['About', 'Projects', 'Resume', 'Selected work', 'Terminal'].filter(
+      (name) => findWin(name) && !findWin(name)!.hidden,
+    )
+  const openTerminal = () => fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+  it('opens About, Selected work and Resume side by side in the middle, About in front', () => {
+    resizeTo(2560, 1325)
+    renderAt('/')
+
+    expect(openNames()).toEqual(['About', 'Resume', 'Selected work'])
+    expect(at('About')).toEqual([250, 70, 560, 640])
+    expect(at('Selected work')).toEqual([830, 70, 800, 1100])
+    expect(at('Resume')).toEqual([1650, 70, 800, 1100])
+    expect(Number(win('About').style.zIndex)).toBeGreaterThan(Number(win('Resume').style.zIndex))
+    expect(Number(win('About').style.zIndex)).toBeGreaterThan(
+      Number(win('Selected work').style.zIndex),
+    )
+  })
+
+  it.each(['on', 'off'])('opens a fourth window under About, with Tidy %s', (setting) => {
+    localStorage.setItem('tidy', setting)
+    resizeTo(2560, 1325)
+    renderAt('/')
+
+    openTerminal()
+
+    const boxes = ['About', 'Selected work', 'Resume', 'Terminal'].map((n) => [n, at(n)] as const)
+    const [x, y] = at('Terminal')
+    expect(x).toBe(at('About')[0])
+    expect(y).toBeGreaterThanOrEqual(at('About')[1] + at('About')[3])
+    for (const [i, [name, a]] of boxes.entries()) {
+      for (const [other, b] of boxes.slice(i + 1)) {
+        const apart =
+          a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]
+        expect(apart, `${name} and ${other}`).toBe(true)
+      }
+    }
+  })
+
+  it('opens the third window from 1920px wide, and not a pixel under', () => {
+    resizeTo(1919, 970)
+    const narrow = renderAt('/')
+    expect(openNames()).toEqual(['About', 'Selected work'])
+    narrow.unmount()
+
+    resizeTo(1920, 970)
+    renderAt('/')
+    expect(openNames()).toEqual(['About', 'Resume', 'Selected work'])
+  })
+
+  // Where the site put them before this: laptops must not change by a pixel.
+  it.each([
+    [1470, 811, 660],
+    [1728, 996, 660],
+  ])('leaves a %i by %i laptop as it was', (w, h, work) => {
+    resizeTo(w, h)
+    renderAt('/')
+
+    expect(openNames()).toEqual(['About', 'Selected work'])
+    expect(at('About')).toEqual([250, 20, 430, 640])
+    expect(at('Selected work')).toEqual([700, 20, 600, work])
+  })
+
+  it.each([
+    ['/resume', 'Resume', [880, 70, 800, 1100]],
+    ['/portfolio', 'Projects', [800, 270, 960, 700]],
+  ])('opens only the window %s names, larger and centred', (path, name, rect) => {
+    resizeTo(2560, 1325)
+    renderAt(path)
+
+    expect(openNames()).toEqual([name])
+    expect(at(name)).toEqual(rect)
+  })
+
+  it.each(['on', 'off'])(
+    'never opens or closes a window as the browser changes size, with Tidy %s',
+    (setting) => {
+      localStorage.setItem('tidy', setting)
+      resizeTo(2560, 1325)
+      renderAt('/')
+      const places = () => ['About', 'Selected work', 'Resume'].map(at)
+      const first = places()
+
+      resizeTo(1470, 811)
+      expect(openNames()).toEqual(['About', 'Resume', 'Selected work'])
+
+      resizeTo(2560, 1325)
+      expect(openNames()).toEqual(['About', 'Resume', 'Selected work'])
+      expect(places()).toEqual(first)
+    },
+  )
+
+  it('keeps two windows when a laptop’s browser grows, at their larger sizes', () => {
+    resizeTo(1470, 811)
+    renderAt('/')
+
+    resizeTo(2560, 1325)
+
+    expect(openNames()).toEqual(['About', 'Selected work'])
+    expect([at('About')[2], at('Selected work')[2]]).toEqual([560, 800])
+  })
+
+  it('leaves a floating window the visitor moved, and resizes the ones they did not', () => {
+    localStorage.setItem('tidy', 'off')
+    resizeTo(2560, 1325)
+    renderAt('/')
+    fireEvent.keyDown(titlebar('About'), { key: 'ArrowDown' })
+    const moved = at('About')
+
+    const placed = at('Resume')
+    resizeTo(3440, 1325)
+
+    expect(at('About')).toEqual(moved)
+    expect(at('Resume')[0]).toBeGreaterThan(placed[0])
+  })
+
+  // 1920 is between the two, where the block is only part of the way to what its content
+  // can use. Terminal under About and no Selected work make it narrower than the screen.
+  it.each([
+    ['gap', '[data-seam="col"]', 10, 0],
+    ['bottom edge', '[data-seam="bottom"]', 0, -40],
+  ])('keeps the block where it is while a %s is dragged', (_, handle, x, y) => {
+    resizeTo(1920, 970)
+    renderAt('/')
+    openTerminal()
+    fireEvent.click(screen.getByRole('button', { name: 'Close Selected work' }))
+    const span = () => [at('About')[0], at('Resume')[0] + at('Resume')[2]]
+    const before = span()
+    const edge = document.querySelector(handle)!
+
+    fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 0, clientY: 0 })
+    fireEvent.pointerMove(edge, { buttons: 1, pointerId: 1, clientX: x, clientY: y })
+    expect(span()).toEqual(before)
+    fireEvent.pointerUp(edge, { pointerId: 1 })
+    expect(span()).toEqual(before)
+  })
+
+  it('gives a floating window its height back after a short laptop browser', () => {
+    localStorage.setItem('tidy', 'off')
+    resizeTo(2560, 1325)
+    renderAt('/')
+
+    resizeTo(1470, 600)
+    resizeTo(1470, 996)
+
+    expect(at('About')[3]).toBe(640)
   })
 })
 

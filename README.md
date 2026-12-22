@@ -14,6 +14,15 @@ one takes its place; windows sent away by a smaller browser return when it grows
 onto another swaps them, and closing or minimizing one gives the others room. From the keyboard,
 arrows on a title bar swap neighbors.
 
+In a browser wider than 1728px the windows also grow, smoothly from their own size there to the
+most their content can use at 2060px (About 560 by 640, Selected work and Resume 800 by 1100), and
+stand in the middle of the screen. The home page opens Resume as a third window from 1920px, and a
+link to one window opens it alone, larger and centred. Where they share the space, the block is no
+larger than its content can use, so a fourth window goes under a short one and the wallpaper shows
+around them. With Tidy off they start in the same places, a new window opens where it covers the
+least of the others, and windows nobody has moved follow the browser's size. Resizing the browser
+never opens or closes a window. The sizes are in `desktop/apps.ts`.
+
 Every window has a corner to resize it from, and each gap, free bottom edge and free right edge can be
 dragged too; its bar shows under the pointer. A corner or free edge changes one window: those to its
 right move along, and give up width only once the free space is used. A gap trades between the two

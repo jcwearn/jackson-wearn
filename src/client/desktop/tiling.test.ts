@@ -13,6 +13,7 @@ import {
   dropAt,
   effectiveRect,
   reducer,
+  startRects,
 } from './windowManager'
 import { type Column, TILE_MIN, arrange, edges, insert, remove, seams } from './tiling'
 
@@ -85,7 +86,7 @@ describe('arranged windows', () => {
     }
   })
 
-  it('keep their own size while the desktop icons still have space to give', () => {
+  it('keep their own size on a laptop while the desktop icons still have space to give', () => {
     for (const ids of [
       [],
       ['contact'],
@@ -93,7 +94,8 @@ describe('arranged windows', () => {
       ['resume', 'projects'],
     ] as AppId[][]) {
       let state = open(...ids)(load(1920))
-      for (let w = 1920; w >= 640; w -= 10) {
+      // Wider than this the windows stand centred, clear of the left edge.
+      for (let w = 1728; w >= 640; w -= 10) {
         state = run(state, browser(w))
         const rects = showing(state).map((id) => ({ ...drawn(state, id), own: apps[id].size }))
         if (rects.some((r) => r.w < r.own.w)) {
@@ -598,6 +600,92 @@ describe('random drags of corners, edges and gaps', () => {
           }
         }
         expectTidy(state, `after step ${k} of journey ${n}`)
+      }
+    }
+  })
+})
+
+// The ask: tiling and tidying must work well on a larger screen too.
+describe('random sessions on screens larger than a laptop’s', () => {
+  // Real browser sizes: full screen and windowed, up to a 4K monitor.
+  const screens = [
+    [1800, 1000],
+    [1920, 970],
+    [2060, 1208],
+    [2240, 1150],
+    [2560, 1325],
+    [3440, 1325],
+    [3840, 2050],
+  ].map(([w, h]) => ({ w, h: h - 32 }))
+
+  // A fixed seed per session, so that a failure replays.
+  const random = (seed: number) => () =>
+    (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
+
+  it('keep windows apart, on screen and usable, and never move the corner of a resized one', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const next = random(seed)
+      const pick = <T>(list: readonly T[]) => list[Math.floor(next() * list.length)]
+      const spread = (most: number) => Math.round((next() - 0.5) * 2 * most)
+      const bounds = pick(screens)
+      const ids: AppId[] = bounds.w >= 1920 ? ['resume', 'work', 'about'] : ['work', 'about']
+      const places = startRects([...ids].reverse(), bounds).reverse()
+      let state = createState(
+        bounds,
+        ids.map((id, i) => ({ id, rect: places[i] })),
+        true,
+      )
+      for (let step = 0; step < 25; step++) {
+        const up = showing(state)
+        const id = up.length ? pick(up) : 'about'
+        const roll = next()
+        const when = `in session ${seed}, step ${step}`
+        if (roll < 0.35) {
+          state = open(pick(everyApp))(state)
+        } else if (roll < 0.45) {
+          state = run(state, { type: 'close', id })
+        } else if (roll < 0.5) {
+          state = run(state, { type: 'minimize', id })
+        } else if (roll < 0.62) {
+          state = run(state, { type: 'setBounds', bounds: pick(screens) })
+        } else if (roll < 0.72 && up.length > 1) {
+          state = run(state, { type: 'swap', id, with: pick(up.filter((o) => o !== id)) })
+        } else if (roll < 0.86 && up.length) {
+          const before = drawn(state, id)
+          state = run(state, {
+            type: 'resizeTile',
+            from: state.columns,
+            id,
+            w: spread(400),
+            h: spread(300),
+          })
+          for (const now of [state, run(state, { type: 'settle' })]) {
+            // Letting go may settle a window elsewhere; while held, its corner stays.
+            if (now === state) {
+              expect([drawn(now, id).x, drawn(now, id).y], when).toEqual([before.x, before.y])
+            }
+            expectTidy(now, when)
+          }
+          state = run(state, { type: 'settle' })
+        } else if (roll < 0.94) {
+          const gaps = seams(state.columns, state.bounds)
+          if (gaps.length) {
+            state = run(state, {
+              type: 'dragSeam',
+              from: state.columns,
+              seam: pick(gaps),
+              delta: spread(250),
+            })
+          }
+        } else if (up.length) {
+          state = run(state, { type: 'grow', id, w: pick([24, -24]), h: pick([24, -24]) })
+        }
+        expectTidy(state, when)
+        for (const shown of showing(state).filter((o) => o !== 'trash' && o !== 'notfound')) {
+          // share() rounds down, which can cost a pixel.
+          expect(drawn(state, shown).w, `${shown} ${when}`).toBeGreaterThanOrEqual(TILE_MIN.w - 1)
+          expect(drawn(state, shown).h, `${shown} ${when}`).toBeGreaterThanOrEqual(TILE_MIN.h - 2)
+        }
       }
     }
   })
