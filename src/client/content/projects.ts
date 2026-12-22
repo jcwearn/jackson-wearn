@@ -79,8 +79,8 @@ export const projects: Project[] = [
     url: 'https://anupamaandjackson.com',
     source: 'https://github.com/jcwearn/anupamaandjackson-public',
     blurb:
-      'A wedding site giving every guest a different schedule with no accounts, sessions or backend. Each guest’s record is encrypted under a key derived from their own name and they all ship in one static file, so entering your name opens exactly one envelope.',
-    tags: ['React', 'TypeScript', 'Web Crypto', 'Vite SSG'],
+      'A wedding site giving every guest a different schedule with no accounts. Entering your name sends it through a Pages Function to wedding-hq, the private planning backend that keeps the guest list, and only your own page comes back. Event details are attached on the server, so the static pages carry neither the guest list nor any invite-only event.',
+    tags: ['React', 'TypeScript', 'Cloudflare Workers', 'Vite SSG'],
     featured: true,
     art: 'wedding',
   },
