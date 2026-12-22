@@ -199,6 +199,16 @@ describe('the About window', () => {
 
     expect(screen.getByRole('region', { name: 'Projects' })).toBeInTheDocument()
   })
+
+  // The ask: a See resume button on the About window that opens Resume.
+  it('opens the Resume window, which is not open on arrival', () => {
+    renderAt('/')
+    expect(screen.queryByRole('region', { name: 'Resume' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'See resume' }))
+
+    expect(screen.getByRole('region', { name: 'Resume' })).toBeInTheDocument()
+  })
 })
 
 describe('dock labels', () => {
