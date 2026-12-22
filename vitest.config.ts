@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
@@ -38,8 +39,11 @@ export default defineConfig({
       {
         resolve: {
           alias: {
-            'cloudflare:email': new URL('./src/worker/test/cloudflare-email.ts', import.meta.url)
-              .pathname,
+            // fileURLToPath, not URL.pathname: pathname keeps a space in the
+            // checkout path as %20, and the stub is then never found.
+            'cloudflare:email': fileURLToPath(
+              new URL('./src/worker/test/cloudflare-email.ts', import.meta.url),
+            ),
           },
         },
         test: {
