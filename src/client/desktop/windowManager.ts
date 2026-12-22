@@ -63,9 +63,10 @@ export type WindowState = {
   /**
    * Where and in which space the window was opened. While nobody has moved it, every resize
    * places it from this and the new browser alone, so no resize depends on the one before.
+   * For the startup window it is where the page put it, reset to where it stands when another opens.
    */
   origin: { rect: Rect; bounds: Size }
-  /** The one window the site opened by itself: it stands in the middle until another opens. */
+  /** The one window the site opened by itself: wider than 900 px it stands in the middle until another window opens. */
   first?: boolean
   /** Sent to the dock by the arrangement, so it comes back when the browser grows. */
   auto?: boolean
@@ -279,7 +280,9 @@ export function startRects(ids: AppId[], bounds: Size): Rect[] {
 
 /** Where the window the site opens by itself stands: in the middle of a desktop, in the corner of a small browser. */
 export function startRect(id: AppId, bounds: Size): Rect {
-  return bounds.w > 900 ? startRects([id], bounds)[0] : placeWindow(id, bounds, 0)
+  const rect = bounds.w > 900 ? startRects([id], bounds)[0] : placeWindow(id, bounds, 0)
+  // The full height, which normalRect fits to the browser, so a taller browser gives it back.
+  return { ...rect, h: sizeOn(id, bounds).h }
 }
 
 const overlap = (a: Rect, b: Rect) =>
@@ -325,7 +328,7 @@ export function openRect(id: AppId, windows: WindowState[], space: Space): Rect 
         )
         const off = Math.hypot(x + size.w / 2 - bounds.w / 2, y + size.h / 2 - room(bounds).h / 2)
         const score = covered + off
-        if (!found || score < found.score) found = { covered, score, rect }
+        if (!found || score < found.score) found = { covered, score, rect: { ...rect, h } }
       }
     }
     // The size it would like stays unless its best spot covers more than the own size's.
@@ -368,7 +371,7 @@ export function createState(
     id: w.id,
     rect: w.rect,
     origin: { rect: w.rect, bounds },
-    // A page opens one window, which stays in the middle as the browser changes.
+    // A page opens one window, which stays in the middle (wider than 900 px) until another opens.
     first: opened.length === 1 ? true : undefined,
     slid: 0,
     mode: 'normal' as const,
@@ -522,7 +525,7 @@ function setTidy(state: DesktopState, tidy: boolean): DesktopState {
 /**
  * Windows the visitor has not moved are placed from the browser alone, never from where the
  * last resize left them, so going back and forth cannot drift. The window the site opened by
- * itself stands in the middle. Any other keeps the middle it opened at and the size its
+ * itself stands in the middle, wider than 900 px, until another opens. Any other keeps the middle it opened at and the size its
  * browser gave it then, which on a large screen grows with the browser from its own size; one
  * opened at a smaller size, to fit a gap, keeps that size.
  */

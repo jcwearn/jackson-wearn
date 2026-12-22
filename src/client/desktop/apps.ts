@@ -96,7 +96,7 @@ export function placeWindow(id: AppId, bounds: Size, openCount: number): Rect {
   return { ...size, x: Math.min(left + step, Math.max(bounds.w - size.w - 16, 16)), y: 20 + step }
 }
 
-/** Places for windows opened together on a laptop: About and Selected work side by side. The site opens one window now; tests start from these. */
+/** Places for windows opened together on a laptop: About and Selected work side by side. Only tests use it, since the site opens one window. */
 export function startupRect(id: AppId, index: number, bounds: Size): Rect {
   const base = placeWindow(id, bounds, 0)
   if (bounds.w <= 900) return { ...base, x: base.x + index * 28, y: base.y + index * 28 }

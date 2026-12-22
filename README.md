@@ -17,7 +17,7 @@ arrows on a title bar swap neighbors.
 In a browser wider than 1728px the windows also grow, smoothly from their own size there to the
 most their content can use at 2060px (About 560 by 640, Selected work and Resume 800 by 1100), and
 stand in the middle of the screen. The home page opens About alone, and a window alone, whether
-from the home page or a link, stands in the middle at every desktop size, not only large ones. Where they share the space, the block is no
+from the home page or a link, stands in the middle in any browser wider than 900 px, until another window opens. Where they share the space, the block is no
 larger than its content can use, so a fourth window goes under a short one and the wallpaper shows
 around them. With Tidy off they start in the same places, a new window opens where it covers the
 least of the others, and windows nobody has moved follow the browser's size. Resizing the browser
