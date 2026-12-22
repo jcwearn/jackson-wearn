@@ -366,7 +366,7 @@ describe('windows nobody moved, with Tidy off', () => {
       state,
     )
 
-  // Main stores the full size and lets the browser fit it, so a taller browser gives the height back.
+  // A window keeps its full size and the browser fits it, so a taller browser gives the height back.
   it('gives About its full height back when the browser grows after another window opens', () => {
     const state = open(load({ w: 1470, h: 700 }), 'terminal')
     expect(drawn(state, 'about').h).toBeLessThan(640)
