@@ -977,8 +977,10 @@ describe('terminal tab completion', () => {
     expect(input.value).toBe('cd games/')
     expect(screen.queryByRole('list', { name: 'Matches' })).not.toBeInTheDocument()
 
+    type(input, 'cd ')
     tab(input)
     tab(input)
+    expect(screen.getByRole('list', { name: 'Matches' })).toBeInTheDocument()
     fireEvent.submit(input.closest('form')!)
     expect(screen.getByText('jackson@jwos:~/games$')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Matches' })).not.toBeInTheDocument()

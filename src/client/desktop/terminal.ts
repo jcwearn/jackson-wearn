@@ -26,39 +26,47 @@ export const welcome: Line[] = text(
   'jwOS 1.0 — a small shell. Try: ls, cd projects, cat about.txt, or help.',
 )
 
-/** What `help` lists and Tab offers as a first word. `sudo` is a joke, so it is in neither. */
-export const COMMANDS = [
-  'help',
-  'ls',
-  'cd',
-  'pwd',
-  'cat',
-  'tree',
-  'open',
-  'about',
-  'resume',
-  'contact',
-  'whoami',
-  'uname',
-  'echo',
-  'theme',
-  'clear',
-] as const
+/**
+ * What `help` prints, with the commands each row introduces. Tab offers those
+ * commands as a first word, so a command added here is both documented and completed.
+ */
+const helpRows: { commands: string[]; text: string }[] = [
+  {
+    commands: ['ls'],
+    text: 'ls [-1aFhlrt] [path]   list a folder (blue is a folder, green is a program)',
+  },
+  {
+    commands: ['cd'],
+    text: 'cd [path]              change folder; cd alone goes home, cd - goes back',
+  },
+  { commands: ['pwd'], text: 'pwd                    print the current folder' },
+  { commands: ['cat'], text: 'cat <file>             print a file' },
+  { commands: ['tree'], text: 'tree [path]            draw a folder and everything in it' },
+  {
+    commands: ['open'],
+    text: 'open <path|name>       open a file or folder in a window, e.g. open projects',
+  },
+  {
+    commands: [],
+    text: './<program>            run a program, e.g. cd games, then ./borderline',
+  },
+  { commands: ['about', 'resume', 'contact'], text: 'about, resume, contact open those windows' },
+  { commands: ['whoami', 'uname', 'echo'], text: 'whoami, uname, echo    the usual' },
+  {
+    commands: ['theme'],
+    text: 'theme [dark|light]     switch the desktop theme',
+  },
+  { commands: ['clear'], text: 'clear                  clear this screen' },
+  {
+    commands: [],
+    text: 'Tab                    complete a name; Tab again to step through the matches',
+  },
+]
 
-const help = text(
-  'ls [-1aFhlrt] [path]   list a folder (blue is a folder, green is a program)',
-  'cd [path]              change folder; cd alone goes home, cd - goes back',
-  'pwd                    print the current folder',
-  'cat <file>             print a file',
-  'tree [path]            draw a folder and everything in it',
-  'open <path|name>       open a file or folder in a window, e.g. open projects',
-  './<program>            run a program, e.g. cd games, then ./borderline',
-  'about, resume, contact open those windows',
-  'whoami, uname, echo    the usual',
-  'theme [dark|light]     switch the desktop theme',
-  'clear                  clear this screen',
-  'Tab                    complete a name; Tab again to step through the matches',
-)
+/** Every command Tab offers as a first word. `sudo` is a joke, so it is left out. */
+export const COMMANDS = ['help', ...helpRows.flatMap((row) => row.commands)]
+
+const help = text(...helpRows.map((row) => row.text))
 
 /** Window names `open` accepts when no file has that name. */
 const windows: Record<string, AppId> = {
