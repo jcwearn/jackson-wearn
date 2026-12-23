@@ -30,6 +30,10 @@ const win = (name: string) => {
 }
 const titlebar = (name: string) => win(name).querySelector<HTMLElement>('.jw-titlebar')!
 const dock = () => within(screen.getByRole('contentinfo'))
+// The prompt is the command field's label, drawn in pieces that each end at a
+// slash, so no one element holds its whole text.
+const promptText = () =>
+  (screen.getByRole('textbox', { name: 'Command' }) as HTMLInputElement).labels?.[0]?.textContent
 
 // The home page opens About alone; these are for the tests that need a second window.
 const renderWithWork = (path = '/') => {
@@ -874,12 +878,12 @@ describe('terminal', () => {
   it('shows where it is in the prompt and follows cd', () => {
     renderAt('/')
     fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
-    expect(screen.getByText('jackson@jwos:~$')).toBeInTheDocument()
+    expect(promptText()).toBe('jackson@jwos:~$')
 
     run('cd projects')
     run('ls')
 
-    expect(screen.getByText('jackson@jwos:~/projects$')).toBeInTheDocument()
+    expect(promptText()).toBe('jackson@jwos:~/projects$')
     expect(within(screen.getByRole('log')).getByText('games')).toHaveClass('jw-t-dir')
   })
 
@@ -998,7 +1002,7 @@ describe('terminal tab completion', () => {
     tab(input)
     expect(screen.getByRole('list', { name: 'Matches' })).toBeInTheDocument()
     fireEvent.submit(input.closest('form')!)
-    expect(screen.getByText('jackson@jwos:~/games$')).toBeInTheDocument()
+    expect(promptText()).toBe('jackson@jwos:~/games$')
     expect(screen.queryByRole('list', { name: 'Matches' })).not.toBeInTheDocument()
   })
 

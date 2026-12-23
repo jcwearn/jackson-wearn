@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDesktop } from '../desktop/desktopContext'
 import {
   type Completion,
@@ -24,6 +24,12 @@ type Menu = {
   matches: Completion[]
   index: number
 }
+
+/**
+ * A prompt cut after each slash: a narrow Terminal breaks it only there, the
+ * same way at the live prompt and in the command echoed above it.
+ */
+const promptPieces = (at: string) => at.match(/[^/]*\/|[^/]+$/g) ?? [at]
 
 const segments = (line: Line) =>
   line.map((seg, j) => (
@@ -171,7 +177,13 @@ const TerminalWindow: React.FC = () => {
         {lines.map((entry, i) =>
           entry.typed !== undefined ? (
             <p key={i} className="jw-term-input">
-              {`${entry.at} ${entry.typed}`}
+              {promptPieces(entry.at!).map((piece, j) => (
+                <Fragment key={j}>
+                  {j > 0 && <wbr />}
+                  {piece}
+                </Fragment>
+              ))}
+              {` ${entry.typed}`}
             </p>
           ) : entry.line[0]?.col ? (
             <p
@@ -192,7 +204,9 @@ const TerminalWindow: React.FC = () => {
       </div>
       <form onSubmit={submit} className="jw-term-prompt">
         <label htmlFor="terminal-input" aria-hidden="true">
-          {prompt(cwd)}
+          {promptPieces(prompt(cwd)).map((piece, i) => (
+            <span key={i}>{piece}</span>
+          ))}
         </label>
         <input
           ref={input}
