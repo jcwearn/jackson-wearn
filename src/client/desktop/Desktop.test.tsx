@@ -835,6 +835,22 @@ describe('terminal', () => {
     ).toBeInTheDocument()
   })
 
+  // A bug fix: a file's blank lines came out with no height, running its paragraphs together.
+  it("keeps a file's blank lines", () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+
+    run('cat contact.eml')
+
+    const shown = [...screen.getByRole('log').querySelectorAll('p')].map((p) => p.textContent)
+    expect(shown.slice(-4)).toEqual([
+      'To: Jackson Wearn',
+      'Subject: hello',
+      expect.stringMatching(/^\s+$/),
+      'Run open contact.eml for the form.',
+    ])
+  })
+
   it('opens a window from open <name>', () => {
     renderAt('/')
     fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))

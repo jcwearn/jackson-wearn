@@ -184,7 +184,9 @@ const TerminalWindow: React.FC = () => {
               <span className="jw-term-val">{segments(entry.line.slice(1))}</span>
             </p>
           ) : (
-            <p key={i}>{entry.line.length === 0 ? '\u00a0' : segments(entry.line)}</p>
+            // An empty paragraph has no height, so a blank line, whether it has no
+            // segments or only empty ones (a file's '' lines), holds a space.
+            <p key={i}>{entry.line.every((seg) => !seg.text) ? '\u00a0' : segments(entry.line)}</p>
           ),
         )}
       </div>
