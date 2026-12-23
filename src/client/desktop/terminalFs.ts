@@ -7,9 +7,15 @@ import type { AppId } from './windowManager'
 // has a window or a live site on the desktop is reachable from here, which is
 // what lets the terminal be explored with cd and ls instead of memorised.
 
+/** A line of a file: plain text, or a field whose value wraps beside its key. */
+export type FileLine = string | { key: string; value: string }
+
+/** The key column of a field, wide enough for `source:` and a space. */
+export const KEY_COL = 8
+
 export type FsNode =
   | { kind: 'dir'; children: Record<string, FsNode>; mtime: number; opens?: AppId }
-  | { kind: 'file'; text?: string[]; mtime: number; opens?: Effect }
+  | { kind: 'file'; text?: FileLine[]; mtime: number; opens?: Effect }
   | { kind: 'exec'; run: Effect; mtime: number }
 
 /** Fixed dates, so `ls -l` and `ls -t` give the same answer every day. */
@@ -32,9 +38,9 @@ const projectFile = (p: (typeof projects)[number]): FsNode => ({
     '',
     p.blurb,
     '',
-    `tags:   ${p.tags.join(', ')}`,
-    ...(p.url ? [`site:   ${p.url}`] : []),
-    `source: ${p.source}`,
+    { key: 'tags', value: p.tags.join(', ') },
+    ...(p.url ? [{ key: 'site', value: p.url }] : []),
+    { key: 'source', value: p.source },
   ],
 })
 

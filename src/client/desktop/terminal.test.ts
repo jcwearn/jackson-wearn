@@ -416,3 +416,22 @@ describe('complete', () => {
     expect(complete('cd p', home).matches[0].insert).toBe('projects/')
   })
 })
+
+// JAW-70 / the captain's ask: a wrapped help description looked like a new command.
+// Each row keeps its command as a 24-character column apart from the description,
+// so the description can wrap in its own column.
+describe('help columns', () => {
+  it('gives each row its command as a 24-character column, apart from the description', () => {
+    const rows = execute('help', home).lines
+    expect(rows).toHaveLength(12)
+    for (const row of rows) {
+      expect(row).toHaveLength(2)
+      expect(row[0].col).toBe(24)
+      expect(plain([row[0]])).toHaveLength(24)
+      expect(row[1].col).toBeUndefined()
+    }
+    expect(plain(rows[0])).toBe(
+      'ls [-1aFhlrt] [path]    list a folder (blue is a folder, green is a program)',
+    )
+  })
+})
