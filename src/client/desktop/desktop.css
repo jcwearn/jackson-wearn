@@ -795,12 +795,30 @@
   .jw-t-error {
     color: #ff8f8f;
   }
+  /* The prompt's pieces, each ending at a slash, and the input are flex items
+     in one wrapping row, so a prompt wider than the Terminal breaks after a
+     slash and continues 2 characters in, like wrapped output. The input keeps
+     at least 10 characters beside the $, or takes the next row. The last
+     piece's margin is the space typed after the $. */
   .jw-term-prompt {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    padding-left: 2ch;
+  }
+  .jw-term-prompt label {
+    display: contents;
+  }
+  .jw-term-prompt label > span {
+    flex: none;
+  }
+  .jw-term-prompt label > span:first-child {
+    margin-left: -2ch;
+  }
+  .jw-term-prompt label > span:last-child {
+    margin-right: 1ch;
   }
   .jw-term-prompt input {
-    flex: 1;
+    flex: 1 0 10ch;
     min-width: 0;
     border: 0;
     background: none;
