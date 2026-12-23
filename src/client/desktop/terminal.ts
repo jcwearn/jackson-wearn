@@ -1,4 +1,4 @@
-import { type FsNode, HOME, display, lookup, resolve } from './terminalFs'
+import { type FileLine, type FsNode, HOME, KEY_COL, display, lookup, resolve } from './terminalFs'
 import type { AppId } from './windowManager'
 
 export type Effect =
@@ -8,7 +8,14 @@ export type Effect =
   | { kind: 'clear' }
 
 /** A run of text with a meaning: folders are blue, programs green, like a real ls. */
-export type Seg = { text: string; kind?: 'dir' | 'exec' | 'muted' | 'error' }
+export type Seg = {
+  text: string
+  kind?: 'dir' | 'exec' | 'muted' | 'error'
+  /** A first column this many characters wide: the rest of the line wraps beside it. */
+  col?: number
+  /** A name that never breaks across lines. */
+  whole?: boolean
+}
 export type Line = Seg[]
 
 export type Context = { dark: boolean; cwd: string[]; prev: string[] }
@@ -18,7 +25,8 @@ const text = (...lines: string[]): Line[] => lines.map((t) => [{ text: t }])
 const error = (t: string): Line[] => [[{ text: t, kind: 'error' }]]
 
 /** What a Line says, without colour. For tests and screen readers' sake. */
-export const plain = (line: Line) => line.map((s) => s.text).join('')
+export const plain = (line: Line) =>
+  line.map((s) => (s.col ? s.text.padEnd(s.col) : s.text)).join('')
 
 export const prompt = (cwd: string[]) => `jackson@jwos:${display(cwd)}$`
 
@@ -30,43 +38,51 @@ export const welcome: Line[] = text(
  * What `help` prints, with the commands each row introduces. Tab offers those
  * commands as a first word, so a command added here is both documented and completed.
  */
-const helpRows: { commands: string[]; text: string }[] = [
+const helpRows: { commands: string[]; usage: string; text: string }[] = [
   {
     commands: ['ls'],
-    text: 'ls [-1aFhlrt] [path]   list a folder (blue is a folder, green is a program)',
+    usage: 'ls [-1aFhlrt] [path]',
+    text: 'list a folder (blue is a folder, green is a program)',
   },
   {
     commands: ['cd'],
-    text: 'cd [path]              change folder; cd alone goes home, cd - goes back',
+    usage: 'cd [path]',
+    text: 'change folder; cd alone goes home, cd - goes back',
   },
-  { commands: ['pwd'], text: 'pwd                    print the current folder' },
-  { commands: ['cat'], text: 'cat <file>             print a file' },
-  { commands: ['tree'], text: 'tree [path]            draw a folder and everything in it' },
+  { commands: ['pwd'], usage: 'pwd', text: 'print the current folder' },
+  { commands: ['cat'], usage: 'cat <file>', text: 'print a file' },
+  { commands: ['tree'], usage: 'tree [path]', text: 'draw a folder and everything in it' },
   {
     commands: ['open'],
-    text: 'open <path|name>       open a file or folder in a window, e.g. open projects',
+    usage: 'open <path|name>',
+    text: 'open a file or folder in a window, e.g. open projects',
   },
   {
     commands: [],
-    text: './<program>            run a program, e.g. cd games, then ./borderline',
+    usage: './<program>',
+    text: 'run a program, e.g. cd games, then ./borderline',
   },
-  { commands: ['about', 'resume', 'contact'], text: 'about, resume, contact open those windows' },
-  { commands: ['whoami', 'uname', 'echo'], text: 'whoami, uname, echo    the usual' },
   {
-    commands: ['theme'],
-    text: 'theme [dark|light]     switch the desktop theme',
+    commands: ['about', 'resume', 'contact'],
+    usage: 'about, resume, contact',
+    text: 'open those windows',
   },
-  { commands: ['clear'], text: 'clear                  clear this screen' },
+  { commands: ['whoami', 'uname', 'echo'], usage: 'whoami, uname, echo', text: 'the usual' },
+  { commands: ['theme'], usage: 'theme [dark|light]', text: 'switch the desktop theme' },
+  { commands: ['clear'], usage: 'clear', text: 'clear this screen' },
   {
     commands: [],
-    text: 'Tab                    complete a name; Tab again to step through the matches',
+    usage: 'Tab',
+    text: 'complete a name; Tab again to step through the matches',
   },
 ]
 
 /** Every command Tab offers as a first word. `sudo` is a joke, so it is left out. */
 export const COMMANDS = ['help', ...helpRows.flatMap((row) => row.commands)]
 
-const help = text(...helpRows.map((row) => row.text))
+/** pflag's usage column: the command stays whole and the description wraps beside it. */
+export const HELP_COL = 24
+const help: Line[] = helpRows.map((row) => [{ text: row.usage, col: HELP_COL }, { text: row.text }])
 
 /** Window names `open` accepts when no file has that name. */
 const windows: Record<string, AppId> = {
@@ -81,10 +97,24 @@ const windows: Record<string, AppId> = {
   terminal: 'terminal',
 }
 
+const plainFile = (l: FileLine) =>
+  typeof l === 'string' ? l : `${l.key}:`.padEnd(KEY_COL) + l.value
+
+const fileLines = (lines: FileLine[]): Line[] =>
+  lines.map((l): Line =>
+    typeof l === 'string'
+      ? [{ text: l }]
+      : [{ text: `${l.key}:`, col: KEY_COL }, { text: l.value }],
+  )
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const sizeOf = (node: FsNode) =>
-  node.kind === 'dir' ? 4096 : node.kind === 'exec' ? 16384 : (node.text?.join('\n').length ?? 8192)
+  node.kind === 'dir'
+    ? 4096
+    : node.kind === 'exec'
+      ? 16384
+      : (node.text?.map(plainFile).join('\n').length ?? 8192)
 
 const humanSize = (bytes: number) =>
   bytes < 1024 ? `${bytes}B` : `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)}K`
@@ -157,6 +187,7 @@ function ls(args: string[], ctx: Context): Line[] {
   }
 
   const nameSeg = (e: Entry): Seg => ({
+    whole: true,
     text:
       e.name +
       (flags.classify ? (e.node.kind === 'dir' ? '/' : e.node.kind === 'exec' ? '*' : '') : ''),
@@ -254,7 +285,7 @@ function cat(args: string[], ctx: Context): Line[] {
     if (node.kind === 'exec' || !node.text) {
       return error(`cat: ${arg}: not a text file. Try open ${arg}`)
     }
-    return text(...node.text)
+    return fileLines(node.text)
   })
 }
 
@@ -295,7 +326,7 @@ function open(args: string[], ctx: Context): Result {
   if (node?.kind === 'exec') return launch(typed, node.run)
   if (node?.kind === 'file') {
     if (node.opens) return launch(typed, node.opens)
-    return { lines: text(...(node.text ?? [])) }
+    return { lines: fileLines(node.text ?? []) }
   }
   if (node?.kind === 'dir') {
     if (node.opens) return launch(typed, { kind: 'open', app: node.opens })

@@ -729,6 +729,46 @@
   .jw-term-input {
     color: var(--jw-accent);
   }
+  /* Wrapped output never starts at the left edge, which belongs to a new
+     command or line: every continuation hangs 2 characters in. */
+  .jw-term-log {
+    container: jw-term / inline-size;
+  }
+  .jw-term-log > p {
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
+  /* A key or command column with its text wrapping beside it. Inline blocks,
+     not a grid, so a copied selection stays one line per row. The value is a
+     hair under the remaining width so rounding never drops it a line. */
+  .jw-term-log > .jw-term-cols {
+    padding-left: 0;
+    text-indent: 0;
+  }
+  .jw-term-key,
+  .jw-term-val {
+    display: inline-block;
+    vertical-align: top;
+  }
+  .jw-term-key {
+    width: var(--jw-col);
+    white-space: pre;
+  }
+  .jw-term-val {
+    width: calc(100% - var(--jw-col) - 0.5px);
+  }
+  /* pflag's rule: a usage column of 24 or more leaves under 48 characters too
+     few for a description, so it moves under its command. */
+  @container jw-term (width < 48ch) {
+    .jw-term-cols[data-col='24'] > .jw-term-val {
+      display: block;
+      width: auto;
+      padding-left: 4ch;
+    }
+  }
+  .jw-t-whole {
+    white-space: nowrap;
+  }
   .jw-t-dir {
     color: #6fb0ff;
     font-weight: 700;

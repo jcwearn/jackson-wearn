@@ -1,6 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDesktop } from '../desktop/desktopContext'
-import { type Completion, type Line, complete, execute, prompt, welcome } from '../desktop/terminal'
+import {
+  type Completion,
+  type Line,
+  complete,
+  execute,
+  plain,
+  prompt,
+  welcome,
+} from '../desktop/terminal'
 import { HOME } from '../desktop/terminalFs'
 
 /** A line of output, or a command the visitor typed (shown with the prompt it was typed at). */
@@ -16,6 +24,19 @@ type Menu = {
   matches: Completion[]
   index: number
 }
+
+const segments = (line: Line) =>
+  line.map((seg, j) => (
+    <span
+      key={j}
+      className={
+        [seg.kind && `jw-t-${seg.kind}`, seg.whole && 'jw-t-whole'].filter(Boolean).join(' ') ||
+        undefined
+      }
+    >
+      {seg.text}
+    </span>
+  ))
 
 const TerminalWindow: React.FC = () => {
   const d = useDesktop()
@@ -146,22 +167,24 @@ const TerminalWindow: React.FC = () => {
         if (!getSelection()?.toString()) input.current?.focus()
       }}
     >
-      <div role="log" aria-label="Terminal output">
+      <div role="log" aria-label="Terminal output" className="jw-term-log">
         {lines.map((entry, i) =>
           entry.typed !== undefined ? (
             <p key={i} className="jw-term-input">
               {`${entry.at} ${entry.typed}`}
             </p>
-          ) : (
-            <p key={i}>
-              {entry.line.length === 0
-                ? '\u00a0'
-                : entry.line.map((seg, j) => (
-                    <span key={j} className={seg.kind ? `jw-t-${seg.kind}` : undefined}>
-                      {seg.text}
-                    </span>
-                  ))}
+          ) : entry.line[0]?.col ? (
+            <p
+              key={i}
+              className="jw-term-cols"
+              data-col={entry.line[0].col}
+              style={{ '--jw-col': `${entry.line[0].col}ch` } as React.CSSProperties}
+            >
+              <span className="jw-term-key">{plain([entry.line[0]])}</span>
+              <span className="jw-term-val">{segments(entry.line.slice(1))}</span>
             </p>
+          ) : (
+            <p key={i}>{entry.line.length === 0 ? '\u00a0' : segments(entry.line)}</p>
           ),
         )}
       </div>
