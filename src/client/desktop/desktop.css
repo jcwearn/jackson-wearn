@@ -737,6 +737,18 @@
     color: #5bd68a;
     font-weight: 700;
   }
+  .jw-term-matches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jw-term-matches [aria-current] {
+    background: var(--jw-accent);
+    color: #000;
+  }
   .jw-t-muted {
     opacity: 0.6;
   }

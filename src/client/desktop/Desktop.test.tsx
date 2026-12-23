@@ -890,6 +890,133 @@ describe('terminal', () => {
   })
 })
 
+describe('terminal tab completion', () => {
+  const open = () => {
+    renderAt('/')
+    fireEvent.click(dock().getByRole('button', { name: 'Terminal' }))
+    return screen.getByRole('textbox', { name: 'Command' }) as HTMLInputElement
+  }
+  const type = (input: HTMLInputElement, value: string) => {
+    fireEvent.change(input, { target: { value } })
+    input.setSelectionRange(value.length, value.length)
+  }
+  // fireEvent returns false when the key's default (the focus move) was prevented.
+  const tab = (input: HTMLInputElement, shiftKey = false) =>
+    !fireEvent.keyDown(input, { key: 'Tab', shiftKey })
+  const matches = () => within(screen.getByRole('list', { name: 'Matches' }))
+
+  it('fills in a lone match and keeps the caret after it', () => {
+    const input = open()
+    type(input, 'cd p')
+
+    expect(tab(input)).toBe(true)
+
+    expect(input.value).toBe('cd projects/')
+    expect(input.selectionStart).toBe('cd projects/'.length)
+  })
+
+  it('lists matches that share no more letters, folders blue and programs green', () => {
+    const input = open()
+    type(input, 'cd')
+    fireEvent.submit(input.closest('form')!)
+    type(input, 'cd games')
+    fireEvent.submit(input.closest('form')!)
+    type(input, 'cat ')
+
+    tab(input)
+
+    expect(
+      matches()
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['borderline', 'hivemind', 'slug.zone'])
+    expect(matches().getByText('hivemind')).toHaveClass('jw-t-exec')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '3 matches: borderline, hivemind, slug.zone',
+    )
+  })
+
+  it('steps through matches with Tab and Shift+Tab, wrapping, and says where it is', () => {
+    const input = open()
+    type(input, 'cat projects/infrastructure/a')
+    tab(input)
+    const current = () => matches().getByRole('listitem', { current: true }).textContent
+
+    tab(input)
+    expect(input.value).toBe('cat projects/infrastructure/agent-hub.md ')
+    expect(current()).toBe('agent-hub.md')
+    tab(input)
+    expect(screen.getByRole('status')).toHaveTextContent('alert-agent.md, 2 of 3')
+    tab(input)
+    tab(input)
+    expect(current()).toBe('agent-hub.md')
+    tab(input, true)
+    expect(current()).toBe('ansible-runner.md')
+    expect(input.value).toBe('cat projects/infrastructure/ansible-runner.md ')
+  })
+
+  it('restores what was typed on Escape and closes the list', () => {
+    const input = open()
+    type(input, 'cd ')
+    tab(input)
+    tab(input)
+    expect(input.value).toBe('cd games/')
+
+    fireEvent.keyDown(input, { key: 'Escape' })
+
+    expect(input.value).toBe('cd ')
+    expect(screen.queryByRole('list', { name: 'Matches' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the line and closes the list on any other key, and on Enter', () => {
+    const input = open()
+    type(input, 'cd ')
+    tab(input)
+    tab(input)
+    fireEvent.keyDown(input, { key: 'ArrowLeft' })
+    expect(input.value).toBe('cd games/')
+    expect(screen.queryByRole('list', { name: 'Matches' })).not.toBeInTheDocument()
+
+    tab(input)
+    tab(input)
+    fireEvent.submit(input.closest('form')!)
+    expect(screen.getByText('jackson@jwos:~/games$')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Matches' })).not.toBeInTheDocument()
+  })
+
+  it('leaves the browser focus move alone with nothing to complete', () => {
+    const input = open()
+    expect(tab(input)).toBe(false)
+
+    type(input, 'cd ')
+    tab(input)
+    fireEvent.keyDown(input, { key: 'Escape' })
+    type(input, 'echo hi')
+    expect(tab(input, true)).toBe(false)
+  })
+
+  it('changes nothing when nothing matches', () => {
+    const input = open()
+    type(input, 'echo hi')
+
+    tab(input)
+
+    expect(input.value).toBe('echo hi')
+    expect(screen.queryByRole('list', { name: 'Matches' })).not.toBeInTheDocument()
+  })
+
+  it('completes the word before the caret and keeps the text after it', () => {
+    const input = open()
+    type(input, 'cd p now')
+    input.setSelectionRange(4, 4)
+
+    tab(input)
+
+    expect(input.value).toBe('cd projects/ now')
+    expect(input.selectionStart).toBe('cd projects/'.length)
+  })
+})
+
 describe('sites', () => {
   const framable = projects.find((p) => p.url)!
   const self = projects.find((p) => p.name === 'Jackson Wearn')!

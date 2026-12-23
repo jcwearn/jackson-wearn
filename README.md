@@ -41,7 +41,7 @@ or lying under the dock stays that way until the browser is narrower, or shorter
 
 About, Selected work, Projects, Games,
 Resume, Contact, a Terminal, a Browser for the live sites and a Trash are windows. The Terminal is a
-small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game`). Three of them have real URLs: `/`
+small shell over a pretend file tree (`ls`, `cd`, `cat`, `tree`, `open`, `./game`), with Tab completion as zsh does it. Three of them have real URLs: `/`
 (About), `/portfolio` (Projects) and `/resume` (Resume). Opening one pushes its route, and a deep link
 opens that window in front. The resume renders as HTML from the same source that produces the PDF.
 

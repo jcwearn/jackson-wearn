@@ -1,10 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDesktop } from '../desktop/desktopContext'
-import { type Line, execute, prompt, welcome } from '../desktop/terminal'
+import { type Completion, type Line, complete, execute, prompt, welcome } from '../desktop/terminal'
 import { HOME } from '../desktop/terminalFs'
 
 /** A line of output, or a command the visitor typed (shown with the prompt it was typed at). */
 type Shown = { line: Line; typed?: string; at?: string }
+
+/** Matches listed under the prompt. `index` is -1 until Tab picks one. */
+type Menu = {
+  head: string
+  tail: string
+  /** The line as it was when the list opened, for Escape. */
+  line: string
+  caret: number
+  matches: Completion[]
+  index: number
+}
 
 const TerminalWindow: React.FC = () => {
   const d = useDesktop()
@@ -12,6 +23,9 @@ const TerminalWindow: React.FC = () => {
   const [cwd, setCwd] = useState<string[]>(HOME)
   const [prev, setPrev] = useState<string[]>(HOME)
   const [value, setValue] = useState('')
+  const [menu, setMenu] = useState<Menu | null>(null)
+  const [status, setStatus] = useState('')
+  const caretAt = useRef<number | null>(null)
   const history = useRef<string[]>([])
   const cursor = useRef(0)
   const input = useRef<HTMLInputElement>(null)
@@ -20,6 +34,23 @@ const TerminalWindow: React.FC = () => {
   useEffect(() => {
     input.current?.focus({ preventScroll: true })
   }, [])
+
+  // The caret can only be placed once React has put the new text in the input.
+  useLayoutEffect(() => {
+    if (caretAt.current === null) return
+    input.current?.setSelectionRange(caretAt.current, caretAt.current)
+    caretAt.current = null
+  })
+
+  const close = () => {
+    setMenu(null)
+    setStatus('')
+  }
+
+  const put = (text: string, caret: number) => {
+    setValue(text)
+    caretAt.current = caret
+  }
 
   // Every render, not just a new line: the output is what grows this box.
   useEffect(() => {
@@ -30,6 +61,7 @@ const TerminalWindow: React.FC = () => {
     e.preventDefault()
     const line = value
     setValue('')
+    close()
     if (line.trim()) {
       history.current.push(line)
       cursor.current = history.current.length
@@ -52,7 +84,53 @@ const TerminalWindow: React.FC = () => {
     else if (effect?.kind === 'theme') d.setDark(effect.dark)
   }
 
+  const pick = (open: Menu, index: number) => {
+    const match = open.matches[index]
+    setMenu({ ...open, index })
+    put(open.head + match.insert + open.tail, open.head.length + match.insert.length)
+    setStatus(`${match.label}, ${index + 1} of ${open.matches.length}`)
+  }
+
+  const onTab = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (menu) {
+      e.preventDefault()
+      const n = menu.matches.length
+      const step = e.shiftKey ? n - 1 : 1
+      pick(menu, menu.index < 0 && e.shiftKey ? n - 1 : (menu.index + step) % n)
+      return
+    }
+    if (e.shiftKey) return
+
+    const caret = e.currentTarget.selectionStart ?? value.length
+    const before = value.slice(0, caret)
+    if (!before.trim()) return
+    e.preventDefault()
+
+    const { start, matches, fill } = complete(before, { dark: d.dark, cwd, prev })
+    if (!matches.length) return
+    const head = value.slice(0, start)
+    const tail = value.slice(caret)
+    if (fill.length > before.length - start) {
+      put(head + fill + tail, head.length + fill.length)
+      return
+    }
+    if (matches.length === 1) return
+    setMenu({ head, tail, line: value, caret, matches, index: -1 })
+    setStatus(`${matches.length} matches: ${matches.map((m) => m.label).join(', ')}`)
+  }
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Tab') return onTab(e)
+    if (menu && e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      put(menu.line, menu.caret)
+      close()
+      return
+    }
+    if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return
+    if (menu) close()
+
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
     e.preventDefault()
     const last = history.current.length
@@ -96,7 +174,10 @@ const TerminalWindow: React.FC = () => {
           id="terminal-input"
           aria-label="Command"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value)
+            close()
+          }}
           onKeyDown={onKeyDown}
           autoComplete="off"
           autoCapitalize="off"
@@ -104,6 +185,22 @@ const TerminalWindow: React.FC = () => {
           spellCheck={false}
         />
       </form>
+      {menu && (
+        <ul className="jw-term-matches" aria-label="Matches">
+          {menu.matches.map((m, i) => (
+            <li
+              key={m.insert}
+              className={m.kind ? `jw-t-${m.kind}` : undefined}
+              aria-current={i === menu.index ? 'true' : undefined}
+            >
+              {m.label}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="sr-only" role="status">
+        {status}
+      </p>
     </div>
   )
 }

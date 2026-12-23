@@ -26,6 +26,25 @@ export const welcome: Line[] = text(
   'jwOS 1.0 — a small shell. Try: ls, cd projects, cat about.txt, or help.',
 )
 
+/** What `help` lists and Tab offers as a first word. `sudo` is a joke, so it is in neither. */
+export const COMMANDS = [
+  'help',
+  'ls',
+  'cd',
+  'pwd',
+  'cat',
+  'tree',
+  'open',
+  'about',
+  'resume',
+  'contact',
+  'whoami',
+  'uname',
+  'echo',
+  'theme',
+  'clear',
+] as const
+
 const help = text(
   'ls [-1aFhlrt] [path]   list a folder (blue is a folder, green is a program)',
   'cd [path]              change folder; cd alone goes home, cd - goes back',
@@ -38,6 +57,7 @@ const help = text(
   'whoami, uname, echo    the usual',
   'theme [dark|light]     switch the desktop theme',
   'clear                  clear this screen',
+  'Tab                    complete a name; Tab again to step through the matches',
 )
 
 /** Window names `open` accepts when no file has that name. */
@@ -353,5 +373,96 @@ export function execute(line: string, ctx: Context): Result {
           : ' Try help.'
       return { lines: error(`zsh: command not found: ${command}.${hint}`) }
     }
+  }
+}
+
+/** One thing Tab can put in place of the word being completed. */
+export type Completion = {
+  /** What replaces the word: a folder ends with `/`, anything else with a space. */
+  insert: string
+  /** How the list and the status name it: the last path part, without the space. */
+  label: string
+  kind?: 'dir' | 'exec'
+}
+
+const commonPrefix = (names: string[]) =>
+  names.reduce((prefix, name) => {
+    let i = 0
+    while (i < prefix.length && prefix[i] === name[i]) i++
+    return prefix.slice(0, i)
+  })
+
+/** What `before` (the line up to the caret) can be completed to, as zsh does by default. */
+export function complete(
+  before: string,
+  ctx: Context,
+): { start: number; matches: Completion[]; fill: string } {
+  const word = before.slice(before.search(/\S*$/))
+  const start = before.length - word.length
+  const earlier = before.slice(0, start).trim().split(/\s+/).filter(Boolean)
+  const none = { start, matches: [], fill: word }
+
+  const named = (names: string[], kind?: Completion['kind']): Completion[] =>
+    names.filter((n) => n.startsWith(word)).map((n) => ({ insert: `${n} `, label: n, kind }))
+
+  let matches: Completion[]
+  if (earlier.length === 0 && !word.includes('/')) {
+    matches = named([...COMMANDS])
+  } else {
+    const command = earlier[0]?.toLowerCase()
+    const kinds = new Set<FsNode['kind']>(['dir', 'exec'])
+    if (earlier.length > 0) {
+      if (command === 'cd') {
+        if (earlier.length > 1) return none
+        kinds.delete('exec')
+      } else if (command === 'theme') {
+        return earlier.length > 1 ? none : { start, matches: named(['dark', 'light']), fill: word }
+      } else if (
+        command === 'ls' ||
+        command === 'cat' ||
+        command === 'tree' ||
+        command === 'open'
+      ) {
+        kinds.add('file')
+      } else {
+        return none
+      }
+    }
+
+    const slash = word.lastIndexOf('/') + 1
+    const folder = word.slice(0, slash)
+    const base = word.slice(slash)
+    const node = lookup(resolve(ctx.cwd, folder))
+    matches = []
+    if (!folder && (base === '~' || base === '..')) {
+      matches.push({ insert: `${base}/`, label: `${base}/`, kind: 'dir' })
+    } else if (node?.kind === 'dir') {
+      for (const [name, child] of Object.entries(node.children)) {
+        if (!name.startsWith(base) || !kinds.has(child.kind)) continue
+        // Dotfiles stay out of the way until the word starts with a dot.
+        if (name.startsWith('.') && !base.startsWith('.')) continue
+        matches.push(
+          child.kind === 'dir'
+            ? { insert: `${folder}${name}/`, label: `${name}/`, kind: 'dir' }
+            : {
+                insert: `${folder}${name} `,
+                label: name,
+                kind: child.kind === 'exec' ? 'exec' : undefined,
+              },
+        )
+      }
+      if (command === 'open' && !folder) {
+        const taken = new Set(Object.keys(node.children))
+        matches.push(...named(Object.keys(windows).filter((w) => !taken.has(w))))
+      }
+    }
+  }
+
+  matches.sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0))
+  // The longest run every match shares: what Tab fills in before it lists anything.
+  return {
+    start,
+    matches,
+    fill: matches.length ? commonPrefix(matches.map((m) => m.insert)) : word,
   }
 }
