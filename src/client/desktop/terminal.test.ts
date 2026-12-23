@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { projects } from '../content/projects'
-import { type Context, type Result, execute, plain } from './terminal'
+import { COMMANDS, type Context, type Result, complete, execute, plain } from './terminal'
 import { HOME } from './terminalFs'
 
 const at = (...path: string[]): Context => ({ dark: true, cwd: [...HOME, ...path], prev: HOME })
@@ -308,5 +308,111 @@ describe('the rest of the shell', () => {
   it('reports an unknown command and ignores an empty line', () => {
     expect(text(execute('frobnicate', home))[0]).toMatch(/command not found/)
     expect(execute('   ', home)).toEqual({ lines: [] })
+  })
+})
+
+// Tab completion, as zsh does it by default.
+describe('complete', () => {
+  const names = (before: string, ctx: Context = home) =>
+    complete(before, ctx).matches.map((m) => m.label)
+  const fill = (before: string, ctx: Context = home) => {
+    const done = complete(before, ctx)
+    return before.slice(0, done.start) + done.fill
+  }
+
+  it('finishes a lone command with a space', () => {
+    expect(fill('ca')).toBe('cat ')
+  })
+
+  it('lists the commands that share a first letter, never sudo', () => {
+    expect(names('c')).toEqual(['cat', 'cd', 'clear', 'contact'])
+    expect(names('s')).toEqual([])
+  })
+
+  it('offers every command as a first word, and each one runs', () => {
+    expect(names('')).toEqual([...COMMANDS].sort())
+    for (const name of COMMANDS) {
+      expect(text(execute(name, home)).join(' ')).not.toMatch(/command not found/)
+    }
+  })
+
+  it('describes Tab in help', () => {
+    expect(text(execute('help', home)).join('\n')).toMatch(/^Tab /m)
+  })
+
+  it('ends a folder with a slash and goes on into it', () => {
+    expect(fill('cd p')).toBe('cd projects/')
+    expect(fill('cd projects/in')).toBe('cd projects/infrastructure/')
+  })
+
+  it('lists only folders after cd', () => {
+    expect(names('cd ')).toEqual(['games/', 'projects/', 'trash/'])
+    expect(names('cd ', at('games'))).toEqual([])
+  })
+
+  it('lists folders, files and programs after ls, cat and tree', () => {
+    expect(names('ls ')).toEqual([
+      'about.txt',
+      'contact.eml',
+      'games/',
+      'projects/',
+      'resume.pdf',
+      'trash/',
+    ])
+    expect(names('tree ', at('games'))).toEqual(['borderline', 'hivemind', 'slug.zone'])
+    expect(names('cat projects/infrastructure/a')).toEqual([
+      'agent-hub.md',
+      'alert-agent.md',
+      'ansible-runner.md',
+    ])
+  })
+
+  it('fills in only the letters every match shares', () => {
+    expect(fill('cat projects/infrastructure/a')).toBe('cat projects/infrastructure/a')
+    expect(fill('cat projects/infrastructure/ag')).toBe('cat projects/infrastructure/agent-hub.md ')
+  })
+
+  it('adds window names after open, without repeating a folder or file', () => {
+    expect(fill('open re')).toBe('open resume')
+    expect(names('open re')).toEqual(['resume', 'resume.pdf'])
+    expect(names('open ')).toContain('browser')
+    expect(names('open g')).toEqual(['games/'])
+    expect(names('open projects/')).not.toContain('browser')
+  })
+
+  it('completes a program by path', () => {
+    expect(fill('./h', at('games'))).toBe('./hivemind ')
+    expect(complete('./b', at('games')).matches[0].kind).toBe('exec')
+    expect(names('./')).toEqual(['games/', 'projects/', 'trash/'])
+  })
+
+  it('offers dark and light after theme and nothing for other commands', () => {
+    expect(names('theme ')).toEqual(['dark', 'light'])
+    expect(names('theme dark ')).toEqual([])
+    expect(names('echo hi')).toEqual([])
+    expect(names('echo ')).toEqual([])
+    expect(names('cd projects ')).toEqual([])
+  })
+
+  it('handles ~ and .. and paths from elsewhere', () => {
+    expect(fill('cd ..', at('games'))).toBe('cd ../')
+    expect(fill('cd ~')).toBe('cd ~/')
+    expect(fill('cd ~/pro', at('games'))).toBe('cd ~/projects/')
+    expect(fill('cat ../about', at('games'))).toBe('cat ../about.txt ')
+  })
+
+  it('shows dotfiles only for a word that starts with a dot', () => {
+    expect(fill('cat .')).toBe('cat .plan ')
+    expect(names('cat ')).not.toContain('.plan')
+  })
+
+  it('matches case-sensitively', () => {
+    expect(names('cd P')).toEqual([])
+    expect(names('CD ')).toEqual(['games/', 'projects/', 'trash/'])
+  })
+
+  it('completes the word before the caret and reports where it starts', () => {
+    expect(complete('cd p', home).start).toBe(3)
+    expect(complete('cd p', home).matches[0].insert).toBe('projects/')
   })
 })
