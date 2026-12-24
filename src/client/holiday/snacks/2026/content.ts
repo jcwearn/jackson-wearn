@@ -8,7 +8,6 @@ const CHEX_MIX = 'https://www.isabeleats.com/spicy-chex-mix-recipe/#wprm-recipe-
 const HOT_HONEY_ALMONDS = 'https://www.youtube.com/shorts/scxZivynARU'
 
 export const box: SnackBox = {
-  year: 2026,
   sections: [
     {
       title: 'Sweet',

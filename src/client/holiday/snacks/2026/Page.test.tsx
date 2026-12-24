@@ -42,19 +42,20 @@ const SECTIONS: [string, [RegExp, string][]][] = [
 ]
 
 describe('the 2026 snack box page', () => {
-  it('lists every treat under sweet or savory, each linking to its recipe in a new tab', () => {
+  it('lists every treat under sweet or savory, each with a button to its recipe in a new tab', () => {
     render(<Page box={box} />)
 
     for (const [title, treats] of SECTIONS) {
       const section = screen.getByRole('region', { name: title })
-      const links = within(section).getAllByRole('link')
-      expect(links).toHaveLength(treats.length)
-      links.forEach((link, i) => {
-        const [name, url] = treats[i]
-        expect(link).toHaveAccessibleName(expect.stringMatching(name))
-        expect(link).toHaveAttribute('href', url)
-        expect(link).toHaveAttribute('target', '_blank')
-        expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+      const cards = within(section).getAllByRole('listitem')
+      expect(cards).toHaveLength(treats.length)
+      cards.forEach((card, i) => {
+        const [text, url] = treats[i]
+        expect(card).toHaveTextContent(text)
+        const recipe = within(card).getByRole('link', { name: /^Get the recipe/ })
+        expect(recipe).toHaveAttribute('href', url)
+        expect(recipe).toHaveAttribute('target', '_blank')
+        expect(recipe).toHaveAttribute('rel', expect.stringContaining('noopener'))
       })
     }
   })

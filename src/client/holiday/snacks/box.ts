@@ -18,6 +18,5 @@ export type Section = {
 }
 
 export type SnackBox = {
-  year: number
   sections: Section[]
 }

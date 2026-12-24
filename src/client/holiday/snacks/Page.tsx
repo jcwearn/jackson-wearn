@@ -65,32 +65,35 @@ const Leaf: React.FC = () => (
   </svg>
 )
 
+// On a phone the button sits under the words, so a long name keeps the
+// card's width; from sm up it moves to the card's right edge.
 const Card: React.FC<{ treat: Treat; index: number }> = ({ treat, index }) => (
-  <a
-    href={treat.url}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="flex h-full items-center gap-4 rounded-2xl bg-cream px-4 py-3.5 text-pine shadow-lg shadow-black/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-5"
-  >
-    <Ornament index={index} />
-    <span className="min-w-0 flex-1">
-      <span className="block text-lg leading-snug font-semibold">{treat.name}</span>
-      {treat.note && (
-        <span className="mt-0.5 block leading-snug text-pine/75 italic">{treat.note}</span>
-      )}
+  <div className="grid h-full grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl bg-cream px-4 py-3.5 text-pine shadow-lg shadow-black/25 sm:grid-cols-[auto_1fr_auto] sm:px-5">
+    <span className="row-span-2 sm:row-span-1">
+      <Ornament index={index} />
+    </span>
+    <div className="min-w-0">
+      <p className="text-lg leading-snug font-semibold">{treat.name}</p>
+      {treat.note && <p className="mt-0.5 leading-snug text-pine/75 italic">{treat.note}</p>}
       {treat.swap && (
-        <span className="mt-0.5 block text-sm leading-snug text-holly">
+        <p className="mt-0.5 text-sm leading-snug text-holly">
           <Leaf />
           {treat.swap}
-        </span>
+        </p>
       )}
-      <span className="mt-1 block text-sm font-semibold text-berry">
-        Recipe from {treat.source}
-        <span className="sr-only">, opens in a new tab</span>
-        <span aria-hidden="true"> &#8599;</span>
-      </span>
-    </span>
-  </a>
+      <p className="mt-0.5 text-sm text-pine/60">From {treat.source}</p>
+    </div>
+    <a
+      href={treat.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="justify-self-start rounded-full bg-berry px-4 py-2 text-sm font-semibold whitespace-nowrap text-cream shadow-md shadow-berry/30 transition hover:-translate-y-0.5 hover:bg-[#8f1924] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-gold sm:justify-self-end"
+    >
+      Get the recipe
+      <span className="sr-only"> for {treat.name}, opens in a new tab</span>
+      <span aria-hidden="true"> &#8599;</span>
+    </a>
+  </div>
 )
 
 const Page: React.FC<{ box: SnackBox }> = ({ box }) => (
@@ -116,15 +119,9 @@ const Page: React.FC<{ box: SnackBox }> = ({ box }) => (
     {/* Two columns from a laptop up, so the whole box fits on one screen there;
         one column on a phone. */}
     <main className="relative mx-auto max-w-xl px-5 pt-12 pb-16 sm:pt-16 lg:max-w-6xl lg:pt-8 lg:pb-10">
-      <header className="text-center">
-        <p className="text-sm font-semibold tracking-[0.3em] text-gold uppercase">
-          Happy holidays {box.year}
-        </p>
-        <h1 className="mt-2 font-display text-5xl leading-tight sm:text-6xl">Holiday Snack Box</h1>
-        <p className="mt-2 text-lg text-cream/85">
-          What&rsquo;s inside, and where each recipe came from.
-        </p>
-      </header>
+      <h1 className="text-center font-display text-5xl leading-tight sm:text-6xl">
+        Holiday Snack Box
+      </h1>
 
       <div
         className="candy-cane mx-auto my-8 h-2.5 max-w-xl rounded-full lg:my-5"
