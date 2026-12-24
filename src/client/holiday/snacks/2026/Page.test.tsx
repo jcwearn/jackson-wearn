@@ -5,7 +5,7 @@ import Page from '../Page'
 import { box } from './content'
 
 // The treats and recipe links as they were asked for, grouped into sweet and
-// savory. Both Chex mixes share a recipe, and so do both almond treats. Each
+// savory. Both Chex mixes share a recipe. Each
 // card names its own vegan swap, and the cheese straws are the one treat that is
 // not vegan.
 const CHEX_MIX = 'https://www.isabeleats.com/spicy-chex-mix-recipe/#wprm-recipe-container-10893'
@@ -23,8 +23,10 @@ const SECTIONS: [string, [RegExp, string][]][] = [
         /^Gochujang caramel cookies.*vegan butter and a flax egg/,
         'https://cooking.nytimes.com/recipes/1023675-gochujang-caramel-cookies',
       ],
-      [/^Hot honey almonds/, ALMONDS],
-      [/^Cinnamon almonds.*cinnamon instead of chili powder/, ALMONDS],
+      [
+        /^Hot honey or cinnamon almonds.*one or the other.*cinnamon instead of chili powder/,
+        ALMONDS,
+      ],
     ],
   ],
   [

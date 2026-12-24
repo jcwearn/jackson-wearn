@@ -5,7 +5,7 @@
 import type { SnackBox } from '../box'
 
 const CHEX_MIX = 'https://www.isabeleats.com/spicy-chex-mix-recipe/#wprm-recipe-container-10893'
-const HOT_HONEY_ALMONDS = 'https://www.youtube.com/shorts/scxZivynARU'
+const ALMONDS = 'https://www.youtube.com/shorts/scxZivynARU'
 
 export const box: SnackBox = {
   sections: [
@@ -30,15 +30,10 @@ export const box: SnackBox = {
           swap: 'Made with vegan butter and a flax egg.',
         },
         {
-          name: 'Hot honey almonds',
+          name: 'Hot honey or cinnamon almonds',
           source: 'YouTube',
-          url: HOT_HONEY_ALMONDS,
-        },
-        {
-          name: 'Cinnamon almonds',
-          source: 'YouTube',
-          url: HOT_HONEY_ALMONDS,
-          note: 'The hot honey almonds, with cinnamon instead of chili powder.',
+          url: ALMONDS,
+          note: 'Each box gets one or the other: hot honey, or cinnamon instead of chili powder.',
         },
       ],
     },
