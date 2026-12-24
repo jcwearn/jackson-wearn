@@ -1,5 +1,5 @@
 import React from 'react'
-import { treats, vegan } from './content'
+import type { SnackBox } from './box'
 
 // Fixed rather than random, so a reload looks the same and nothing differs
 // between renders.
@@ -54,7 +54,7 @@ const Holly: React.FC = () => (
   </svg>
 )
 
-const Page: React.FC = () => (
+const Page: React.FC<{ box: SnackBox }> = ({ box }) => (
   <div className="relative min-h-svh overflow-x-clip font-body text-cream">
     <div className="pointer-events-none fixed inset-0" aria-hidden="true">
       {FLAKES.map((flake) => (
@@ -76,7 +76,9 @@ const Page: React.FC = () => (
 
     <main className="relative mx-auto max-w-xl px-5 pt-12 pb-16 sm:pt-20">
       <header className="text-center">
-        <p className="text-sm font-semibold tracking-[0.3em] text-gold uppercase">Happy holidays</p>
+        <p className="text-sm font-semibold tracking-[0.3em] text-gold uppercase">
+          Happy holidays {box.year}
+        </p>
         <h1 className="mt-2 font-display text-5xl leading-tight sm:text-6xl">Holiday Snack Box</h1>
         <p className="mt-3 text-lg text-cream/85">
           What&rsquo;s inside, and where each recipe came from.
@@ -85,13 +87,15 @@ const Page: React.FC = () => (
 
       <div className="candy-cane my-8 h-2.5 rounded-full" aria-hidden="true" />
 
-      <p className="mb-6 rounded-2xl border border-gold/50 bg-black/15 px-5 py-4 text-center leading-relaxed">
-        <span className="block font-semibold text-gold">{vegan.claim}</span>
-        <span className="block text-cream/85">{vegan.swaps}</span>
-      </p>
+      {box.note && (
+        <p className="mb-6 rounded-2xl border border-gold/50 bg-black/15 px-5 py-4 text-center leading-relaxed">
+          <span className="block font-semibold text-gold">{box.note.lead}</span>
+          <span className="block text-cream/85">{box.note.detail}</span>
+        </p>
+      )}
 
       <ol className="flex flex-col gap-3">
-        {treats.map((treat, i) => (
+        {box.treats.map((treat, i) => (
           <li key={treat.name}>
             <a
               href={treat.url}

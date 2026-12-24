@@ -113,14 +113,14 @@ src/client/
   content/             projects.ts, resume.json + resume.ts
   hooks/useDarkMode.ts theme state
   porchfest/           the /porchfest invite page, a separate entry
-  snacks/              the /snacks holiday snack box page, a separate entry
+  holiday/snacks/      the /holiday/snacks/<year>/ snack box pages, a separate entry a year
 src/shared/
   pitch.ts             what reads as a pitch, for the page and the Worker
 src/worker/
   index.ts             POST /form-submit
   test/                a stub for cloudflare:email and the tests' harness
 porchfest/index.html   its HTML entry and share preview
-snacks/index.html      its HTML entry
+holiday/snacks/2026/index.html  the 2026 snack box page's HTML entry
 cloudflare.config.ts   the Worker: assets, bindings, preview URLs
 scripts/fetch-resume.ts
 scripts/build-og.ts    share card
@@ -201,13 +201,17 @@ shows it, and it is also the share preview, portrait and uncropped. Replace it w
 500KB and update `og:image:width` and `og:image:height` if the size changes. `src/client/porchfest/og.test.ts`
 fails if they disagree.
 
-## The snack box page
+## The snack box pages
 
-`/snacks/` lists what is in a holiday snack box, with a link to each recipe. A QR code in the box
-opens it, and nothing on the site links to it. It is built the same way as `/porchfest/`: its own
-Vite entry (`snacks/index.html`, listed in `vite.config.ts`) with its own look, so the `noindex` in
-its `<head>` is in the HTML a crawler reads. The treats and links are in
-`src/client/snacks/content.ts`.
+`/holiday/snacks/2026/` lists what is in that year's holiday snack box, with a link to each recipe. A
+QR code in the box opens it, and nothing on the site links to it. It is built the same way as
+`/porchfest/`: its own Vite entry (`holiday/snacks/2026/index.html`, listed in `vite.config.ts`)
+with its own look, so the `noindex` in its `<head>` is in the HTML a crawler reads.
+
+The page and its look are shared in `src/client/holiday/snacks/`; what a year's box holds is in
+`src/client/holiday/snacks/<year>/content.ts`. A new year is a copy of the `2026` folder and of
+`holiday/snacks/2026/index.html` under the new year, with its own content and a line in
+`vite.config.ts`. Earlier years keep their pages, so their QR codes keep working.
 
 ## Deployment
 

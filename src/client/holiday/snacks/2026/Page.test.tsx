@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import html from '../../../snacks/index.html?raw'
-import Page from './Page'
+import html from '../../../../../holiday/snacks/2026/index.html?raw'
+import Page from '../Page'
+import { box } from './content'
 
 // The treats and recipe links as they were asked for, in that order. Both Chex
 // mixes share a recipe, and so do both almond treats.
@@ -25,9 +26,9 @@ const BOX: [RegExp, string][] = [
   [/^Cinnamon almonds.*cinnamon instead of chili powder/, ALMONDS],
 ]
 
-describe('the snack box page', () => {
+describe('the 2026 snack box page', () => {
   it('lists every treat in the box, each linking to its recipe in a new tab', () => {
-    render(<Page />)
+    render(<Page box={box} />)
 
     const links = within(screen.getByRole('list')).getAllByRole('link')
     expect(links).toHaveLength(BOX.length)
@@ -43,7 +44,7 @@ describe('the snack box page', () => {
   // Every recipe was made vegan, with vegan butter and flax eggs, except the
   // cheese straws.
   it('says everything is vegan except the cheese straws, and what was swapped', () => {
-    render(<Page />)
+    render(<Page box={box} />)
 
     expect(screen.getByText('Everything is vegan except the cheese straws.')).toBeVisible()
     expect(screen.getByText(/vegan butter and flax eggs/)).toBeVisible()
