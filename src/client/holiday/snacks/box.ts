@@ -17,6 +17,13 @@ export type Section = {
   treats: Treat[]
 }
 
+export type Photo = {
+  src: string
+  alt: string
+}
+
 export type SnackBox = {
   sections: Section[]
+  // In-progress photos, shown under the treats. Empty hides the section.
+  photos: Photo[]
 }

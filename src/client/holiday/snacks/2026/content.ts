@@ -4,10 +4,24 @@
 
 import type { SnackBox } from '../box'
 
+// Every image dropped into ./photos shows up under the treats, in file-name
+// order, so prefix a new file with the next number (02-, 03-, ...).
+const photoUrls = import.meta.glob<string>('./photos/*.{jpg,jpeg,png,webp}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+
 const CHEX_MIX = 'https://www.isabeleats.com/spicy-chex-mix-recipe/#wprm-recipe-container-10893'
 const ALMONDS = 'https://www.youtube.com/shorts/scxZivynARU'
 
 export const box: SnackBox = {
+  photos: Object.keys(photoUrls)
+    .sort()
+    .map((path, i, all) => ({
+      src: photoUrls[path],
+      alt: `In-progress photo ${i + 1} of ${all.length}: making the snack box`,
+    })),
   sections: [
     {
       title: 'Sweet',

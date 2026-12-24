@@ -147,6 +147,26 @@ const Page: React.FC<{ box: SnackBox }> = ({ box }) => (
         ))}
       </div>
 
+      {box.photos.length > 0 && (
+        <section aria-labelledby="in-progress" className="mt-14 lg:mt-10">
+          <h2 id="in-progress" className="text-center font-display text-4xl text-gold lg:text-3xl">
+            In progress
+          </h2>
+          <ul className="mx-auto mt-4 flex max-w-4xl flex-wrap justify-center gap-4">
+            {box.photos.map((photo) => (
+              <li key={photo.src} className="w-full max-w-xs">
+                <img
+                  src={photo.src}
+                  alt={photo.alt}
+                  loading="lazy"
+                  className="w-full rounded-2xl border-4 border-cream object-cover shadow-lg shadow-black/25"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <footer className="mt-12 text-center lg:mt-8">
         <Holly />
         <p className="mt-2 font-display text-3xl">Enjoy!</p>

@@ -213,6 +213,11 @@ The page and its look are shared in `src/client/holiday/snacks/`; what a year's 
 `holiday/snacks/2026/index.html` under the new year, with its own content and a line in
 `vite.config.ts`. Earlier years keep their pages, so their QR codes keep working.
 
+In-progress photos sit under the treats. To add one, drop a web-sized JPEG into
+`src/client/holiday/snacks/<year>/photos/`, named with the next number (`02-...jpg`); photos show in
+file-name order. Strip the metadata first (`exiftool -all= photo.jpg`; GPS is in it) and bake in any
+rotation, since the orientation tag goes with it.
+
 ## Deployment
 
 The site is one Worker (`cloudflare.config.ts`): the built SPA as static assets, plus

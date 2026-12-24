@@ -62,6 +62,26 @@ describe('the 2026 snack box page', () => {
     }
   })
 
+  // The captain asked for in-progress photos at the bottom of the page, after the
+  // treats, and for more to be addable by dropping files in.
+  it('shows the in-progress photos in a section after the treats', () => {
+    render(<Page box={box} />)
+
+    const section = screen.getByRole('region', { name: 'In progress' })
+    expect(within(section).getAllByRole('img').length).toBeGreaterThanOrEqual(1)
+    for (const img of within(section).getAllByRole('img')) {
+      expect(img).toHaveAccessibleName(/In-progress photo/)
+      expect(img.getAttribute('src')).toMatch(/photos\/.*\.jpg/)
+    }
+    const savory = screen.getByRole('region', { name: 'Savory' })
+    expect(savory.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('leaves the photo section out when a box has no photos', () => {
+    render(<Page box={{ ...box, photos: [] }} />)
+    expect(screen.queryByRole('region', { name: 'In progress' })).toBeNull()
+  })
+
   // Hidden: reached only by the QR code, so search engines are told to leave it out.
   it('asks search engines not to index it', () => {
     const head = new DOMParser().parseFromString(html, 'text/html')
