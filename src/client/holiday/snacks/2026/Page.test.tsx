@@ -62,6 +62,43 @@ describe('the 2026 snack box page', () => {
     }
   })
 
+  // The captain asked for in-progress photos at the bottom of the page, after the
+  // treats, and for more to be addable by dropping files in.
+  it('shows the in-progress photos in a section after the treats', () => {
+    render(<Page box={box} />)
+
+    const section = screen.getByRole('region', { name: 'In progress' })
+    expect(within(section).getAllByRole('img').length).toBeGreaterThanOrEqual(1)
+    for (const img of within(section).getAllByRole('img')) {
+      expect(img).toHaveAccessibleName(/In-progress photo/)
+      expect(img.getAttribute('src')).toMatch(/photos\/.*\.jpg/)
+    }
+    const savory = screen.getByRole('region', { name: 'Savory' })
+    expect(savory.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  // The captain asked for GPS and all other metadata to be stripped before a photo is
+  // committed. A JPEG keeps EXIF in an APP1 segment (marker FFE1), and an
+  // orientation tag would be lost with it, so none should remain.
+  it('ships every photo without EXIF metadata', () => {
+    // Read as text: the markers checked are ASCII, which survives the decoding.
+    const photos = import.meta.glob<string>('./photos/*.jpg', {
+      eager: true,
+      query: '?raw',
+      import: 'default',
+    })
+    expect(Object.keys(photos).length).toBeGreaterThanOrEqual(2)
+    for (const [file, text] of Object.entries(photos)) {
+      expect(text.includes('Exif'), file).toBe(false)
+      expect(text.includes('http://ns.adobe.com/xap'), file).toBe(false)
+    }
+  })
+
+  it('leaves the photo section out when a box has no photos', () => {
+    render(<Page box={{ ...box, photos: [] }} />)
+    expect(screen.queryByRole('region', { name: 'In progress' })).toBeNull()
+  })
+
   // Hidden: reached only by the QR code, so search engines are told to leave it out.
   it('asks search engines not to index it', () => {
     const head = new DOMParser().parseFromString(html, 'text/html')
