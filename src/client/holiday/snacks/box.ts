@@ -8,12 +8,16 @@ export type Treat = {
   url: string
   // For a treat made differently from the recipe it links to.
   note?: string
+  // What was swapped to make the recipe vegan.
+  swap?: string
+}
+
+export type Section = {
+  title: string
+  treats: Treat[]
 }
 
 export type SnackBox = {
   year: number
-  // A note over the whole box, shown above the list.
-  note?: { lead: string; detail: string }
-  // In the order they were packed.
-  treats: Treat[]
+  sections: Section[]
 }

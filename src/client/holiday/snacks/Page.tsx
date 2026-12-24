@@ -1,5 +1,5 @@
 import React from 'react'
-import type { SnackBox } from './box'
+import type { SnackBox, Treat } from './box'
 
 // Fixed rather than random, so a reload looks the same and nothing differs
 // between renders.
@@ -54,6 +54,45 @@ const Holly: React.FC = () => (
   </svg>
 )
 
+// A sprig beside a card's vegan swap.
+const Leaf: React.FC = () => (
+  <svg
+    viewBox="0 0 16 16"
+    className="mr-1 inline size-3.5 fill-holly align-[-2px]"
+    aria-hidden="true"
+  >
+    <path d="M14 2C7 2 2 5 2 11c0 1 .2 2 .5 3 .6-3 3-6.5 7.5-8-3.6 2-5.6 4.8-6.4 8.6C10 14 14 10 14 2Z" />
+  </svg>
+)
+
+const Card: React.FC<{ treat: Treat; index: number }> = ({ treat, index }) => (
+  <a
+    href={treat.url}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="flex h-full items-center gap-4 rounded-2xl bg-cream px-4 py-3.5 text-pine shadow-lg shadow-black/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-5"
+  >
+    <Ornament index={index} />
+    <span className="min-w-0 flex-1">
+      <span className="block text-lg leading-snug font-semibold">{treat.name}</span>
+      {treat.note && (
+        <span className="mt-0.5 block leading-snug text-pine/75 italic">{treat.note}</span>
+      )}
+      {treat.swap && (
+        <span className="mt-0.5 block text-sm leading-snug text-holly">
+          <Leaf />
+          {treat.swap}
+        </span>
+      )}
+      <span className="mt-1 block text-sm font-semibold text-berry">
+        Recipe from {treat.source}
+        <span className="sr-only">, opens in a new tab</span>
+        <span aria-hidden="true"> &#8599;</span>
+      </span>
+    </span>
+  </a>
+)
+
 const Page: React.FC<{ box: SnackBox }> = ({ box }) => (
   <div className="relative min-h-svh overflow-x-clip font-body text-cream">
     <div className="pointer-events-none fixed inset-0" aria-hidden="true">
@@ -74,57 +113,44 @@ const Page: React.FC<{ box: SnackBox }> = ({ box }) => (
       ))}
     </div>
 
-    <main className="relative mx-auto max-w-xl px-5 pt-12 pb-16 sm:pt-20">
+    {/* Two columns from a laptop up, so the whole box fits on one screen there;
+        one column on a phone. */}
+    <main className="relative mx-auto max-w-xl px-5 pt-12 pb-16 sm:pt-16 lg:max-w-6xl lg:pt-8 lg:pb-10">
       <header className="text-center">
         <p className="text-sm font-semibold tracking-[0.3em] text-gold uppercase">
           Happy holidays {box.year}
         </p>
         <h1 className="mt-2 font-display text-5xl leading-tight sm:text-6xl">Holiday Snack Box</h1>
-        <p className="mt-3 text-lg text-cream/85">
+        <p className="mt-2 text-lg text-cream/85">
           What&rsquo;s inside, and where each recipe came from.
         </p>
       </header>
 
-      <div className="candy-cane my-8 h-2.5 rounded-full" aria-hidden="true" />
+      <div
+        className="candy-cane mx-auto my-8 h-2.5 max-w-xl rounded-full lg:my-5"
+        aria-hidden="true"
+      />
 
-      {box.note && (
-        <p className="mb-6 rounded-2xl border border-gold/50 bg-black/15 px-5 py-4 text-center leading-relaxed">
-          <span className="block font-semibold text-gold">{box.note.lead}</span>
-          <span className="block text-cream/85">{box.note.detail}</span>
-        </p>
-      )}
-
-      <ol className="flex flex-col gap-3">
-        {box.treats.map((treat, i) => (
-          <li key={treat.name}>
-            <a
-              href={treat.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-4 rounded-2xl bg-cream px-4 py-4 text-pine shadow-lg shadow-black/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-5"
-            >
-              <Ornament index={i} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg leading-snug font-semibold">{treat.name}</span>
-                {treat.note && (
-                  <span className="mt-0.5 block leading-snug text-pine/75 italic">
-                    {treat.note}
-                  </span>
-                )}
-                <span className="mt-1 block text-sm font-semibold text-berry">
-                  Recipe from {treat.source}
-                  <span className="sr-only">, opens in a new tab</span>
-                  <span aria-hidden="true"> &#8599;</span>
-                </span>
-              </span>
-            </a>
-          </li>
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
+        {box.sections.map((section, s) => (
+          <section key={section.title} aria-labelledby={`section-${s}`}>
+            <h2 id={`section-${s}`} className="text-center font-display text-4xl text-gold">
+              {section.title}
+            </h2>
+            <ol className="mt-4 flex flex-col gap-3">
+              {section.treats.map((treat, i) => (
+                <li key={treat.name}>
+                  <Card treat={treat} index={s + i} />
+                </li>
+              ))}
+            </ol>
+          </section>
         ))}
-      </ol>
+      </div>
 
-      <footer className="mt-12 text-center">
+      <footer className="mt-12 text-center lg:mt-8">
         <Holly />
-        <p className="mt-3 font-display text-3xl">Enjoy!</p>
+        <p className="mt-2 font-display text-3xl">Enjoy!</p>
       </footer>
     </main>
   </div>
