@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+
+/* A pine, berry and gold palette of its own, and nothing from the main site's. */
+@theme {
+  --color-pine: #123524;
+  --color-cream: #fbf6ec;
+  --color-berry: #b3202e;
+  --color-gold: #e2b54a;
+  --color-holly: #2f6b3a;
+
+  --font-display: 'Mountains of Christmas', Georgia, serif;
+  --font-body: Lora, Georgia, 'Times New Roman', serif;
+}
+
+html {
+  background-color: var(--color-pine);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-image: radial-gradient(ellipse at top, rgb(47 107 58 / 0.55), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.candy-cane {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-berry) 0 10px,
+    var(--color-cream) 10px 20px
+  );
+}
+
+@keyframes fall {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(2rem, 110vh);
+  }
+}
+
+.flake {
+  animation: fall var(--duration) linear var(--delay) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    display: none;
+  }
+}

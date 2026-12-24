@@ -28,8 +28,9 @@ export default defineConfig({
     domains: ['jacksonwearn.com', 'www.jacksonwearn.com'],
 
     // Unmatched navigations get index.html with a 200, which is what makes
-    // /portfolio and /resume work as deep links. /porchfest/ is its own built
-    // HTML entry and is matched as an asset before the fallback applies.
+    // /portfolio and /resume work as deep links. /porchfest/ and /snacks/ are
+    // their own built HTML entries and are matched as assets before the
+    // fallback applies.
     //
     // runWorkerFirst sends /form-submit to the Worker ahead of the asset
     // lookup, so a file that happened to share the path could never shadow it.
