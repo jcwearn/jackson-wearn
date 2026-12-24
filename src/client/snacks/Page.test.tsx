@@ -20,7 +20,7 @@ const BOX: [RegExp, string][] = [
   [/^Chex mix, not spicy/, CHEX_MIX],
   [/^Chex mix.*4x the spice/, CHEX_MIX],
   [/^Spicy nuts/, 'https://realsimplegood.com/spicy-nuts/'],
-  [/^Southern cheese straws/, 'https://pudgefactor.com/southern-cheese-straws/#recipe'],
+  [/^Southern cheese straws.*Not vegan/, 'https://pudgefactor.com/southern-cheese-straws/#recipe'],
   [/^Hot honey almonds/, ALMONDS],
   [/^Cinnamon almonds.*cinnamon instead of chili powder/, ALMONDS],
 ]
@@ -38,6 +38,15 @@ describe('the snack box page', () => {
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
     })
+  })
+
+  // Every recipe was made vegan, with vegan butter and flax eggs, except the
+  // cheese straws.
+  it('says everything is vegan except the cheese straws, and what was swapped', () => {
+    render(<Page />)
+
+    expect(screen.getByText('Everything is vegan except the cheese straws.')).toBeVisible()
+    expect(screen.getByText(/vegan butter and flax eggs/)).toBeVisible()
   })
 
   // Hidden: reached only by the QR code, so search engines are told to leave it out.

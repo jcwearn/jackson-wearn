@@ -1,5 +1,5 @@
 import React from 'react'
-import { treats } from './content'
+import { treats, vegan } from './content'
 
 // Fixed rather than random, so a reload looks the same and nothing differs
 // between renders.
@@ -84,6 +84,11 @@ const Page: React.FC = () => (
       </header>
 
       <div className="candy-cane my-8 h-2.5 rounded-full" aria-hidden="true" />
+
+      <p className="mb-6 rounded-2xl border border-gold/50 bg-black/15 px-5 py-4 text-center leading-relaxed">
+        <span className="block font-semibold text-gold">{vegan.claim}</span>
+        <span className="block text-cream/85">{vegan.swaps}</span>
+      </p>
 
       <ol className="flex flex-col gap-3">
         {treats.map((treat, i) => (

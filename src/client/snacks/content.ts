@@ -11,6 +11,12 @@ export type Treat = {
   note?: string
 }
 
+export const vegan = {
+  claim: 'Everything is vegan except the cheese straws.',
+  swaps:
+    'Where a recipe calls for butter or eggs, they were swapped for vegan butter and flax eggs.',
+}
+
 const CHEX_MIX = 'https://www.isabeleats.com/spicy-chex-mix-recipe/#wprm-recipe-container-10893'
 const HOT_HONEY_ALMONDS = 'https://www.youtube.com/shorts/scxZivynARU'
 
@@ -52,6 +58,7 @@ export const treats: Treat[] = [
     name: 'Southern cheese straws',
     source: 'Pudge Factor',
     url: 'https://pudgefactor.com/southern-cheese-straws/#recipe',
+    note: 'Not vegan: made with cheese.',
   },
   {
     name: 'Hot honey almonds',
