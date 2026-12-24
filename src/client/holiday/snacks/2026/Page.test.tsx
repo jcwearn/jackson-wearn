@@ -23,8 +23,11 @@ const SECTIONS: [string, [RegExp, string][]][] = [
         /^Gochujang caramel cookies.*vegan butter and a flax egg/,
         'https://cooking.nytimes.com/recipes/1023675-gochujang-caramel-cookies',
       ],
-      [/^Hot honey almonds/, ALMONDS],
-      [/^Cinnamon almonds.*cinnamon instead of chili powder/, ALMONDS],
+      [/^Hot honey almonds.*or the cinnamon almonds, not both/, ALMONDS],
+      [
+        /^Cinnamon almonds.*Cinnamon instead of chili powder.*or the hot honey almonds, not both/,
+        ALMONDS,
+      ],
     ],
   ],
   [
