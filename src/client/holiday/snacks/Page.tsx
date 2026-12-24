@@ -65,11 +65,13 @@ const Leaf: React.FC = () => (
   </svg>
 )
 
-// On a phone the button sits under the words, so a long name keeps the
-// card's width; from sm up it moves to the card's right edge.
+// On a phone the source and the button share a last row across the card's
+// full width, under the ornament too, so the two fit side by side. From sm up
+// that row dissolves (contents): the source sits under the words and the button
+// takes a column of its own at the right, centred, which keeps the card short.
 const Card: React.FC<{ treat: Treat; index: number }> = ({ treat, index }) => (
-  <div className="grid h-full grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl bg-cream px-4 py-3.5 text-pine shadow-lg shadow-black/25 sm:grid-cols-[auto_1fr_auto] sm:px-5">
-    <span className="row-span-2 sm:row-span-1">
+  <div className="grid h-full grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl bg-cream p-4 text-pine shadow-lg shadow-black/25 sm:grid-cols-[auto_1fr_auto] sm:gap-y-0 sm:px-5 sm:py-3.5">
+    <span className="sm:row-span-2">
       <Ornament index={index} />
     </span>
     <div className="min-w-0">
@@ -81,18 +83,26 @@ const Card: React.FC<{ treat: Treat; index: number }> = ({ treat, index }) => (
           {treat.swap}
         </p>
       )}
-      <p className="mt-0.5 text-sm text-pine/60">From {treat.source}</p>
     </div>
-    <a
-      href={treat.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="justify-self-start rounded-full bg-berry px-4 py-2 text-sm font-semibold whitespace-nowrap text-cream shadow-md shadow-berry/30 transition hover:-translate-y-0.5 hover:bg-[#8f1924] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-gold sm:justify-self-end"
-    >
-      Get the recipe
-      <span className="sr-only"> for {treat.name}, opens in a new tab</span>
-      <span aria-hidden="true"> &#8599;</span>
-    </a>
+    <div className="col-span-2 flex items-center justify-between gap-3 border-t border-pine/10 pt-3 sm:contents">
+      <p className="min-w-0 text-sm text-pine/60 sm:col-start-2 sm:row-start-2 sm:mt-0.5">
+        From {treat.source}
+      </p>
+      <a
+        href={treat.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="shrink-0 rounded-full bg-berry sm:col-start-3 sm:row-span-2 sm:row-start-1 px-4 py-2 text-sm font-semibold whitespace-nowrap text-cream shadow-md shadow-berry/30 transition hover:-translate-y-0.5 hover:bg-[#8f1924] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-gold"
+      >
+        Get the recipe
+        <span className="sr-only"> for {treat.name}, opens in a new tab</span>
+        {/* FE0E asks for the text arrow: iOS otherwise draws U+2197 as an emoji. */}
+        <span aria-hidden="true" className="hidden sm:inline">
+          {' '}
+          &#8599;&#xFE0E;
+        </span>
+      </a>
+    </div>
   </div>
 )
 
