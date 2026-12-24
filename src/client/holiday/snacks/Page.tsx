@@ -65,15 +65,11 @@ const Leaf: React.FC = () => (
   </svg>
 )
 
-// On a phone the source and the button share a last row across the card's
-// full width, under the ornament too, so the two fit side by side. From sm up
-// that row dissolves (contents): the source sits under the words and the button
-// takes a column of its own at the right, centred, which keeps the card short.
+// The source and the button share a last row across the card's full width,
+// under the ornament too, so the two sit side by side at every width.
 const Card: React.FC<{ treat: Treat; index: number }> = ({ treat, index }) => (
-  <div className="grid h-full grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl bg-cream p-4 text-pine shadow-lg shadow-black/25 sm:grid-cols-[auto_1fr_auto] sm:gap-y-0 sm:px-5 sm:py-3.5">
-    <span className="sm:row-span-2">
-      <Ornament index={index} />
-    </span>
+  <div className="grid h-full grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl bg-cream p-4 text-pine shadow-lg shadow-black/25 lg:gap-y-2 lg:px-5 lg:py-2.5">
+    <Ornament index={index} />
     <div className="min-w-0">
       <p className="text-lg leading-snug font-semibold">{treat.name}</p>
       {treat.note && <p className="mt-0.5 leading-snug text-pine/75 italic">{treat.note}</p>}
@@ -84,23 +80,16 @@ const Card: React.FC<{ treat: Treat; index: number }> = ({ treat, index }) => (
         </p>
       )}
     </div>
-    <div className="col-span-2 flex items-center justify-between gap-3 border-t border-pine/10 pt-3 sm:contents">
-      <p className="min-w-0 text-sm text-pine/60 sm:col-start-2 sm:row-start-2 sm:mt-0.5">
-        From {treat.source}
-      </p>
+    <div className="col-span-2 flex items-center justify-between gap-3 border-t border-pine/10 pt-3 lg:pt-2">
+      <p className="min-w-0 text-sm text-pine/60">From {treat.source}</p>
       <a
         href={treat.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="shrink-0 rounded-full bg-berry sm:col-start-3 sm:row-span-2 sm:row-start-1 px-4 py-2 text-sm font-semibold whitespace-nowrap text-cream shadow-md shadow-berry/30 transition hover:-translate-y-0.5 hover:bg-[#8f1924] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-gold"
+        className="shrink-0 rounded-full bg-berry px-4 py-2 text-sm font-semibold whitespace-nowrap text-cream shadow-md shadow-berry/30 transition hover:-translate-y-0.5 hover:bg-[#8f1924] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-gold lg:py-1.5"
       >
         Get the recipe
         <span className="sr-only"> for {treat.name}, opens in a new tab</span>
-        {/* FE0E asks for the text arrow: iOS otherwise draws U+2197 as an emoji. */}
-        <span aria-hidden="true" className="hidden sm:inline">
-          {' '}
-          &#8599;&#xFE0E;
-        </span>
       </a>
     </div>
   </div>
@@ -128,23 +117,26 @@ const Page: React.FC<{ box: SnackBox }> = ({ box }) => (
 
     {/* Two columns from a laptop up, so the whole box fits on one screen there;
         one column on a phone. */}
-    <main className="relative mx-auto max-w-xl px-5 pt-12 pb-16 sm:pt-16 lg:max-w-6xl lg:pt-8 lg:pb-10">
-      <h1 className="text-center font-display text-5xl leading-tight sm:text-6xl">
+    <main className="relative mx-auto max-w-xl px-5 pt-12 pb-16 sm:pt-16 lg:max-w-7xl lg:px-10 lg:pt-6 lg:pb-10">
+      <h1 className="text-center font-display text-5xl leading-tight sm:text-6xl lg:text-5xl">
         Holiday Snack Box
       </h1>
 
       <div
-        className="candy-cane mx-auto my-8 h-2.5 max-w-xl rounded-full lg:my-5"
+        className="candy-cane mx-auto my-8 h-2.5 max-w-xl rounded-full lg:my-4"
         aria-hidden="true"
       />
 
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
         {box.sections.map((section, s) => (
           <section key={section.title} aria-labelledby={`section-${s}`}>
-            <h2 id={`section-${s}`} className="text-center font-display text-4xl text-gold">
+            <h2
+              id={`section-${s}`}
+              className="text-center font-display text-4xl text-gold lg:text-3xl"
+            >
               {section.title}
             </h2>
-            <ol className="mt-4 flex flex-col gap-3">
+            <ol className="mt-4 flex flex-col gap-3 lg:mt-3 lg:gap-2.5">
               {section.treats.map((treat, i) => (
                 <li key={treat.name}>
                   <Card treat={treat} index={s + i} />
