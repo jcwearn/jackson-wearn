@@ -20,10 +20,13 @@ export default defineConfig({
       build: {
         rollupOptions: {
           // /porchfest is its own HTML entry, not a route, so its share preview
-          // can live in the served <head>. See porchfest/index.html.
+          // can live in the served <head>. See porchfest/index.html. Each
+          // year's /holiday/snacks/<year>/ page is one too, so its noindex is
+          // in the HTML a crawler reads.
           input: {
             main: 'index.html',
             porchfest: 'porchfest/index.html',
+            'holiday-snacks-2026': 'holiday/snacks/2026/index.html',
           },
         },
       },
